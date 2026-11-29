@@ -1,0 +1,5 @@
+#!/bin/sh
+# Enforces the asset and identity policies on every commit.
+# Install with: cargo xtask install-hooks
+cargo xtask policy --staged || exit 1
+exec cargo xtask identity --staged
