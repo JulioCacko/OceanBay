@@ -34,14 +34,17 @@ fn host_gpu_failed(what: &str) -> ! {
 }
 
 /// Keeps the host's translations of the title's shaders in `dir` (a
-/// folder of the cache) across runs, and its compiled pipelines beside it
-/// (`pipelines`).
-pub fn use_shader_cache(dir: std::path::PathBuf) {
-    ocean_bay_gpu::pipeline::use_pipeline_cache(dir.with_file_name("pipelines"));
+/// folder of the cache) across runs, and its compiled pipelines in
+/// `pipelines` (beside it, `<cache>/pipelines`, unless the user names
+/// another folder: `OCEAN_BAY_PIPELINE_CACHE_DIR`).
+pub fn use_shader_cache(dir: std::path::PathBuf, pipelines: std::path::PathBuf) {
+    ocean_bay_gpu::pipeline::use_pipeline_cache(pipelines);
     ocean_bay_gpu::shader_cache::use_shader_cache(dir);
 }
 
-pub use ocean_bay_gpu::pipeline::{save_pipeline_cache, stacks_at_stall, wait_until_all_made};
+pub use ocean_bay_gpu::pipeline::{
+    configure_graphics_pipeline_residency, save_pipeline_cache, stacks_at_stall, wait_until_all_made,
+};
 /// Our own compiled shaders in place of translations, for the run's start and the offline
 /// translator.
 pub use ocean_bay_gpu::shader_replace;

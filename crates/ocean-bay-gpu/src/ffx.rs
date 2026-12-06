@@ -332,14 +332,32 @@ pub fn prepare() -> Result<String, String> {
     ANSWER.get_or_init(load).clone()
 }
 
+/// Resolves `<exe_dir>\<dir_name>` as a fallback folder beside `ocean-bay.exe`.
+fn beside_exe(dir_name: &str) -> Result<String, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("the executable's folder is not known ({e})"))?;
+    let beside = exe.parent().map(|d| d.join(dir_name)).ok_or("the executable has no folder")?;
+    Ok(beside.display().to_string())
+}
+
+/// The loader DLL: in the folder `OCEAN_BAY_FSR_PATH` names, else in `fsr\`
+/// beside the executable; or why there is none to look for.
+fn library_path() -> Result<String, String> {
+    let named = std::env::var("OCEAN_BAY_FSR_PATH").ok().filter(|p| !p.trim().is_empty());
+    let folder = match &named {
+        Some(folder) => folder.clone(),
+        None => beside_exe("fsr")?,
+    };
+    let dll = format!(r"{}\amd_fidelityfx_loader_dx12.dll", folder.trim_end_matches(['\\', '/']));
+    if named.is_none() && !std::path::Path::new(&dll).is_file() {
+        return Err("OCEAN_BAY_FSR_PATH unset (and no fsr\\ folder beside the executable)".to_owned());
+    }
+    Ok(dll)
+}
+
 fn load() -> Result<String, String> {
     use windows_sys::Win32::System::LibraryLoader::{LOAD_WITH_ALTERED_SEARCH_PATH, LoadLibraryExW};
     crate::host::host().ok_or("no host D3D12 device")?;
-    let folder = std::env::var("OCEAN_BAY_FSR_PATH")
-        .ok()
-        .filter(|p| !p.trim().is_empty())
-        .ok_or("OCEAN_BAY_FSR_PATH unset (the folder of amd_fidelityfx_loader_dx12.dll)")?;
-    let path = format!(r"{}\amd_fidelityfx_loader_dx12.dll", folder.trim_end_matches(['\\', '/']));
+    let path = library_path()?;
     let w = wide(&path);
     // SAFETY: a terminated path. The altered search finds the effect
     // libraries the loader loads from its own folder.

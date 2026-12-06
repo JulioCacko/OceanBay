@@ -13,6 +13,7 @@ zlib-rs.workspace = true
 tracing.workspace = true
 ocean-bay-tracy.workspace = true
 anyhow.workspace = true
+ocean-bay-core.workspace = true
 ocean-bay-formats.workspace = true
 ocean-bay-pipeline.workspace = true
 ocean-bay-shader.workspace = true

@@ -30,8 +30,20 @@ pub fn run(
         None => println!("build          unknown ({hash})"),
     }
 
+    let title_dir = exe.parent().unwrap_or(Path::new("."));
+    // A missing manifest leaves id 0 and no storage quota.
+    let manifest =
+        std::fs::read_to_string(title_dir.join("MicrosoftGame.config")).unwrap_or_default();
+    let title = ocean_bay_hle::runtime::Title::from_manifest(&manifest);
+    let settings = cfg.data_dir.join(format!("{:08X}", title.id)).join("settings.ini");
+    let keep = ocean_bay_hle::settings::layer_value(&settings, "keep_graphics_pipelines");
+    let keep_env = std::env::var_os("OCEAN_BAY_KEEP_GRAPHICS_PIPELINES");
+    ocean_bay_hle::modules::d3d12x::configure_graphics_pipeline_residency(keep_graphics_pipelines(
+        keep_env.as_deref(),
+        keep.as_deref(),
+    ));
     let images = cfg.cache_subdir("images")?;
-    ocean_bay_hle::modules::d3d12x::use_shader_cache(cfg.cache_subdir("shaders")?);
+    ocean_bay_hle::modules::d3d12x::use_shader_cache(cfg.cache_subdir("shaders")?, pipelines_dir(&cfg, &settings)?);
     // Our replacement shaders, before the title starts.
     ocean_bay_hle::modules::d3d12x::shader_replace::open().map_err(anyhow::Error::msg)?;
     // DirectStorage's decoded results, beside the translations.
@@ -63,11 +75,6 @@ pub fn run(
         HostPolicy::default()
     });
     let wanted = |dll: &str| title_dll(&resolver.host, dll);
-    let title_dir = exe.parent().unwrap_or(Path::new("."));
-    // A missing manifest leaves id 0 and no storage quota.
-    let manifest =
-        std::fs::read_to_string(title_dir.join("MicrosoftGame.config")).unwrap_or_default();
-    let title = ocean_bay_hle::runtime::Title::from_manifest(&manifest);
     let storage = cfg.data_subdir(&format!("{:08X}/storage", title.id))?;
     println!(
         "title          {:08X}, storage {} ({} MB)",
@@ -142,6 +149,10 @@ pub fn run(
         }
         ocean_bay_hle::modules::gameinput::install_dualsense_triggers();
     }
+    // Reserve a virtual-only cushion below 4 GiB before the host D3D12 device
+    // (e.g. AMD `amdxc64.dll`) is created, so the title's 32-bit descriptor
+    // heap reservation always fits.
+    ocean_bay_hle::modules::xmem::reserve_low4g_cushion();
     // Which processors title threads run on, before anything starts one.
     ocean_bay_hle::modules::placement::start();
     // The settings file before the hooks that read it.
@@ -223,8 +234,65 @@ pub fn run(
     let code = main
         .join()
         .map_err(|_| anyhow::anyhow!("title main thread panicked"))??;
+    if ocean_bay_hle::modules::gameinput::stop_playstation_rumble() {
+        std::thread::sleep(std::time::Duration::from_millis(40));
+    }
     println!("title exited with {code}");
     Ok(())
+}
+
+/// The folder compiled pipelines are kept in: `OCEAN_BAY_PIPELINE_CACHE_DIR`,
+/// else `pipeline_cache_dir` of the title's settings file (read here, before
+/// the title starts), else the cache's `pipelines`. A folder asked for that
+/// is inside the source tree or cannot be made is said once, and the
+/// cache's is used.
+pub(crate) fn pipelines_dir(cfg: &ocean_bay_core::Config, settings: &Path) -> Result<std::path::PathBuf> {
+    use ocean_bay_core::config::{PipelinesFrom, cache_dir_at, pipelines_override};
+    let setting = ocean_bay_hle::settings::layer_value(settings, "pipeline_cache_dir");
+    let env = std::env::var_os("OCEAN_BAY_PIPELINE_CACHE_DIR");
+    if let Some((dir, from)) = pipelines_override(env.as_deref(), setting.as_deref()) {
+        let by = match from {
+            PipelinesFrom::Env => "OCEAN_BAY_PIPELINE_CACHE_DIR".to_owned(),
+            PipelinesFrom::Settings => format!("pipeline_cache_dir in {}", settings.display()),
+        };
+        match cache_dir_at(&dir) {
+            Ok(dir) => {
+                let fixed = from == PipelinesFrom::Env && pipelines_override(None, setting.as_deref()).is_some();
+                println!(
+                    "pipelines      kept in {} (from {by}){}",
+                    dir.display(),
+                    if fixed { "; fixed by the environment: pipeline_cache_dir (OCEAN_BAY_PIPELINE_CACHE_DIR)" } else { "" }
+                );
+                return Ok(dir);
+            }
+            Err(e) => tracing::warn!(
+                "pipeline cache: {} (from {by}) cannot be used ({e:#}); the cache's pipelines folder is used",
+                dir.display()
+            ),
+        }
+    }
+    cfg.cache_subdir("pipelines")
+}
+
+fn keep_graphics_pipelines(env: Option<&std::ffi::OsStr>, setting: Option<&str>) -> bool {
+    env.map_or(setting == Some("on"), |value| value == "1")
+}
+
+#[cfg(test)]
+mod pipeline_residency_tests {
+    use super::keep_graphics_pipelines;
+    use std::ffi::OsStr;
+
+    #[test]
+    fn residency_is_opt_in_and_environment_overrides_the_settings_file() {
+        assert!(!keep_graphics_pipelines(None, None));
+        assert!(!keep_graphics_pipelines(None, Some("default")));
+        assert!(!keep_graphics_pipelines(None, Some("off")));
+        assert!(keep_graphics_pipelines(None, Some("on")));
+        assert!(keep_graphics_pipelines(Some(OsStr::new("1")), Some("off")));
+        assert!(!keep_graphics_pipelines(Some(OsStr::new("0")), Some("on")));
+        assert!(!keep_graphics_pipelines(Some(OsStr::new("invalid")), Some("on")));
+    }
 }
 
 /// The title's calls into the console's ray-tracing structure builder
@@ -275,16 +343,24 @@ fn bvh_builder(image: &ocean_bay_loader::LoadedImage, hash: &str) -> Result<()> 
 /// the two missing is said, and with neither the title is left as it is.
 fn dlss(hash: &str, image: &ocean_bay_loader::LoadedImage) -> Result<()> {
     use ocean_bay_hle::dlss;
+    const DLL: &str = "amd_fidelityfx_loader_xbox";
+    let mode = ocean_bay_game::hooks::hooks(hash).and_then(|h| h.upscaler_mode);
     if !dlss::wanted() {
+        if let Some(mode) = mode {
+            crate::hooks::upscaler_mode_pick_only(image.base(), &mode);
+        }
         return Ok(());
     }
     let not_used = |why: &str| {
         println!("dlss           not used: {why}");
         dlss::not_used(why);
+        if let Some(mode) = mode {
+            crate::hooks::upscaler_mode_pick_only(image.base(), &mode);
+        }
     };
-    const DLL: &str = "amd_fidelityfx_loader_xbox";
-    let Some(mode) = ocean_bay_game::hooks::hooks(hash).and_then(|h| h.upscaler_mode) else {
-        not_used("no hooks for this build (the upscaler's pick)");
+    let Some(mode) = mode else {
+        println!("dlss           not used: no hooks for this build (the upscaler's pick)");
+        dlss::not_used("no hooks for this build (the upscaler's pick)");
         return Ok(());
     };
     let imports = [

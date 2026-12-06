@@ -105,10 +105,32 @@ fn parse_vk(name: &str) -> Option<u8> {
 
 /// `controls.ini`'s `key = value` lines (keys lowercased; `;` and `#` start a comment).
 fn parse_ini(text: &str) -> HashMap<String, String> {
-    text.lines()
+    text.trim_start_matches('\u{FEFF}')
+        .lines()
         .filter_map(|line| line.split([';', '#']).next().unwrap_or("").split_once('='))
         .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_owned()))
         .collect()
+}
+
+/// The text of the `controls.ini` at `path`, or none when it cannot be read:
+/// UTF-16 by its byte order mark (LE or BE), else UTF-8 with any byte that
+/// is not (a code page's accented letter in a comment) replaced. The keys
+/// and values are ASCII, so no binding is lost to the encoding.
+fn read_controls(path: &std::path::Path) -> Option<String> {
+    std::fs::read(path).ok().map(|bytes| decode_controls(&bytes))
+}
+
+/// A `controls.ini`'s bytes as text, as [`read_controls`] decodes them.
+fn decode_controls(bytes: &[u8]) -> String {
+    let utf16 = |rest: &[u8], word: fn([u8; 2]) -> u16| {
+        let words = rest.chunks_exact(2).map(|c| word([c[0], c[1]]));
+        char::decode_utf16(words).map(|c| c.unwrap_or('\u{FFFD}')).collect()
+    };
+    match bytes {
+        [0xFF, 0xFE, rest @ ..] => utf16(rest, u16::from_le_bytes),
+        [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),
+        _ => String::from_utf8_lossy(bytes).into_owned(),
+    }
 }
 
 fn load_config() -> &'static Bindings {
@@ -125,7 +147,7 @@ fn load_config() -> &'static Bindings {
                 exe.parent().map(|p| p.join("controls.ini")),
             ];
             for path in candidates.into_iter().flatten() {
-                if let Ok(text) = std::fs::read_to_string(&path) {
+                if let Some(text) = read_controls(&path) {
                     tracing::info!(path = %path.display(), "loaded custom controls.ini");
                     custom = parse_ini(&text);
                     break;
@@ -232,43 +254,52 @@ fn register_raw_mouse(hwnd: *mut c_void) {
     }
 }
 
-fn set_capture(hwnd: *mut c_void, capture: bool) {
+/// Pins the OS cursor to a 1x1 clip at the client centre while captured.
+/// Full-client `ClipCursor` lets the pointer ride the edges and stalls relative
+/// Raw Input deltas; centre-lock matches FPS relative-mouse behaviour
+/// (upstream #1063).
+fn clip_cursor_to_client_center(hwnd: *mut c_void) {
     use windows_sys::Win32::Foundation::{POINT, RECT};
     use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
-    use windows_sys::Win32::UI::WindowsAndMessaging::{ClipCursor, GetClientRect, ShowCursor};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{ClipCursor, GetClientRect, SetCursorPos};
+    // SAFETY: plain Win32 calls on the window's thread, with locals.
+    unsafe {
+        let mut rc = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        if GetClientRect(hwnd, &mut rc) == 0 {
+            return;
+        }
+        let mut center = POINT {
+            x: (rc.left + rc.right) / 2,
+            y: (rc.top + rc.bottom) / 2,
+        };
+        ClientToScreen(hwnd, &mut center);
+        let _ = SetCursorPos(center.x, center.y);
+        let clip = RECT {
+            left: center.x,
+            top: center.y,
+            right: center.x + 1,
+            bottom: center.y + 1,
+        };
+        ClipCursor(&clip);
+    }
+}
+
+fn set_capture(hwnd: *mut c_void, capture: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{ClipCursor, ShowCursor};
     if CAPTURED.swap(capture, Ordering::Relaxed) == capture {
         return;
     }
     // SAFETY: plain Win32 calls on the window's thread, with locals.
     unsafe {
         if capture {
-            let mut rc = RECT {
-                left: 0,
-                top: 0,
-                right: 0,
-                bottom: 0,
-            };
-            if GetClientRect(hwnd, &mut rc) != 0 {
-                let mut tl = POINT {
-                    x: rc.left,
-                    y: rc.top,
-                };
-                let mut br = POINT {
-                    x: rc.right,
-                    y: rc.bottom,
-                };
-                ClientToScreen(hwnd, &mut tl);
-                ClientToScreen(hwnd, &mut br);
-                let clip = RECT {
-                    left: tl.x,
-                    top: tl.y,
-                    right: br.x,
-                    bottom: br.y,
-                };
-                ClipCursor(&clip);
-            }
+            clip_cursor_to_client_center(hwnd);
             while ShowCursor(0) >= 0 {}
-            tracing::debug!("mouse: captured for camera look");
+            tracing::debug!("mouse: captured for camera look (centre-locked)");
         } else {
             ClipCursor(std::ptr::null());
             while ShowCursor(1) < 0 {}
@@ -309,8 +340,11 @@ pub(super) fn handle_window_message(
         _ => 0,
     };
     match message {
+        // The centre moved with the window: the clip follows it.
+        wm::WM_SIZE | wm::WM_MOVE if CAPTURED.load(Ordering::Relaxed) => clip_cursor_to_client_center(hwnd),
         wm::WM_KILLFOCUS => set_capture(hwnd, false),
         wm::WM_ACTIVATE if (wparam & 0xFFFF) == 0 => set_capture(hwnd, false),
+        wm::WM_ACTIVATE if CAPTURED.load(Ordering::Relaxed) => clip_cursor_to_client_center(hwnd),
         wm::WM_LBUTTONDOWN => {
             if !CAPTURED.load(Ordering::Relaxed) && !pad_used {
                 set_capture(hwnd, true);
@@ -453,7 +487,33 @@ pub(super) fn mnk_pad(keys: &[KeyState]) -> PadState {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_ini, parse_vk};
+    use super::{parse_ini, parse_vk, read_controls};
+
+    /// A controls.ini in UTF-16 (PowerShell 5's `>` and `Out-File`, Notepad's
+    /// "Unicode"), in a code page (an accented comment saved as ANSI) or in
+    /// UTF-8 with a byte order mark is read, not skipped as if there were none.
+    #[test]
+    fn a_controls_ini_that_is_not_utf8_is_read() {
+        let dir = std::env::temp_dir().join(format!("ocean-bay-controls-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a scratch folder");
+        let text = "jump = E\r\nsensitivity = 2\r\n";
+        let mut le = vec![0xFF, 0xFE];
+        le.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        let mut be = vec![0xFE, 0xFF];
+        be.extend(text.encode_utf16().flat_map(u16::to_be_bytes));
+        let ansi = b"; touche \xE9\r\njump = E\r\nsensitivity = 2\r\n".to_vec();
+        let bom = [b"\xEF\xBB\xBF".as_slice(), text.as_bytes()].concat();
+        for (name, bytes) in [("le.ini", le), ("be.ini", be), ("ansi.ini", ansi), ("bom.ini", bom)] {
+            let path = dir.join(name);
+            std::fs::write(&path, bytes).expect("the file written");
+            let map = parse_ini(&read_controls(&path).unwrap_or_default());
+            let value = |key: &str| map.get(key).cloned();
+            assert_eq!(value("jump").as_deref(), Some("E"), "{name}");
+            assert_eq!(value("sensitivity").as_deref(), Some("2"), "{name}");
+        }
+        assert_eq!(read_controls(&dir.join("missing.ini")), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn ini_lines_and_keys() {
