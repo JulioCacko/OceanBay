@@ -336,6 +336,57 @@ pub struct Capacities {
     /// bytes (three in the placer, one in the page allocation). No other
     /// code names the table.
     pub alias_page_table_uses: [(usize, [u8; 3]); 4],
+    /// The budget of the block the back buffers are carved from
+    /// (`tex_backbuffers_create_q`), Series S then Series X: the `mov
+    /// eax/ecx, imm32` that loads it, its opcode byte and the stock value.
+    /// The title breaks unless the back buffers leave under 2 MiB of it:
+    /// Series X's fits only a 4K output with no UI plane.
+    pub backbuffer_budget: [(usize, u8, u32); 2],
+}
+
+/// The title's 16-bit range allocator, whose two defects are issue #395's:
+/// the slot ensure reads a slot's two sizes outside the allocator's lock and
+/// only then runs helpers that each lock around themselves, so two workers
+/// can both pass the size test on one slot and overwrite a live node (the
+/// lists take a cycle: a walker spins, or a link becomes -1); and
+/// `is_free_node` accepts -1 as an index, which the merge then scales by the
+/// node's 20 bytes into a write far outside the array. Both fixes are ported
+/// from the upstream range allocator (
+/// upstream PR #466, by vMohammad24, GPL-3.0-or-later; ported 2026-12-06):
+/// same sites, same mechanism, with the detour's relay and copy of the
+/// displaced instructions built by `ocean_bay_loader::detour` (`apps/ocean-bay`
+/// `hooks.rs` `range_allocator`).
+#[derive(Debug, Clone, Copy)]
+pub struct RangeAllocator {
+    /// `slot_ensure(this, size, slot) -> usize` (`+0xBC0380`, `.pdata`
+    /// `0xBC0380..0xBC0442`, one caller at `+0x82CD41`): reads slot A's and
+    /// slot B's sizes, then frees and allocates on whichever is short, and
+    /// ends in a tail call that reads the slot again. Wrapped whole so the
+    /// read, the four helper calls and the tail call are one step under the
+    /// allocator's lock.
+    pub slot_ensure: Function,
+    /// Offset in the image of the allocator's recursive critical section:
+    /// the lock object, its lock entry (`+0x4B40`, which counts its owner's
+    /// re-entries) and its unlock entry (`+0x4D9DAB0`). The helpers the slot
+    /// ensure calls take the same object, so the wrapper's lock nests.
+    pub lock_object: usize,
+    pub lock: usize,
+    pub unlock: usize,
+    /// `is_free_node`'s head check (`+0xAD52DB`), `je` -> `jbe`: the two
+    /// list heads are the array's last two nodes (`capacity-2`,
+    /// `capacity-1`), so "from the lower head up" is exactly the out-of-range
+    /// half, -1 included, and every legal node index means what it did.
+    pub is_free_node_head: Load,
+    /// Offsets in the image of the allocator's globals: the node array's
+    /// capacity (u32, `+0x908F01C`), the free-range watermark (u16,
+    /// `+0x908F02E`) and the two reserved list heads (u16,
+    /// `+0x908F030`/`+0x908F032`), which the init at `+0x5BA9270` sets to
+    /// the capacity's last two nodes. Logged once at the first slot ensure,
+    /// to see on the running image that they are what the patch assumes.
+    pub capacity: usize,
+    pub watermark: usize,
+    pub head_a: usize,
+    pub head_b: usize,
 }
 
 /// The title's pick of its upscaler (`OCEAN_BAY_UPSCALER`, `ocean_bay_gpu::dlss`).
@@ -1207,6 +1258,10 @@ pub struct Hooks {
     pub wcheap: Option<WcHeapWrites>,
     pub upscaler_mode: Option<UpscalerMode>,
     pub capacities: Option<Capacities>,
+    /// The title's 16-bit range allocator: its slot ensure wrapped in the
+    /// allocator's own lock, and its free-node check made to reject the -1
+    /// link (issue #395, `apps/ocean-bay` `hooks.rs` `range_allocator`).
+    pub range_allocator: Option<RangeAllocator>,
     /// More recording threads than the build's five (`crate::subrender`).
     pub subrender: Option<&'static crate::subrender::Subrender>,
     pub viewports: Option<Viewports>,
@@ -1256,7 +1311,6 @@ pub struct Hooks {
     pub rain_height_range: Option<RainHeightRange>,
     pub speech: Option<Speech>,
     pub audio_mix_unlock: Option<AudioMixUnlock>,
-    pub first_person: Option<FirstPerson>,
     /// Offsets in the image of `mov r8d, 10h` (`41 B8 10 00 00 00`), the
     /// alignment each function that uploads a constant buffer passes to
     /// the transient pool's allocator for it: the deferred uploads
@@ -1633,6 +1687,7 @@ const HOOKS: &[Hooks] = &[Hooks {
         // Three pushes and the frame's allocation.
         wc_heap_free: Function { rva: 0x53E_A000, entry: &[0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20], rip_relative: &[] },
         alias_pages: [(0x1D4_88AC, 0xB8, 0x1290), (0x1D4_88B1, 0xBE, 0x2C60)],
+        backbuffer_budget: [(0x247_AD45, 0xB8, 0x0520_0000), (0x247_AD4A, 0xB9, 0x0400_0000)],
         alias_page_table: 0x75E_AEE0,
         alias_page_table_uses: [
             (0x247_3FA1, [0x4C, 0x8D, 0x1D]),
@@ -1640,6 +1695,27 @@ const HOOKS: &[Hooks] = &[Hooks {
             (0x247_40EC, [0x4C, 0x8D, 0x1D]),
             (0x5EB_278D, [0x4C, 0x8D, 0x05]),
         ],
+    }),
+    // push rsi, rdi, rbp, rbx; sub rsp, 28h; mov ebp, [r8+4]; mov rdi, r8.
+    range_allocator: Some(RangeAllocator {
+        slot_ensure: Function {
+            rva: 0xBC_0380,
+            entry: &[0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xEC, 0x28, 0x41, 0x8B, 0x68, 0x04, 0x4C, 0x89, 0xC7],
+            rip_relative: &[],
+        },
+        lock_object: 0x76B_8E70,
+        lock: 0x4B40,
+        unlock: 0x4D9_DAB0,
+        // cmp word [908F030h], cx; je short (the free node's head check).
+        is_free_node_head: Load {
+            rva: 0xAD_52DB,
+            old: &[0x66, 0x39, 0x0D, 0x4E, 0x9D, 0x5B, 0x08, 0x74, 0x0A],
+            new: &[0x66, 0x39, 0x0D, 0x4E, 0x9D, 0x5B, 0x08, 0x76, 0x0A],
+        },
+        capacity: 0x908_F01C,
+        watermark: 0x908_F02E,
+        head_a: 0x908_F030,
+        head_b: 0x908_F032,
     }),
     upscaler_mode: Some(UpscalerMode {
         pick: Function {
@@ -1955,34 +2031,7 @@ const HOOKS: &[Hooks] = &[Hooks {
         // push rsi, rdi, rbx; sub rsp, 20h.
         no_output: Function { rva: 0x5A6_5430, entry: &[0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20], rip_relative: &[] },
     }),
-    first_person: Some(FirstPerson {
-        // push r15, r14, rsi, rdi, rbx.
-        select: Function { rva: 0x83_17A0, entry: &[0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53], rip_relative: &[] },
-        view_state: 0x507_3C20,
-        view_mode_at: 0x98,
-    }),
 }];
-
-/// The title's first-person view, which no control of its reaches
-/// (`ocean_bay_hle::firstperson`). Seen working in this build on foot and in a
-/// car (2026-12-04, under another layer, from the same hook). What did not
-/// work there: asking for the camera's hash at the camera switch
-/// (title+0x1DBBD50) or holding the director's phone flags (+0xBEB to
-/// +0xBEE) leaves the camera at the hips; the class
-/// `camFirstPersonOrFreeCam` (factory title+0x3236360) ships no metadata.
-#[derive(Debug, Clone, Copy)]
-pub struct FirstPerson {
-    /// The camera selector, on the title's camera thread: it picks the
-    /// first-person camera (metadata hash 0xE7F48565, the one the phone
-    /// uses in a car) when the title's own test (title+0xB79480) finds the
-    /// view mode 2. Its arguments are not known: the hook keeps every
-    /// register.
-    pub select: Function,
-    /// Offset in the image of the accessor (no arguments) of the object
-    /// that holds the view mode, a u32 at `view_mode_at` in it.
-    pub view_state: usize,
-    pub view_mode_at: usize,
-}
 
 /// The hooks of the build with this BLAKE3 hash, if we have any for it.
 pub fn hooks(blake3_hex: &str) -> Option<&'static Hooks> {

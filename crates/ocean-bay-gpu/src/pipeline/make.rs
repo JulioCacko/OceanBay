@@ -1,5 +1,6 @@
 //! Host pipelines are made by workers, from the start on: every pipeline
-//! the list of an earlier run names ([`listed`], `super::created`) and
+//! the list of an earlier run names that an earlier run drew with ([`warm`];
+//! `OCEAN_BAY_WARM=all`: every one) ([`listed`], `super::created`) and
 //! every one the title creates is queued at once, and the title is kept at
 //! its menu until the queue is empty ([`holding_input`]), with the count
 //! across the top of the picture ([`progress`]). Translating a shader and
@@ -29,7 +30,7 @@
 //! made makes it itself, and a dispatch dropped meanwhile loses what later
 //! passes and frames read ([`Pending::lasting`]).
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -51,6 +52,9 @@ pub(crate) struct Pending {
     /// ([`Pending::make`]): the title's creation of it queues it no more
     /// ([`queue`]), the first draw or dispatch with it does.
     warmed: AtomicBool,
+    /// A draw or dispatch of an earlier run used it ([`used`]): made before
+    /// the title's world and kept, not released for its blob.
+    used: AtomicBool,
     /// Draws and dispatches dropped while it was being made: how many, the
     /// first and the last frame ([`note_dropped`]).
     #[cfg(feature = "diagnostics")]
@@ -82,6 +86,7 @@ impl Pending {
             key,
             asked: AtomicU64::new(u64::MAX),
             warmed: AtomicBool::new(false),
+            used: AtomicBool::new(false),
             #[cfg(feature = "diagnostics")]
             dropped: Mutex::new(None),
             dropped_once: AtomicBool::new(false),
@@ -101,6 +106,7 @@ impl Pending {
             key: quad_key(&base.key),
             asked: AtomicU64::new(u64::MAX),
             warmed: AtomicBool::new(false),
+            used: AtomicBool::new(false),
             #[cfg(feature = "diagnostics")]
             dropped: Mutex::new(None),
             dropped_once: AtomicBool::new(false),
@@ -120,7 +126,7 @@ impl Pending {
     /// choice is made under the queue's lock, where a first ask queues it
     /// ([`start`]): an ask before the choice is seen by it, and one after
     /// finds the pipeline not queued.
-    fn make(&self) {
+    pub(super) fn make(&self) {
         if self.made.get().is_some() {
             return;
         }
@@ -151,7 +157,9 @@ impl Pending {
         // and released again, 102,687 in 43 to 47 s of the menu's hold
         // (two runs: 17 GB of blobs read). A draw asking for it
         // since makes it now; one asking later finds it released.
-        let warming = !self.computes() && self.asked.load(Ordering::Relaxed) == u64::MAX;
+        let warming = !self.computes()
+            && !self.used.load(Ordering::Relaxed)
+            && self.asked.load(Ordering::Relaxed) == u64::MAX;
         let (mut made, passed) = super::blobs::unless_on_disk(warming, host);
         if passed {
             let released = {
@@ -172,7 +180,7 @@ impl Pending {
             made = host();
         }
         let compute = made.is_some() && self.computes();
-        let keep = made.is_none() || compute || {
+        let keep = made.is_none() || compute || self.used.load(Ordering::Relaxed) || {
             let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
             let asked = self.asked.load(Ordering::Relaxed) != u64::MAX;
             if !asked {
@@ -207,7 +215,7 @@ impl Pending {
     }
 
     /// Whether it is a compute pipeline.
-    fn computes(&self) -> bool {
+    pub(super) fn computes(&self) -> bool {
         matches!(self.shaders.as_slice(), [only] if only.stage == "compute")
     }
 
@@ -246,9 +254,8 @@ pub(crate) fn key_of<'a>(shaders: impl Iterator<Item = (&'a str, &'a str)>, grap
 }
 
 /// The title's name of a shader (`PS_<name>_<hash>_Wrapped`), as its
-/// container holds it (diagnostics).
-#[cfg(feature = "diagnostics")]
-fn entry_name(container: &[u8]) -> Option<&str> {
+/// container holds it.
+pub(crate) fn entry_name(container: &[u8]) -> Option<&str> {
     const END: &[u8] = b"_Wrapped";
     let end = container.windows(END.len()).position(|w| w == END)? + END.len();
     let start = container[..end]
@@ -279,6 +286,12 @@ pub(crate) fn note_dropped(p: &Pending) {
         shaders = %p.named(),
         "pipeline: a draw or dispatch dropped while it is being made (the first with this pipeline)"
     );
+}
+
+/// Whether the host refused `p` for good (or a shader of it does not translate): it was made
+/// and has no host pipeline.
+pub(crate) fn refused(p: &Pending) -> bool {
+    matches!(p.made.get(), Some(None))
 }
 
 /// Why a pipeline has no host pipeline (diagnostics): its shaders that do
@@ -331,14 +344,25 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
     let frame = crate::frame::current();
     if p.asked.load(Ordering::Relaxed) == u64::MAX
         && p.asked.compare_exchange(u64::MAX, frame, Ordering::Relaxed, Ordering::Relaxed).is_ok()
-        && let Some(base) = &p.base
     {
-        // The next start makes the variant with its pipeline ([`listed`]).
-        super::created::note_quad(&base.key);
+        match &p.base {
+            // The next start makes the variant with its pipeline ([`listed`]).
+            Some(base) => super::created::note_quad(&base.key),
+            // And this one before the title's world, kept.
+            None => super::created::note_used(&p.key),
+        }
     }
     if p.made.get().is_none() {
         start(p, REQUESTED);
-        if !p.lasting()
+        let cull = p.shaders.iter().any(|s| s.cull) && crate::cullfirst::on();
+        if skips_while_made(p, cull) {
+            note_skip();
+            return None;
+        }
+        // (`OCEAN_BAY_CULL_FIRST`) The culling chain waits however long, the title's watchdog fed or not.
+        let full = waits_for_all() || cull;
+        if !full
+            && !p.lasting()
             && !p.dropped_once.load(Ordering::Relaxed)
             && let Some(budget) = pipeline_wait_budget()
         {
@@ -349,7 +373,7 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
                 // one-time draw can only be lost once, never forever.
                 p.dropped_once.store(true, Ordering::Relaxed);
             }
-        } else if waits_for_all() {
+        } else if full {
             wait_for(p, frame);
         } else {
             wait(p, frame);
@@ -380,6 +404,39 @@ fn pipeline_wait_budget() -> Option<Duration> {
         }
         budget
     })
+}
+
+/// `OCEAN_BAY_COMPILE_ASYNC` (on; `=0`: every draw waits as before): an ordinary
+/// draw whose pipeline is not made yet is skipped while the workers make it
+/// (asked for ahead of the queue, [`start`]), so no title thread compiles
+/// at a first draw (a first start's world entry: a 7.7 s frame and 108
+/// frames over 50 ms in its first five minutes, LP2). What would be lost
+/// for good still waits: the culling chain (`cull`, `crate::cullfirst`:
+/// trees and objects flicker without it), compute and bake draws
+/// ([`Pending::lasting`]) and passes over the screen
+/// (`GraphicsState::screen_pass`). A quad mask variant not made yet is
+/// drawn whole meanwhile (`State::quad_pipeline`).
+fn skips_while_made(p: &Pending, cull: bool) -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    let on = *ON.get_or_init(|| {
+        let on = crate::switch_on("OCEAN_BAY_COMPILE_ASYNC");
+        tracing::info!(on, "pipelines: a draw whose pipeline is not made yet is skipped while the workers make it (OCEAN_BAY_COMPILE_ASYNC)");
+        on
+    });
+    let graphics = p.graphics.as_deref().or_else(|| p.base.as_ref().and_then(|b| b.graphics.as_deref()));
+    on && !cull && !p.lasting() && graphics.is_some_and(|g| !g.screen_pass())
+}
+
+/// Draws skipped while their pipeline was made ([`skips_while_made`]);
+/// said at the first and then every 1,000th (their frames' drops are in the
+/// frame lines' "without a host pipeline" too).
+static SKIPPED: AtomicU64 = AtomicU64::new(0);
+
+fn note_skip() {
+    let n = SKIPPED.fetch_add(1, Ordering::Relaxed) + 1;
+    if n == 1 || n.is_multiple_of(1000) {
+        tracing::info!(skipped = n, being_made = WAITING.load(Ordering::Relaxed), "pipelines: draws skipped while their pipeline is made on the workers");
+    }
 }
 
 /// Whether a draw or dispatch whose pipeline is being made waits for it,
@@ -847,6 +904,10 @@ fn queue(p: &Arc<Pending>) {
     if p.warmed.load(Ordering::Relaxed) {
         return;
     }
+    // Only the used ones ([`warm`]): the rest are made at their first draw.
+    if !p.computes() && p.base.is_none() && !is_used(p) {
+        return;
+    }
     if super::skipped_shader(&p.shaders).is_none() && !p.shaders.is_empty() {
         start(p, QUEUED);
     }
@@ -875,13 +936,21 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
 /// with fading draws but never use the mask. A first request for a new
 /// variant is handled by [`ready`], including its usual cache lookup.
 fn listed() {
-    HOLD.store(true, Ordering::Relaxed);
+    HOLD.store(waits(), Ordering::Relaxed);
     let spawned = std::thread::Builder::new().name("ocean-bay-pipelines-listed".into()).spawn(|| {
         let began = Instant::now();
-        let list = super::created::list();
+        if warm() == Warm::Off {
+            tracing::info!("pipelines: none of the listed ones made at the start (OCEAN_BAY_WARM=0)");
+            LISTED_QUEUED.store(true, Ordering::Relaxed);
+            return;
+        }
+        let mut list = super::created::list();
+        // Compute pipelines first: the slowest to compile (up to 14 s each).
+        // shortcut: by kind, not by each one's measured time; record make times if the tail still waits on one.
+        list.sort_by_key(|listed| listed.graphics().is_some());
         let bytes = super::created::container_bytes();
         let mut stored = super::created::ListedShaders::new(&bytes);
-        let with_variant = super::created::quads();
+        let with_variant = super::created::keys(super::created::QUAD);
         let [mut queued, mut variants, mut without_shader] = [0u64; 3];
         for listed in &list {
             let shaders: Option<Vec<Arc<Shader>>> = listed
@@ -895,6 +964,10 @@ fn listed() {
             };
             let p = shared(Pending::new(shaders, listed.graphics()));
             queue(&p);
+            if !p.computes() && used_keys().is_some() && !p.used.load(Ordering::Relaxed) {
+                // Not used by any run: made at its first draw.
+                continue;
+            }
             queued += 1;
             if p.graphics.is_some() && with_variant.contains(p.key()) {
                 queue(&shared(Pending::quad_of(&p)));
@@ -904,6 +977,8 @@ fn listed() {
         tracing::info!(
             listed = list.len(),
             queued,
+            warm = ?warm(),
+            used_listed = used_keys().map_or(0, HashSet::len),
             quad_mask_variants = variants,
             without_a_stored_shader = without_shader,
             ms = began.elapsed().as_millis() as u64,
@@ -916,6 +991,70 @@ fn listed() {
         LISTED_QUEUED.store(true, Ordering::Relaxed);
     }
     progress();
+}
+
+/// GIMZZY: whether the title waits for the pipelines (`OCEAN_BAY_PIPELINE_WAIT=0`: no,
+/// they are made while it plays).
+fn waits() -> bool {
+    static WAITS: OnceLock<bool> = OnceLock::new();
+    *WAITS.get_or_init(|| std::env::var_os("OCEAN_BAY_PIPELINE_WAIT").is_none_or(|v| v != "0"))
+}
+
+/// GIMZZY: with at most this many left and none finished for [`STUCK_AFTER`], the
+/// title is no longer made to wait for them (a compile that does not end).
+const STUCK_LEFT: u64 = 16;
+const STUCK_AFTER: Duration = Duration::from_secs(90);
+
+/// What the start makes before the title's world (`OCEAN_BAY_WARM`), as DILIH's
+/// `warm --used` did: unset, every compute pipeline and the graphics
+/// pipelines a draw of an earlier run used (`used-pipelines.txt`), the
+/// latter kept rather than released for their blobs, so the world's first
+/// frames load none on the title's threads; the others are made at their
+/// first draw, and listed as used from then on (a first run, with no list,
+/// holds for the compute pipelines only and makes its world's at their
+/// first draws). `all`: every listed one, released (as before). `0`: none.
+///
+/// With every listed one, a start after a translator switch held the menu
+/// for some 40,000 new compiles (about an hour); runs draw with a few
+/// thousand.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Warm {
+    Used,
+    All,
+    Off,
+}
+
+fn warm() -> Warm {
+    static WARM: OnceLock<Warm> = OnceLock::new();
+    *WARM.get_or_init(|| match std::env::var("OCEAN_BAY_WARM").unwrap_or_default().trim() {
+        "0" | "off" => Warm::Off,
+        // GIMZZY: every listed pipeline by default (the first run compiles them all, later starts
+        // load them from their blobs); "used" for the shorter list.
+        "used" => Warm::Used,
+        _ => Warm::All,
+    })
+}
+
+/// The keys of the used list under [`Warm::Used`]; `None` (every pipeline
+/// queued, as before) otherwise.
+///
+/// A first start held for every listed one when no list was written yet:
+/// after a translator change, 39,000 translations at about 20 a second.
+fn used_keys() -> Option<&'static HashSet<String>> {
+    static USED: OnceLock<Option<HashSet<String>>> = OnceLock::new();
+    USED.get_or_init(|| (warm() == Warm::Used).then(|| super::created::keys(super::created::USED))).as_ref()
+}
+
+/// Whether `p` is to be queued under the used list ([`used_keys`]), and
+/// marks it used if so.
+fn is_used(p: &Pending) -> bool {
+    used_keys().is_none_or(|keys| {
+        let used = keys.contains(&p.key);
+        if used {
+            p.used.store(true, Ordering::Relaxed);
+        }
+        used
+    })
 }
 
 /// Whether [`listed`] has queued all it had.
@@ -956,12 +1095,23 @@ static AT_PHASES: AtomicBool = AtomicBool::new(false);
 /// returns at once; in a first run the title stands on its loading screen
 /// until the batch is made, the count at the top ([`progress`]).
 pub fn wait_until_all_made() {
+    if !waits() {
+        return;
+    }
     let began = Instant::now();
     let waiting = WAITING.load(Ordering::Relaxed);
     feeder();
     AT_PHASES.store(true, Ordering::Relaxed);
+    let mut last = (FINISHED.load(Ordering::Relaxed), Instant::now());
     while WAITING.load(Ordering::Relaxed) > 0 {
         std::thread::sleep(Duration::from_millis(50));
+        let now = FINISHED.load(Ordering::Relaxed);
+        if now != last.0 {
+            last = (now, Instant::now());
+        } else if WAITING.load(Ordering::Relaxed) <= STUCK_LEFT && last.1.elapsed() >= STUCK_AFTER {
+            tracing::warn!(left = WAITING.load(Ordering::Relaxed), "pipelines: stuck, the title goes on without them");
+            break;
+        }
     }
     AT_PHASES.store(false, Ordering::Relaxed);
     tracing::info!(
@@ -993,38 +1143,33 @@ fn progress() {
     let spawned = std::thread::Builder::new().name("ocean-bay-pipelines-progress".into()).spawn(|| {
         // What was finished when the batch began, and since when the queue is empty.
         let mut batch_from = FINISHED.load(Ordering::Relaxed);
-        let mut batch_made_from = super::blobs::MADE.load(Ordering::Relaxed);
-        let mut batch_loaded_from = super::blobs::LOADED.load(Ordering::Relaxed);
         let mut empty_since: Option<Instant> = None;
-        let mut shown: Option<(u64, u64, bool)> = None;
+        let mut shown: Option<(u64, u64)> = None;
+        let mut last = (0, Instant::now());
         loop {
             std::thread::sleep(Duration::from_millis(250));
             let waiting = WAITING.load(Ordering::Relaxed);
+            let finished = FINISHED.load(Ordering::Relaxed);
+            if finished != last.0 {
+                last = (finished, Instant::now());
+            } else if HOLD.load(Ordering::Relaxed) && (1..=STUCK_LEFT).contains(&waiting) && last.1.elapsed() >= STUCK_AFTER {
+                HOLD.store(false, Ordering::Relaxed);
+                tracing::warn!(left = waiting, "pipelines: stuck, the title gets its input without them");
+            }
             let made = FINISHED.load(Ordering::Relaxed).saturating_sub(batch_from);
             let of = made + waiting;
-            let compiled = super::blobs::MADE.load(Ordering::Relaxed).saturating_sub(batch_made_from);
-            let loaded = super::blobs::LOADED.load(Ordering::Relaxed).saturating_sub(batch_loaded_from);
-            let loading_cache = loaded > 0 && loaded >= compiled;
             let hold = HOLD.load(Ordering::Relaxed);
             if waiting == 0 {
                 let since = *empty_since.get_or_insert_with(Instant::now);
                 if hold && LISTED_QUEUED.load(Ordering::Relaxed) && since.elapsed() >= HOLD_EMPTY {
                     HOLD.store(false, Ordering::Relaxed);
-                    tracing::info!(
-                        made,
-                        loaded_with_blob = super::blobs::LOADED.load(Ordering::Relaxed),
-                        skipped_with_blob = super::blobs::PASSED_OVER.load(Ordering::Relaxed),
-                        created_without_blob = super::blobs::MADE.load(Ordering::Relaxed),
-                        "pipelines: every queued one is made, the title gets its input"
-                    );
+                    tracing::info!(made, "pipelines: every queued one is made, the title gets its input");
                     if std::env::var_os("OCEAN_BAY_PRELOAD").is_some_and(|v| v != "0") {
                         preload_done(made);
                     }
                 }
                 if !HOLD.load(Ordering::Relaxed) {
                     batch_from = FINISHED.load(Ordering::Relaxed);
-                    batch_made_from = super::blobs::MADE.load(Ordering::Relaxed);
-                    batch_loaded_from = super::blobs::LOADED.load(Ordering::Relaxed);
                     if shown.take().is_some() {
                         crate::overlay::hide_top();
                     }
@@ -1033,9 +1178,9 @@ fn progress() {
             } else {
                 empty_since = None;
             }
-            if (hold || of >= SHOWN_FROM) && shown != Some((made, of, loading_cache)) {
-                shown = Some((made, of, loading_cache));
-                crate::overlay::show_at_top(progress_panel(made, of, loading_cache));
+            if (hold || of >= SHOWN_FROM) && shown != Some((made, of)) {
+                shown = Some((made, of));
+                crate::overlay::show_at_top(progress_panel(made, of));
             }
         }
     });
@@ -1046,13 +1191,10 @@ fn progress() {
 }
 
 /// The progress panel: the count, and a bar under it.
-fn progress_panel(made: u64, of: u64, loading_cache: bool) -> crate::overlay::Panel {
+fn progress_panel(made: u64, of: u64) -> crate::overlay::Panel {
     use crate::overlay::{Band, Panel, Row, Span, Tone};
     const COLUMNS: u16 = 40;
-    let key = if loading_cache { "overlay.loading_pipelines" } else { "overlay.compiling_pipelines" };
-    let title = ocean_bay_core::i18n::text(key);
     let count = format!("{made} / {of}");
-    let count_w = ocean_bay_core::i18n::display_width(&count) as u16;
     let filled = if of == 0 { u16::MAX } else { (made * u64::from(u16::MAX) / of) as u16 };
     Panel {
         columns: COLUMNS,
@@ -1060,8 +1202,8 @@ fn progress_panel(made: u64, of: u64, loading_cache: bool) -> crate::overlay::Pa
             Row {
                 band: Band::Plain,
                 spans: vec![
-                    Span { column: 0, text: title.into(), tone: Tone::Text },
-                    Span { column: COLUMNS.saturating_sub(count_w), text: count, tone: Tone::Value },
+                    Span { column: 0, text: "Compiling pipelines".into(), tone: Tone::Text },
+                    Span { column: COLUMNS - count.len() as u16, text: count, tone: Tone::Value },
                 ],
             },
             Row { band: Band::Meter { parts: vec![(filled, [120, 170, 255])], mark: None, thick: 4 }, spans: Vec::new() },
@@ -1229,8 +1371,9 @@ fn next() -> Arc<Pending> {
 }
 
 /// How many workers make pipelines: three quarters of the logical
-/// processors, 2 to 24. A worker is busy for the whole of a compile (the
-/// driver's compiler runs on the calling thread), and the whole set is
+/// processors the process may run on ([`crate::cpus`]), 2 to
+/// 24. A worker is busy for the whole of a compile (the driver's compiler
+/// runs on the calling thread), and the whole set is
 /// made while the title stands at its menu ([`holding_input`]), where it
 /// has little to do itself. On a 32-thread PC (16 cores) the
 /// driver's compiles run side by side, at a cost each: the 176 compute
@@ -1241,7 +1384,10 @@ fn next() -> Arc<Pending> {
 /// 24 / 2.06 = 11.7 compiles' worth at once. Offline, 32 threads made the
 /// 83,579 listed pipelines anew in 253 s.
 fn worker_count() -> usize {
-    let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
+    // `OCEAN_BAY_PRELOAD_THREADS` (a count or low/medium/high/max of the process's processors)
+    // wins; else the pool's size from `cpus` (`OCEAN_BAY_THREADS_AUTO`).
+    let logical = crate::cpus::usable();
+    let auto = || crate::cpus::threads(crate::cpus::Pool::Pipelines);
     let env_val = std::env::var("OCEAN_BAY_PRELOAD_THREADS")
         .or_else(|_| std::env::var("OCEAN_BAY_PRELOAD_CPU"))
         .ok();
@@ -1250,8 +1396,8 @@ fn worker_count() -> usize {
         Some("medium" | "med") => (logical / 2).max(2),
         Some("high") => (logical * 3 / 4).clamp(2, 24),
         Some("max" | "full") => logical.clamp(2, 32),
-        Some(n) => n.parse::<usize>().ok().map(|v| v.clamp(1, 32)).unwrap_or((logical * 3 / 4).clamp(2, 24)),
-        None => (logical * 3 / 4).clamp(2, 24),
+        Some(n) => n.parse::<usize>().ok().map(|v| v.clamp(1, 32)).unwrap_or_else(auto),
+        None => auto(),
     };
     tracing::info!(workers, "host pipeline workers: started");
     workers
@@ -1279,20 +1425,38 @@ fn workers() -> bool {
     static RUNNING: OnceLock<bool> = OnceLock::new();
     *RUNNING.get_or_init(|| {
         let mut running = false;
-        let workers = worker_count();
-        for i in 0..workers {
+        let in_play = worker_count();
+        // GIMZZY: one for every processor; those past `in_play` work only while the
+        // title waits at its menu.
+        let all = std::thread::available_parallelism().map_or(in_play, |n| n.get()).clamp(in_play, 32);
+        for i in 0..all {
             let mut builder = std::thread::Builder::new().name(format!("ocean-bay-pipelines-{i}"));
             if let Some(stack) = worker_stack() {
                 builder = builder.stack_size(stack);
             }
-            let spawned = builder.spawn(|| {
+            let spawned = builder.spawn(move || {
                     // Below the title's own threads (loading, recording).
                     // SAFETY: a plain call on our own thread.
                     unsafe {
                         use windows::Win32::System::Threading::*;
                         let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
                     }
+                    let mut raised = false;
                     loop {
+                        let holding = holding_input();
+                        if i >= in_play && !holding {
+                            std::thread::sleep(Duration::from_millis(200));
+                            continue;
+                        }
+                        if holding != raised {
+                            raised = holding;
+                            // SAFETY: a plain call on our own thread.
+                            unsafe {
+                                use windows::Win32::System::Threading::*;
+                                let priority = if raised { THREAD_PRIORITY_NORMAL } else { THREAD_PRIORITY_BELOW_NORMAL };
+                                let _ = SetThreadPriority(GetCurrentThread(), priority);
+                            }
+                        }
                         let asked = Instant::now();
                         let p = next();
                         let began = Instant::now();

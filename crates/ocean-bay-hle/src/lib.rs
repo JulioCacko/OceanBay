@@ -11,33 +11,14 @@
 //! Resolution order for every import: an implementation in [`modules`],
 //! then the host if [`HostPolicy`] allows that DLL, then `Missing`.
 
-/// Asserts a struct's size and field offsets against the Xbox console ABI.
-#[cfg(test)]
-macro_rules! assert_layout {
-    ($t:ty, $size:expr, { $($field:ident: $offset:expr),* $(,)? }) => {{
-        assert_eq!(::core::mem::size_of::<$t>(), $size, "size of {}", stringify!($t));
-        $(
-            assert_eq!(
-                ::core::mem::offset_of!($t, $field),
-                $offset,
-                "{}.{}",
-                stringify!($t),
-                stringify!($field)
-            );
-        )*
-    }};
-}
-
-pub mod firstperson;
 mod host;
-pub mod mousehook;
 pub mod modules;
+pub mod mouselook;
+pub mod vehicle;
 mod registry;
 pub mod rainrange;
 pub mod runtime;
-pub mod mapmouse;
 pub mod settings;
-pub mod vehicle;
 
 pub use host::HostPolicy;
 pub use registry::{HleExport, HleModule, registry};
@@ -50,9 +31,12 @@ pub use ocean_bay_gpu::ffx;
 pub use ocean_bay_gpu::fsr;
 pub use ocean_bay_gpu::sharpen;
 pub use ocean_bay_gpu::console;
+pub use ocean_bay_gpu::cpus;
 pub use ocean_bay_gpu::copyback;
 pub use ocean_bay_gpu::descriptor::translate_as_host;
 pub use ocean_bay_gpu::reflex;
+pub use ocean_bay_gpu::nvprofile;
+pub use ocean_bay_gpu::vendor;
 pub use modules::xmem::alias_pool_pages;
 pub use ocean_bay_gpu::title_wc_heap;
 pub use ocean_bay_gpu::wcdemand;

@@ -668,8 +668,7 @@ impl Shader {
         let index = if !sampler && limit != 0 {
             let null = self.m.i32(limit);
             let i32t = self.t.i32;
-            let v = self.op(block, "binary.i32", Attr::ReadNone, i32t, 40, &[index, null]);
-            v
+            self.op(block, "binary.i32", Attr::ReadNone, i32t, 40, &[index, null])
         } else if sampler {
             // A sampler heap has at most 2,048 samplers on any host: an
             // index past that (a number read from memory the host has not
@@ -678,8 +677,7 @@ impl Shader {
             // heap smaller than 2,048 would need.
             let last = self.m.i32(2047);
             let i32t = self.t.i32;
-            let v = self.op(block, "binary.i32", Attr::ReadNone, i32t, 40, &[index, last]);
-            v
+            self.op(block, "binary.i32", Attr::ReadNone, i32t, 40, &[index, last])
         } else {
             index
         };
@@ -1053,7 +1051,12 @@ impl Shader {
                 }
             }
         }
-        if let Some(n) = self.wave_size {
+        // (Left out in the retry after a host refusal where the host's waves are all of
+        // that size: `super::translate_conservative`.)
+        let pinned = self
+            .wave_size
+            .filter(|&n| !(super::lower::unpinned_on() && super::lower::pin_droppable(n)));
+        if let Some(n) = pinned {
             props.push(i32c(&mut self, 11));
             let n = Some(i32c(&mut self, n));
             props.push(self.m.md_node(vec![n]));
@@ -1087,6 +1090,11 @@ impl Shader {
         self.m.named_md("dx.shaderModel", vec![sm]);
         self.m.named_md("dx.entryPoints", vec![entry]);
 
+        // (`OCEAN_BAY_JOIN_EDGES`: one exit block for a loop whose exits all lead
+        // to one join, as DXC writes them; before the latches are made one)
+        if super::join_edges() {
+            self.m.skip_empty_edges();
+        }
         // dxil-spirv's structurizer (vkd3d-proton v3.1-83 and later) takes
         // the module as the lowering made it, once every loop has one latch.
         self.m.single_latches();
@@ -1155,7 +1163,7 @@ impl Shader {
             geometry: self.geometry.map(|g| g.max_vertices),
             bindings: &bindings,
             threads: self.host_threads().unwrap_or_default(),
-            wave_size: self.wave_size,
+            wave_size: pinned,
         });
         let hash = [0u8; 20];
         let psg1 = container::signature(&self.prims, false);

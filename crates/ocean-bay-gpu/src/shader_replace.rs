@@ -147,8 +147,6 @@ struct File {
     heap: bool,
     /// Its `.interface` file, for a program that does not translate.
     interface: Option<Interface>,
-    /// Same program and interface compiled for the 2M-slot descriptor heap.
-    wide: Option<Box<File>>,
 }
 
 /// The usable files of the folder, or why the folder was not read.
@@ -182,19 +180,23 @@ struct Interface {
     samplers: Vec<([u32; 4], bool)>,
 }
 
-/// The usable file for program `hash` of `stage`.
+/// The 6.10 variants of the replacements (`crate::posfetch`, `OCEAN_BAY_RT_POSITION_FETCH=1`): the
+/// usable files of [`variants_folder`], read at [`open`] with the switch. Used in place of the
+/// folder's own while position fetch is on.
+static VARIANTS: OnceLock<HashMap<(String, &'static str), File>> = OnceLock::new();
+
+/// The usable file for program `hash` of `stage`: its 6.10 variant while position fetch is
+/// on and there is one, else the folder's.
 fn file(hash: &str, stage: &str) -> Option<&'static File> {
-    let stage = STAGES.iter().find(|s| s.0 == stage)?.0;
-    let file = files().get(&(hash.to_owned(), stage))?;
-    if ocean_bay_shader::emit::view_heap_limit() == (1 << 21) - 1 {
-        return file.wide.as_deref();
-    }
-    Some(file)
+    let key = (hash.to_owned(), STAGES.iter().find(|s| s.0 == stage)?.0);
+    let variant = crate::posfetch::on().then(|| VARIANTS.get().and_then(|v| v.get(&key))).flatten();
+    variant.or_else(|| files().get(&key))
 }
 
 /// Reads the folder, once. Called at the start of `ocean-bay run` and
 /// `translate`, before any program is translated; each stops on the error,
-/// which names the folders looked for.
+/// which names the folders looked for. With `OCEAN_BAY_RT_POSITION_FETCH=1`, also
+/// the 6.10 variants' folder ([`variants`]).
 pub fn open() -> Result<(), String> {
     FOLDER
         .get_or_init(|| {
@@ -208,7 +210,39 @@ pub fn open() -> Result<(), String> {
         })
         .as_ref()
         .map(|_| ())
-        .map_err(Clone::clone)
+        .map_err(Clone::clone)?;
+    if crate::posfetch::asked() {
+        VARIANTS.get_or_init(variants);
+    }
+    Ok(())
+}
+
+/// The 6.10 variants' folder: the folder's name with `-610` (the build's
+/// `target\shader-replace-610`, from `OCEAN_BAY_SHADERS_610_DIR`).
+fn variants_folder(dir: &Path) -> PathBuf {
+    let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    dir.with_file_name(format!("{name}-610"))
+}
+
+/// The 6.10 variants, and whether every replacement that reads the copies of positions has
+/// one (`crate::posfetch::set_covered`: only then are the copies left out).
+fn variants() -> HashMap<(String, &'static str), File> {
+    let found = folder().map(|d| variants_folder(&d)).and_then(|d| read(&d));
+    let variants = found.unwrap_or_else(|why| {
+        tracing::warn!("shader replacements: no 6.10 variants for position fetch ({why}); build with OCEAN_BAY_SHADERS_610_DIR");
+        HashMap::new()
+    });
+    let mut missing: Vec<&str> =
+        files().iter().filter(|(k, f)| reads_positions(f) && !variants.contains_key(*k)).map(|(k, _)| k.0.as_str()).collect();
+    missing.sort_unstable();
+    crate::posfetch::set_covered(missing.is_empty());
+    tracing::info!(
+        variants = variants.len(),
+        missing = ?missing,
+        "shader replacements: 6.10 variants for position fetch (OCEAN_BAY_RT_POSITION_FETCH=1); with any that reads the copies of \
+         positions missing, the copies are kept"
+    );
+    variants
 }
 
 /// `OCEAN_BAY_SHADER_REPLACE=0` (or `off`): no replacement is read and every
@@ -221,14 +255,6 @@ fn switched_off() -> bool {
 /// The usable files, read by [`open`] at the start.
 fn files() -> &'static HashMap<(String, &'static str), File> {
     FOLDER.get().and_then(|f| f.as_ref().ok()).expect("shader_replace::open succeeded at the start")
-}
-
-/// Active replacements that cannot be used with the wide descriptor heap.
-pub(super) fn missing_wide_variants() -> usize {
-    FOLDER
-        .get()
-        .and_then(|folder| folder.as_ref().ok())
-        .map_or(0, |files| files.values().filter(|file| file.wide.is_none()).count())
 }
 
 /// The replacements' folder: `OCEAN_BAY_SHADER_REPLACE` when set (and not
@@ -324,25 +350,6 @@ fn read(dir: &Path) -> Result<HashMap<(String, &'static str), File>, String> {
         if let Err(why) = declared {
             refused += 1;
             tracing::warn!(file = %path.display(), "shader replacement interface refused: {why}");
-        }
-    }
-    // A wide variant inherits the portable file's interface and structure views.
-    // Only installed replacements qualify, so removing one also removes its variant.
-    for file in files.values_mut() {
-        let path = dir.join("heap-2097152").join(file.path.file_name().expect("loaded from the folder"));
-        if path.is_file() {
-            match load(&path) {
-                Ok((_, mut wide)) => {
-                    wide.views.clone_from(&file.views);
-                    wide.interface.clone_from(&file.interface);
-                    wide.heap = file.heap;
-                    file.wide = Some(Box::new(wide));
-                }
-                Err(why) => {
-                    refused += 1;
-                    tracing::warn!(file = %path.display(), "wide shader replacement refused: {why}");
-                }
-            }
         }
     }
     REFUSED.fetch_add(refused, Relaxed);
@@ -500,7 +507,6 @@ fn load(path: &Path) -> Result<((String, &'static str), File), String> {
         views: Vec::new(),
         heap: false,
         interface: None,
-        wide: None,
     };
     Ok(((hash, stage), file))
 }
@@ -651,38 +657,43 @@ fn with_views(host: &HostShader, views: &[View]) -> Result<HostShader, String> {
     Ok(with)
 }
 
-/// Checks whether the `191ecaed66eea3b1` replacement shader should be skipped
-/// on native Windows NVIDIA drivers in the affected `616.00..621.00` range
-/// (issue #249 compiler OOM), unless overridden via `OCEAN_BAY_NVIDIA_SHADOW_REPLACE`.
-fn skip_nvidia_shadow_oom(hash: &str, stage: &str) -> bool {
-    if stage != "compute" || hash != "191ecaed66eea3b1" {
-        return false;
+/// NVIDIA's version (`61664` for 616.64) of the user-mode driver version DXGI gives
+/// (`a.b.1c.dddd`, e.g. 32.0.16.1664): the last digit of `c` and `d`.
+pub(crate) fn nvidia_version(umd: u64) -> u32 {
+    let (c, d) = ((umd >> 16) & 0xffff, umd & 0xffff);
+    ((c % 10) * 10_000 + d) as u32
+}
+
+/// Whether the replacement of `CS_ShadowRenderTiledCascades` is left out for the NVIDIA driver
+/// `version`: 616.x drivers' shader compiler takes all memory on its pipeline (tens of GB, the
+/// PC freezes or reboots; gamingwithhomie's fork #249), and the translated program, correct
+/// on 32-lane waves, runs instead. `OCEAN_BAY_NVIDIA_SHADOW_REPLACE=1` keeps the replacement,
+/// `0` leaves it out on any card. After gamingwithhomie's fork PR #452 (ZerefDragnee1l), whose
+/// range (to 621) is narrowed to 616.x: 617.42 compiles it.
+fn shadow_replacement_left_out(force: Option<&str>, version: Option<u32>) -> bool {
+    match force.map(str::trim) {
+        Some("1") => false,
+        Some("0") => true,
+        _ => version.is_some_and(|v| (61600..61700).contains(&v)),
     }
-    match std::env::var("OCEAN_BAY_NVIDIA_SHADOW_REPLACE").ok().as_deref().map(str::trim) {
-        Some("1") => return false,
-        Some("0") => return true,
-        _ => {}
-    }
-    let Some(version) = crate::host::host().and_then(|h| h.nvidia_driver_version()) else {
-        return false;
-    };
-    if (61600..62100).contains(&version) {
-        tracing::warn!(
-            hash,
-            driver = format_args!("{}.{:02}", version / 100, version % 100),
-            "shader replacement skipped on NVIDIA 616.x driver to avoid compiler OOM (#249); falling back to translated shader (set OCEAN_BAY_NVIDIA_SHADOW_REPLACE=1 to force)"
-        );
-        return true;
-    }
-    false
 }
 
 /// Puts the replacement for program `hash` of `stage`, if the folder has a
 /// usable one, in place of `host`'s code, with the structure views it
 /// declares added to the interface. The file's path when it did.
 pub fn apply(hash: &str, stage: &str, host: &mut HostShader) -> Option<&'static Path> {
-    if skip_nvidia_shadow_oom(hash, stage) {
-        return None;
+    if hash == "191ecaed66eea3b1" && stage == "compute" {
+        let version = crate::host::host().and_then(|h| h.nvidia_driver_version());
+        let force = std::env::var("OCEAN_BAY_NVIDIA_SHADOW_REPLACE").ok();
+        if shadow_replacement_left_out(force.as_deref(), version) {
+            tracing::warn!(
+                hash,
+                driver = ?version,
+                "shader replacement left out: NVIDIA 616.x drivers run out of memory compiling it (gamingwithhomie's fork \
+                 #249); the translation is used (OCEAN_BAY_NVIDIA_SHADOW_REPLACE=1 keeps it)"
+            );
+            return None;
+        }
     }
     let file = file(hash, stage)?;
     let with = match with_views(host, &file.views) {
@@ -913,4 +924,31 @@ pub(crate) fn report() {
          from the layout), files refused (when the folder was read or at the program's first use), files for \
          programs that do not translate"
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_variants_folder_is_beside_the_folder() {
+        let at = |d: &str| variants_folder(Path::new(d));
+        assert_eq!(at(r"C:\ocean-bay\target\shader-replace"), Path::new(r"C:\ocean-bay\target\shader-replace-610"));
+        assert_eq!(at(r"C:\ocean-bay\target\shader-replace\"), Path::new(r"C:\ocean-bay\target\shader-replace-610"));
+    }
+
+    #[test]
+    fn the_shadow_replacement_is_left_out_on_616_drivers_only() {
+        // 616.64 and 617.42: 32.0.16.1664 and 32.0.16.1742 as DXGI gives them
+        let umd = |c: u64, d: u64| 32 << 48 | c << 16 | d;
+        assert_eq!(nvidia_version(umd(16, 1664)), 61664);
+        assert_eq!(nvidia_version(umd(16, 1742)), 61742);
+        assert!(shadow_replacement_left_out(None, Some(61656)));
+        assert!(shadow_replacement_left_out(None, Some(61664)));
+        assert!(!shadow_replacement_left_out(None, Some(61742)));
+        assert!(!shadow_replacement_left_out(None, Some(62147)));
+        assert!(!shadow_replacement_left_out(None, None));
+        assert!(!shadow_replacement_left_out(Some("1"), Some(61664)));
+        assert!(shadow_replacement_left_out(Some(" 0"), None));
+    }
 }

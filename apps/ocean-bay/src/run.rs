@@ -9,7 +9,7 @@ pub fn run(
     unimplemented: Unimplemented,
     strict: bool,
     execute: bool,
-    console: Option<Console>,
+    console: Console,
     stream_budget: Option<u64>,
     card_budget: Option<u64>,
     title_args: &[String],
@@ -48,6 +48,7 @@ pub fn run(
     // whole run (two blocks of 114.7 MB each for the title, in
     // physical memory: one run's memory map).
     drop(prepared);
+    drop(original);
     ocean_bay_hle::runtime::set_main_image(image.base());
     ocean_bay_hle::runtime::set_image_path(image.base(), exe);
     ocean_bay_hle::modules::kernel::set_title_args(exe, title_args);
@@ -79,11 +80,6 @@ pub fn run(
     let temp = cfg.data_subdir(&format!("{:08X}/temp", title.id))?;
     ocean_bay_hle::modules::files::mount_at('T', &temp);
     ocean_bay_hle::runtime::set_title(ocean_bay_hle::runtime::Title { storage, ..title });
-    // The command line's console, else the one chosen in the settings menu
-    // (kept beside the settings file), else Series X.
-    let chosen = ocean_bay_hle::settings::chosen_console(&ocean_bay_hle::runtime::title().settings_file());
-    ocean_bay_hle::settings::console_from_command_line(console.is_some());
-    let console = console.unwrap_or(if chosen == Some(true) { Console::SeriesS } else { Console::SeriesX });
     ocean_bay_hle::console::set(match console {
         Console::SeriesX => ocean_bay_hle::console::Console::SeriesX,
         Console::SeriesS => ocean_bay_hle::console::Console::SeriesS,
@@ -104,9 +100,6 @@ pub fn run(
         inner: &resolver,
         dlls: &dlls,
     };
-    // The title's Bink exports go through the movie skipper when
-    // OCEAN_BAY_SKIP_BINK / OCEAN_BAY_SKIP_INTRO ask for it (bound as before otherwise).
-    let with_dlls = ocean_bay_hle::modules::bink::SkipMovies { inner: &with_dlls };
     let show = |name: &str, report: BindReport| {
         println!(
             "bound          {name}: {} hle, {} host, {} title, {} missing",
@@ -128,44 +121,23 @@ pub fn run(
         println!("not executing (pass --execute to start the title)");
         return Ok(());
     }
-    // Native PlayStation button prompts (Cross / Circle / Square / Triangle / L1-R2 / Touchpad)
-    // and PC Keyboard key-cap prompts:
-    //   OCEAN_BAY_PROMPTS=auto (default), chosen once at start:
-    //     OCEAN_BAY_CONTROLS=mnk                      -> keyboard key caps
-    //     a DualSense/DS4 pad is connected       -> PlayStation prompts
-    //     OCEAN_BAY_CONTROLS=pad, or an XInput pad    -> stock Xbox prompts
-    //     no controller at all                   -> keyboard key caps
-    //   OCEAN_BAY_PROMPTS=playstation|ps|dualsense: force PlayStation prompts
-    //   OCEAN_BAY_PROMPTS=keys|keycaps|keyboard|kb: force PC keyboard key-cap prompts
-    //   OCEAN_BAY_PROMPTS=xbox: keep stock Xbox prompts
+    // Native PlayStation button prompts (Cross / Circle / Square / Triangle / L1-R2 / Touchpad):
+    // enabled automatically when a PlayStation pad is connected or OCEAN_BAY_PROMPTS=playstation
+    // (set OCEAN_BAY_PROMPTS=xbox to keep Xbox prompts).
     {
         let prompts_env = std::env::var("OCEAN_BAY_PROMPTS").ok();
         let env_lc = prompts_env.as_deref().map(|s| s.trim().to_ascii_lowercase());
-        let style = match env_lc.as_deref() {
-            Some("xbox") => None,
-            Some("playstation" | "ps" | "dualsense") => Some(ocean_bay_game::prompts::Style::PlayStation),
-            Some("keys" | "keycaps" | "keyboard" | "kb") => Some(ocean_bay_game::prompts::Style::KeyCaps),
-            _ => auto_prompt_style(),
+        let want_ps = match env_lc.as_deref() {
+            Some("xbox") => false,
+            Some("playstation" | "ps" | "dualsense") => true,
+            _ => ocean_bay_hle::modules::gameinput::playstation_pad_present(),
         };
-        if let Some(style) = style {
-            let label = match style {
-                ocean_bay_game::prompts::Style::PlayStation => "PlayStation symbols",
-                ocean_bay_game::prompts::Style::KeyCaps => "Keyboard key caps",
-            };
-            
-            if style == ocean_bay_game::prompts::Style::KeyCaps
-                && ocean_bay_hle::modules::gameinput::mouse::mnk_enabled()
-            {
-                ocean_bay_game::prompts::use_bound_keys(
-                    ocean_bay_hle::modules::gameinput::mouse::bound_keys(),
-                );
-            }
-            
-            if let Some(b) = build {
-                match unsafe { ocean_bay_game::prompts::hook::install(&image, b.key_prompts, style) } {
-                    Ok(()) => println!("prompts        {label}: hook placed"),
-                    Err(refused) => println!("prompts        {label}: {refused}"),
-                }
+        if want_ps && let Some(b) = build {
+            match unsafe {
+                ocean_bay_game::prompts::hook::install(&image, b.key_prompts, ocean_bay_game::prompts::Style::PlayStation)
+            } {
+                Ok(()) => println!("prompts        PlayStation symbols: hook placed"),
+                Err(refused) => println!("prompts        PlayStation symbols: {refused}"),
             }
         }
         ocean_bay_hle::modules::gameinput::install_dualsense_triggers();
@@ -174,27 +146,17 @@ pub fn run(
     ocean_bay_hle::modules::placement::start();
     // The settings file before the hooks that read it.
     ocean_bay_hle::settings::load(ocean_bay_hle::runtime::title().settings_file());
-    if let Some(res) = ocean_bay_hle::settings::requested_resolution() {
-        let series_s = matches!(console, Console::SeriesS);
-        if res == (3440, 1440) {
-            let legacy = if std::env::var("OCEAN_BAY_EXPERIMENTAL_VIRTUAL_HUD").as_deref() == Ok("1") {
-                anyhow::ensure!(!series_s, "experimental virtual HUD requires Series X");
-                let size = ocean_bay_hle::modules::d3d12x::selected_virtual_size(res)
-                    .context("HUD dimensions exceed supported texture limits")?;
-                crate::hud_virtual::install(image.base(), &hash, &original, res)?;
-                size
-            } else {
-                (3840, 2160)
-            };
-            // SAFETY: the mapped image is live and no title thread has started.
-            unsafe { crate::hooks::ultrawide_output(&hash, image.base(), series_s, res, legacy)? };
-            let _ = ocean_bay_core::NATIVE_OUTPUT.set(res);
-            println!("resolution     native SDR display mode {}x{}", res.0, res.1);
-        } else {
-            crate::hooks::ui_pool_for_resolution(&hash, image.base(), series_s, res);
+    // Keyboard key caps in place of the Xbox prompts: GIMZZY, off unless the F10 menu or OCEAN_BAY_KEY_PROMPTS asks.
+    if ocean_bay_hle::settings::key_prompts()
+        && std::env::var("OCEAN_BAY_PROMPTS").ok().is_none_or(|v| !v.trim().eq_ignore_ascii_case("playstation"))
+        && let Some(b) = build
+    {
+        // SAFETY: the mapped image, before any title thread runs.
+        match unsafe { ocean_bay_game::prompts::hook::install(&image, b.key_prompts, ocean_bay_game::prompts::Style::KeyCaps) } {
+            Ok(()) => println!("prompts        keyboard key caps: hook placed"),
+            Err(refused) => println!("prompts        keyboard key caps: {refused}"),
         }
     }
-    drop(original);
     ocean_bay_loader::report_crashes();
     ocean_bay_loader::log_crashes_to(temp.with_file_name("crashes.log"));
     ocean_bay_hle::modules::kernel::report_host_aborts();
@@ -213,28 +175,31 @@ pub fn run(
     crate::hooks::stream_pager(&hash, image.base(), stream_budget.map(|mb| mb << 20)).map_err(anyhow::Error::msg)?;
     crate::mips::install(&hash, image.base()).map_err(anyhow::Error::msg)?;
     crate::hooks::streamed_final(&hash, image.base());
+    ocean_bay_hle::mouselook::install_for(&hash, image.base());
+    // SAFETY: the mapped image, before any title thread runs.
+    unsafe { ocean_bay_hle::vehicle::install(&hash, image.base()) };
+    // SAFETY: the mapped image, before any title thread runs.
+    unsafe { ocean_bay_hle::vehicle::install(&hash, image.base()) };
     crate::hooks::render_phases(&hash, image.base());
     crate::hooks::render_phases_create(&hash, image.base());
     crate::hooks::reflex(&hash, image.base());
     crate::hooks::global_tables(&hash, image.base());
     crate::hooks::descriptor_tables(&hash, image.base());
     crate::hooks::wcheap_final(&hash, image.base());
-    dlss(&hash, &image)?;
-    if std::env::var("OCEAN_BAY_EXPERIMENTAL_VIRTUAL_HUD").as_deref() == Ok("1")
-        && let Some(mode) = ocean_bay_game::hooks::hooks(&hash).and_then(|hooks| hooks.upscaler_mode)
-        && let Some(&output) = ocean_bay_core::NATIVE_OUTPUT.get()
-        && crate::hooks::frame_reset_for_hud(image.base(), &mode)
-    {
-        crate::hud_virtual::configure_live(image.base(), image.base() + mode.reset_request, output);
+    // The host card and what the layer does on it (`ocean_bay_gpu::vendor`); the upscaler's checks make the device anyway.
+    if let Some(line) = ocean_bay_hle::vendor::line() {
+        println!("gpu            {line}");
     }
+    dlss(&hash, &image)?;
     crate::hooks::view_pool_free(&hash, image.base());
     crate::hooks::stream_band_choice(&hash, image.base());
     crate::hooks::settings(&hash, image.base());
-    crate::hooks::first_person(&hash, image.base());
+    // The title's 16-bit range allocator: its slot ensure under the allocator's lock (DelusionFix, from upstream PR #466).
+    crate::hooks::range_allocator(&hash, image.base());
+    if matches!(console, Console::SeriesX) {
+        crate::display_mode::install(&hash, image.base(), ocean_bay_hle::settings::output_size());
+    }
     crate::hooks::rain_height_range(&hash, image.base());
-    // The mouse on the world map (build 1.0.2.1 only), before the title runs.
-    // SAFETY: the mapped title image; no title thread runs yet.
-    unsafe { ocean_bay_hle::mapmouse::install(image.base()) };
     crate::copyback::install(&hash, image.base()).map_err(anyhow::Error::msg)?;
     #[cfg(feature = "diagnostics")]
     crate::hooks::mip_counts(&hash, image.base());
@@ -242,12 +207,6 @@ pub fn run(
     crate::hooks::speech(&hash, image.base());
     crate::hooks::video_planes(&hash, image.base());
     crate::heap_events::heap_events(&hash, image.base());
-    // Direct 1:1 mouse camera (`OCEAN_BAY_MOUSE_CAMERA=direct`), before the title runs.
-    // SAFETY: the mapped title image; no title thread runs yet.
-    unsafe { ocean_bay_hle::mousehook::install(image.base()) };
-    // Keyboard driving and the vehicle camera auto-center switch (both opt-in).
-    // SAFETY: the mapped title image; no title thread runs yet.
-    unsafe { ocean_bay_hle::vehicle::install(&hash, image.base()) };
     let late = LateDlls {
         host: resolver.host.clone(),
         title_dir: title_dir.to_owned(),
@@ -309,11 +268,11 @@ fn bvh_builder(image: &ocean_bay_loader::LoadedImage, hash: &str) -> Result<()> 
 }
 
 /// Unless `OCEAN_BAY_UPSCALER=off`: the title's FidelityFX upscaler is answered
-/// by DLSS, FSR or DittoSR (`ocean_bay_gpu::dlss`, `ocean_bay_gpu::fsr`): the four
+/// by DLSS or FSR (`ocean_bay_gpu::dlss`, `ocean_bay_gpu::fsr`): the four
 /// FidelityFX imports go to the layer and the title's upscaler pick is
 /// detoured to the FidelityFX path. Everything is checked first (the build's
-/// hooks, the imports, NGX, AMD's runtime and DittoSR's on the host device);
-/// each one missing is said, and with none the title is left as it is.
+/// hooks, the imports, NGX and AMD's runtime on the host device); each of
+/// the two missing is said, and with neither the title is left as it is.
 fn dlss(hash: &str, image: &ocean_bay_loader::LoadedImage) -> Result<()> {
     use ocean_bay_hle::dlss;
     if !dlss::wanted() {
@@ -340,12 +299,7 @@ fn dlss(hash: &str, image: &ocean_bay_loader::LoadedImage) -> Result<()> {
     }
     // Each upscaler readied by itself: one missing leaves the other.
     let mut ready = false;
-    let (amd, ditto) = (ocean_bay_hle::ffx::Library::Amd, ocean_bay_hle::ffx::Library::Ditto);
-    for (upscaler, name, prepared) in [
-        (dlss::DLSS, "DLSS", dlss::prepare()),
-        (dlss::FSR, "FSR", ocean_bay_hle::fsr::prepare(amd)),
-        (dlss::DITTO, "DittoSR", ocean_bay_hle::fsr::prepare(ditto)),
-    ] {
+    for (upscaler, name, prepared) in [(dlss::DLSS, "DLSS", dlss::prepare()), (dlss::FSR, "FSR", ocean_bay_hle::fsr::prepare())] {
         match prepared {
             Ok(line) => {
                 println!("dlss           {name}: {line}");
@@ -358,7 +312,7 @@ fn dlss(hash: &str, image: &ocean_bay_loader::LoadedImage) -> Result<()> {
         }
     }
     if !ready {
-        not_used("neither DLSS, FSR nor DittoSR is there");
+        not_used("neither DLSS nor FSR is there");
         return Ok(());
     }
     // The imports first: only the FidelityFX path calls them, and it is not
@@ -371,8 +325,8 @@ fn dlss(hash: &str, image: &ocean_bay_loader::LoadedImage) -> Result<()> {
     if crate::hooks::upscaler_mode(image.base(), &mode) {
         // Frame generation goes by the upscaler dispatch's inputs.
         crate::hooks::camera_source(hash, image.base());
-        // Each generator's answer: NGX's where DLSS's prepare made it
-        // ready, AMD's where its runtime loads (`ocean_bay_hle::ffx::prepare`).
+        // Each generator's answer: DLSS's where Streamline is set up,
+        // AMD's where its runtime loads (`ocean_bay_hle::ffx::prepare`).
         for line in ocean_bay_hle::dlssfg::prepare() {
             println!("dlss           {line}");
         }
@@ -439,8 +393,6 @@ impl LateDlls {
                     inner: &old,
                     dlls: &new,
                 };
-                // As at startup: Bink imports of DLLs loaded later too.
-                let resolver = ocean_bay_hle::modules::bink::SkipMovies { inner: &resolver };
                 for (name, dll) in &new {
                     println!(
                         "title dll      {name} at {:#x} (loaded by the title)",
@@ -514,136 +466,6 @@ impl LoaderLock {
     }
 }
 
-/// The prompt style `OCEAN_BAY_PROMPTS=auto` picks, once at start: key caps when
-/// mouse & keyboard is asked for (`OCEAN_BAY_CONTROLS=mnk`) or no controller is
-/// connected, PlayStation symbols for a DualSense/DS4, else the stock Xbox
-/// prompts (`None`).
-fn auto_prompt_style() -> Option<ocean_bay_game::prompts::Style> {
-    use ocean_bay_hle::modules::gameinput::{self, mouse::ControlsMode};
-    let mode = gameinput::mouse::controls_mode();
-    let style = pick_prompt_style(
-        mode,
-        gameinput::playstation_pad_present,
-        gameinput::xinput_pad_present,
-    );
-    tracing::info!(
-        controls = match mode {
-            ControlsMode::Mnk => "mnk",
-            ControlsMode::Pad => "pad",
-            ControlsMode::Auto => "auto",
-        },
-        style = match style {
-            Some(ocean_bay_game::prompts::Style::KeyCaps) => "key caps",
-            Some(ocean_bay_game::prompts::Style::PlayStation) => "PlayStation",
-            None => "Xbox",
-        },
-        "prompts: OCEAN_BAY_PROMPTS=auto picked the button style"
-    );
-    style
-}
-
-/// [`auto_prompt_style`]'s choice; the pad checks are asked only when needed
-/// (an empty XInput slot is slow to answer).
-fn pick_prompt_style(
-    mode: ocean_bay_hle::modules::gameinput::mouse::ControlsMode,
-    playstation_pad: impl FnOnce() -> bool,
-    xinput_pad: impl FnOnce() -> bool,
-) -> Option<ocean_bay_game::prompts::Style> {
-    use ocean_bay_game::prompts::Style;
-    use ocean_bay_hle::modules::gameinput::mouse::ControlsMode;
-    if mode == ControlsMode::Mnk {
-        Some(Style::KeyCaps)
-    } else if playstation_pad() {
-        Some(Style::PlayStation)
-    } else if mode == ControlsMode::Pad || xinput_pad() {
-        None
-    } else {
-        Some(Style::KeyCaps)
-    }
-}
-
-#[cfg(test)]
-mod prompt_style_tests {
-    use super::pick_prompt_style;
-    use ocean_bay_game::prompts::Style;
-    use ocean_bay_hle::modules::gameinput::mouse::ControlsMode;
-
-    #[test]
-    fn mouse_and_keyboard_asked_for_shows_key_caps_even_with_pads() {
-        assert_eq!(pick_prompt_style(ControlsMode::Mnk, || true, || true), Some(Style::KeyCaps));
-    }
-
-    #[test]
-    fn playstation_pad_shows_playstation_symbols() {
-        assert_eq!(pick_prompt_style(ControlsMode::Auto, || true, || false), Some(Style::PlayStation));
-        assert_eq!(pick_prompt_style(ControlsMode::Pad, || true, || false), Some(Style::PlayStation));
-    }
-
-    #[test]
-    fn xbox_pad_or_pad_mode_keeps_xbox_prompts() {
-        assert_eq!(pick_prompt_style(ControlsMode::Auto, || false, || true), None);
-        assert_eq!(pick_prompt_style(ControlsMode::Pad, || false, || false), None);
-    }
-
-    #[test]
-    fn no_controller_shows_key_caps() {
-        assert_eq!(pick_prompt_style(ControlsMode::Auto, || false, || false), Some(Style::KeyCaps));
-    }
-
-    #[test]
-    fn mnk_never_asks_about_pads() {
-        let style = pick_prompt_style(
-            ControlsMode::Mnk,
-            || panic!("PlayStation check asked"),
-            || panic!("XInput check asked"),
-        );
-        assert_eq!(style, Some(Style::KeyCaps));
-    }
-}
-
-/// The start options chosen in the settings menu (its own file beside the
-/// title's settings file, `ocean_bay_hle::settings`): each variable the
-/// environment does not set is set from it, each budget the command line
-/// does not give is taken from it. Also reads NVIDIA's shader heap for the
-/// menu. Run before anything reads them (the advisor, the mods, the title).
-pub fn menu_choices(exe: &Path, stream: Option<u64>, card: Option<u64>) -> (Option<u64>, Option<u64>) {
-    #[cfg(windows)]
-    ocean_bay_hle::settings::shader_heap_is(crate::nvprofile::query_heap_mb("ocean-bay.exe"));
-    let Ok(cfg) = ocean_bay_core::Config::load() else { return (stream, card) };
-    let title_dir = exe.parent().unwrap_or(Path::new("."));
-    let manifest = std::fs::read_to_string(title_dir.join("MicrosoftGame.config")).unwrap_or_default();
-    let title = ocean_bay_hle::runtime::Title::from_manifest(&manifest);
-    let Ok(storage) = cfg.data_subdir(&format!("{:08X}/storage", title.id)) else { return (stream, card) };
-    let settings = storage.with_file_name("settings.ini");
-    let value = |key: &str| ocean_bay_hle::settings::menu_value(&settings, key);
-    let vars: [(&str, &'static str, fn(&str) -> Option<&'static str>); 7] = [
-        ("prompts", "OCEAN_BAY_PROMPTS", |v| match v {
-            "xbox" => Some("xbox"),
-            "playstation" => Some("playstation"),
-            "keys" => Some("keys"),
-            _ => None,
-        }),
-        ("ds_triggers", "OCEAN_BAY_DS_TRIGGERS", |v| (v == "1").then_some("1")),
-        ("mfg_unlocker", "OCEAN_BAY_MFG_UNLOCKER", |v| (v == "1").then_some("1")),
-        ("perf_overlay", "OCEAN_BAY_PERF_OVERLAY", |v| (v == "1").then_some("1")),
-        ("advisor", "OCEAN_BAY_NO_ADVISOR", |v| (v == "0").then_some("1")),
-        ("stretch", "OCEAN_BAY_STRETCH", |v| (v == "1").then_some("1")),
-        ("display_mode", "OCEAN_BAY_DISPLAY_MODE", |v| (v == "borderless").then_some("borderless")),
-    ];
-    for (key, var, to) in vars {
-        if std::env::var_os(var).is_some() {
-            continue;
-        }
-        if let Some(to) = value(key).as_deref().and_then(to) {
-            // SAFETY: at the start, before any thread of ours reads the environment.
-            unsafe { std::env::set_var(var, to) };
-            ocean_bay_hle::settings::set_by_menu(var);
-            println!("settings       menu: {var}={to}");
-        }
-    }
-    let budget = |key: &str| value(key).and_then(|v| v.parse::<u64>().ok()).filter(|&mb| mb > 0);
-    (stream.or_else(|| budget("stream_budget")), card.or_else(|| budget("card_budget")))
-}
 /// `OCEAN_BAY_TITLE_WATCHDOG=0`: the title's watchdog is told to quit. It ends
 /// the process when its heartbeat has not changed for 30 one-second ticks,
 /// by writing to address 0 (`+0x23cf683`, which reads as a crash); ocean-bay

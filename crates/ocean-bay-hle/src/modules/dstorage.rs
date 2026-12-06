@@ -35,6 +35,7 @@ use ocean_bay_formats::bcpack::{self, Tables};
 use ocean_bay_gpu::mips::Destination;
 
 mod destinations;
+mod same; // OCEAN_BAY_DSTORAGE_SAME: a repeat into a destination that holds it completes at once
 mod stats;
 mod store;
 
@@ -234,7 +235,6 @@ fn staging_override() -> Option<u64> {
     static BYTES: OnceLock<Option<u64>> = OnceLock::new();
     *BYTES.get_or_init(|| {
         std::env::var("OCEAN_BAY_DSTORAGE_STAGING_MB")
-            .or_else(|_| std::env::var("OCEAN_BAY_DSTORAGE_STAGING_MB"))
             .ok()
             .and_then(|s| s.trim().parse::<u64>().ok())
             .map(|mb| mb.clamp(16, 512) << 20)
@@ -446,13 +446,12 @@ fn scheduler() -> Option<&'static Scheduler> {
         })
         .as_ref()?;
     STARTED.call_once(|| {
-        let default_workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+        // `OCEAN_BAY_DSTORAGE_WORKERS` wins; else the pool's size from `cpus` (`OCEAN_BAY_THREADS_AUTO`).
         let workers = std::env::var("OCEAN_BAY_DSTORAGE_WORKERS")
-            .or_else(|_| std::env::var("OCEAN_BAY_DSTORAGE_WORKERS"))
             .ok()
             .and_then(|s| s.trim().parse::<usize>().ok())
             .map(|n| n.clamp(1, 64))
-            .unwrap_or(default_workers);
+            .unwrap_or_else(|| ocean_bay_gpu::cpus::threads(ocean_bay_gpu::cpus::Pool::Storage));
         let started = (0..workers)
             .filter(|i| {
                 std::thread::Builder::new()
@@ -514,7 +513,7 @@ fn work(scheduler: &'static Scheduler) {
             ocean_bay_gpu::mips::landed(into, result.is_ok());
         }
         stats::finished(&job.request, *result.as_ref().unwrap_or(&Served::Failed));
-        lanes = scheduler.lock();
+        lanes = stats::locked(|| scheduler.lock());
         lanes.finish(&job, result.map(drop));
         if std::mem::take(&mut lanes.starved) {
             scheduler.work.notify_all();
@@ -966,28 +965,79 @@ fn execute(request: &Request, into: Option<&Destination>) -> Result<Served, HRES
         .map_err(|hr| fail(hr, "copying"));
     }
     let tables = if bc != 0 { Some(bcpack_tables()?) } else { None };
+    // (`OCEAN_BAY_DSTORAGE_SAME`) The destination holds it already: done; else
+    // noted once written.
+    let same = same::key(request, file_id(request));
+    if let Some(key) = &same
+        && same::holds(request, into, key)
+    {
+        return Ok(Served::Same);
+    }
+    let served = compressed(request, into, bc, size, tables)?;
+    if let Some(key) = same {
+        same::wrote(request, into, key);
+    }
+    Ok(served)
+}
+
+/// [`execute`] for a compressed request that runs: from the store, or
+/// decoded.
+fn compressed(
+    request: &Request,
+    into: Option<&Destination>,
+    bc: u8,
+    size: usize,
+    tables: Option<&'static Tables>,
+) -> Result<Served, HRESULT> {
     // The store: a BCPack request from a file it holds is written from
     // there, through the same destination path as a decode.
     let wanted = store::wanted(request, file_id(request));
-    let stored = wanted.as_ref().and_then(|w| stats::timed(Phase::Store, || w.get()));
-    if let (Some(wanted), Some(stored)) = (&wanted, stored) {
-        let bytes = stored.bytes();
-        if store::check() {
-            let mut decoded = vec![0; size];
-            let n = unpacked_source(request, bc)
-                .and_then(|source| unpack(request, bc, tables, &source, &mut decoded))
-                .ok();
-            wanted.checked(request, bytes, n.map(|n| &decoded[..n]));
+    let found = wanted.as_ref().and_then(|w| stats::timed(Phase::Store, || w.find()));
+    if let (Some(found_in), Some(loc)) = (&wanted, found) {
+        // (`OCEAN_BAY_DSTORAGE_HIT_DIRECT`) Into a transient buffer, our own memory,
+        // the record is read straight in (a bad one is decoded over). A title
+        // address keeps the copy: the kernel's read does not fault into the
+        // guards (see the plain reads in `execute`).
+        if store::direct() && !store::check() && loc.decoded_len() <= size && matches!(into, Some(Destination::Buffer(_))) {
+            let read = stats::timed(Phase::Store, || {
+                into_destination(request, into, size, |out| found_in.fetch_into(loc, out).ok_or(INVALID_DATA))
+            });
+            if read.is_ok() {
+                return Ok(Served::Stored);
+            }
+        } else if let Some(stored) = stats::timed(Phase::Store, || found_in.fetch(loc)) {
+            let bytes = stored.bytes();
+            if store::check() {
+                let mut decoded = vec![0; size];
+                let n = unpacked_source(request, bc)
+                    .and_then(|source| unpack(request, bc, tables, &source, &mut decoded))
+                    .ok();
+                found_in.checked(request, bytes, n.map(|n| &decoded[..n]));
+            }
+            let n = bytes.len().min(size);
+            stats::timed(Phase::Write, || {
+                into_destination(request, into, size, |out| {
+                    out[..n].copy_from_slice(&bytes[..n]);
+                    Ok(n)
+                })
+            })?;
+            return Ok(Served::Stored);
         }
-        let n = bytes.len().min(size);
-        stats::timed(Phase::Write, || {
-            into_destination(request, into, size, |out| {
-                out[..n].copy_from_slice(&bytes[..n]);
-                Ok(n)
-            })
-        })?;
-        return Ok(Served::Stored);
     }
+    decoded(request, into, bc, size, tables, wanted)
+}
+
+/// Inflates and/or unpacks a compressed request into its destination,
+/// handing the result to the store when it wants it.
+fn decoded(
+    request: &Request,
+    into: Option<&Destination>,
+    bc: u8,
+    size: usize,
+    tables: Option<&'static Tables>,
+    wanted: Option<store::Wanted<'_>>,
+) -> Result<Served, HRESULT> {
+    let options = request.options;
     let source = unpacked_source(request, bc)?;
     let mut kept = None;
     stats::timed(Phase::Write, || {

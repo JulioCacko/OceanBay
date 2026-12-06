@@ -23,7 +23,6 @@ pub fn hdr_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         std::env::var_os("OCEAN_BAY_HDR").is_some_and(|v| v == "1")
-            || std::env::var_os("OCEAN_BAY_HDR").is_some_and(|v| v == "1")
     })
 }
 
@@ -37,7 +36,6 @@ pub fn paper_white() -> f32 {
     static NITS: OnceLock<f32> = OnceLock::new();
     *NITS.get_or_init(|| {
         std::env::var("OCEAN_BAY_HDR_PAPER_WHITE")
-            .or_else(|_| std::env::var("OCEAN_BAY_HDR_PAPER_WHITE"))
             .ok()
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite())
@@ -83,7 +81,6 @@ pub fn display_info() -> Option<[f32; 3]> {
             return None;
         }
         let override_max = std::env::var("OCEAN_BAY_HDR_MAX_NITS")
-            .or_else(|_| std::env::var("OCEAN_BAY_HDR_MAX_NITS"))
             .ok()
             .and_then(|v| v.trim().parse::<f32>().ok())
             .map(|n| n.clamp(200.0, 10_000.0));

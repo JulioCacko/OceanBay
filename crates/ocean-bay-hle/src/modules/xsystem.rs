@@ -36,7 +36,7 @@ const CONSOLE_ID: &str = "00000000000000000000000000000000000001";
 /// The retail sandbox.
 const SANDBOX: &str = "RETAIL";
 /// Base64 of 32 bytes: 44 characters (45 bytes with the NUL).
-const DEVICE_ID: &str = "VkljdG9yeSBvZmZsaW5lIGRldmljZSBpZGVudGl0eSE=";
+const DEVICE_ID: &str = "T2NlYW5CYXkgb2ZmbGluZSBkZXZpY2UgaWRlbnRpdHk=";
 
 pub static OBJECT: Object = Object::new("system", &VTABLE);
 pub static ANALYTICS_OBJECT: Object = Object::new("analytics", &ANALYTICS_VTABLE);

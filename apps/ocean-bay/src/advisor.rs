@@ -1,9 +1,10 @@
-//! Startup hardware & driver health advisor for `ocean-bay`.
+//! Startup hardware health advisor for `ocean-bay` (read-only, sub-millisecond, no
+//! admin rights): whether desktop RAM runs below its SMBIOS rated speed
+//! (XMP / EXPO off in the BIOS).
 //!
-//! Checks (read-only, sub-millisecond, no admin required):
-//! 1. Whether an NVIDIA GPU still has the default 512 MiB shader heap (`0x001ABC0F`),
-//!    which can cause `0x887A0005` Device Lost crashes.
-//! 2. Whether desktop RAM is running below its SMBIOS rated speed (XMP/EXPO off).
+//! Ported (reduced) from gamingwithhomie's fork (`apps/ocean-bay/src/advisor.rs`,
+//! GPL-3.0-or-later, main at 459db13). Not ported: its NVIDIA shader-heap
+//! check, since `ocean_bay_gpu::nvprofile` already sets the heap at startup.
 //!
 //! Set `OCEAN_BAY_NO_ADVISOR=1` to silence.
 
@@ -12,22 +13,12 @@ pub fn check() {
     if std::env::var("OCEAN_BAY_NO_ADVISOR").is_ok_and(|v| v.trim() == "1") {
         return;
     }
-
-    // 1. NVIDIA shader heap check
-    let own = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
-        .unwrap_or_else(|| "ocean-bay.exe".to_owned());
-    if let Some(heap_mb) = crate::nvprofile::query_heap_mb(&own) {
-        if heap_mb.is_none_or(|mb| mb < 1024) {
-            eprintln!("{}", ocean_bay_core::i18n::text("advisor.nv_heap_warn"));
-            eprintln!("{}", ocean_bay_core::i18n::text("advisor.nv_heap_fix"));
-        }
-    }
-
-    // 2. SMBIOS Type 17 RAM speed vs rated speed check (XMP/EXPO off detection)
     if let Some((configured, rated)) = check_ram_below_rated() {
-        eprintln!("{}", ocean_bay_core::i18n::format("advisor.ram_below_rated", &[&configured, &rated]));
+        let line = format!(
+            "[advisor] Desktop RAM is running at {configured} MT/s (rated {rated} MT/s - XMP/EXPO appears off in the BIOS)."
+        );
+        eprintln!("{line}");
+        tracing::info!("{line}");
     }
 }
 

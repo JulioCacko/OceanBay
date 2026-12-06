@@ -72,8 +72,19 @@ fn build() -> &'static [u8; 32] {
         hash.update(&ocean_bay_shader::emit::view_heap_limit().to_le_bytes());
         hash.update(&ocean_bay_shader::emit::view_title_limit().to_le_bytes());
         // And whether the host runs waves of 32 (wave64 programs are made
-        // for them then): known once the host is made, as it is now.
-        hash.update(&[u8::from(ocean_bay_shader::emit::host_uses_wave32())]);
+        // for them then), and the switches whose default is the host's
+        // vendor (`OCEAN_BAY_LOOP_EXIT` and the other AMD switches): their names
+        // in `SWITCHES` below see only what the environment says.
+        hash.update(&[
+            u8::from(ocean_bay_shader::emit::host_uses_wave32()),
+            u8::from(ocean_bay_shader::emit::bvh_fences()),
+            u8::from(ocean_bay_shader::emit::loop_exit()),
+            u8::from(ocean_bay_shader::emit::join_edges()),
+            u8::from(ocean_bay_shader::emit::mad64_carry_dwords()),
+        ]);
+        // And whether its waves are all of one size, where the conservative translation
+        // leaves the wave-size pin out (`host_shader_conservative`).
+        hash.update(&[u8::from(ocean_bay_shader::emit::pin_droppable(32)), u8::from(ocean_bay_shader::emit::pin_droppable(64))]);
         // So are the switches a translation reads: without them here a
         // run with a translator switch set is served the translations an
         // earlier run of the same executable cached with the switch unset.
@@ -91,6 +102,19 @@ fn build() -> &'static [u8; 32] {
     })
 }
 
+/// This translator's key ([`build`]) as hex: what a precompile filled the
+/// cache for, to be the same as the run's.
+pub(crate) fn key_hex() -> String {
+    build().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Translates `container` into the cache if it is not there (`ocean-bay
+/// precompile` over the game's files); whether it translates.
+pub fn translate_into_cache(container: &[u8]) -> bool {
+    crate::descriptor::host::probe_view_limit();
+    host_shader(container).is_ok()
+}
+
 /// The translation of a console shader container, from the cache when
 /// there is one.
 pub(crate) fn host_shader(container: &[u8]) -> Result<HostShader, String> {
@@ -104,6 +128,13 @@ pub(crate) fn host_shader(container: &[u8]) -> Result<HostShader, String> {
 pub(crate) fn host_shader_quad_masked(container: &[u8]) -> Result<HostShader, String> {
     let translate = |c: &[u8]| ocean_bay_shader::emit::translate_quad_masked(c).map_err(|e| e.to_string());
     translation(container, "shader-quad-mask.dxil", translate)
+}
+
+/// The conservative translation (`ocean_bay_shader::emit::translate_conservative`), for the retry
+/// after the host refused a compute program's pipeline: an entry of its own.
+pub(crate) fn host_shader_conservative(container: &[u8]) -> Result<HostShader, String> {
+    let translate = |c: &[u8]| ocean_bay_shader::emit::translate_conservative(c).map_err(|e| e.to_string());
+    translation(container, "shader-conservative.dxil", translate)
 }
 
 fn translation(

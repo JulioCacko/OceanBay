@@ -41,25 +41,26 @@ pub enum Target {
     Sharpening,
     /// Live exposure brightness offset in EV (`ocean_bay_gpu::planes`): -2.0 to +2.0.
     Exposure,
-    HudPlacement,
-    HudScale,
     /// The pictures frame generation makes to each of the title's frames
     /// (`ocean_bay_gpu::dlssfg`): 0 none, 1 to 3.
     FrameGeneration,
     /// What generates them (`ocean_bay_gpu::dlssfg`): 1 DLSS, 2 FSR.
     FrameGenerator,
+    /// GIMZZY: whether MFG Unlocker (someone else's mod) is loaded: 0 off, 1 on.
+    MfgUnlocker,
+    /// GIMZZY: the vehicle camera's auto-centre (`ocean_bay_hle::vehicle`): 0 on (the title's own), 1 auto, 2 off.
+    VehicleCamera,
+    /// GIMZZY: the button prompts drawn as keyboard key caps (`ocean_bay_game::prompts`): 0 off, 1 on; read at start.
+    KeyPrompts,
+    /// GIMZZY: the title's ray-traced shadows and lighting: 0 off, 1 reduced (shadows off), 2 full.
+    RayTracing,
+    /// GIMZZY: every quality setting of the title at its highest: 0 default, 1 ultra.
+    Graphics,
+    /// GIMZZY: the picture's window, borderless over its monitor (`ocean_bay_gpu::ask_fullscreen`): 0 off, 1 on.
+    Fullscreen,
     /// The levels below the title's choice every streamed texture is asked
     /// for (`ocean_bay_gpu::cardmem` `ask_texture_drop`): 0 to 2.
     TextureDetail,
-    /// Opt-in NVAPI CPU-Visible VRAM (CVV) for NVIDIA GPUs with Resizable BAR /
-    /// expanded BAR1 (> 256 MiB) when D3D12 `GPU_UPLOAD` is unavailable: 0 off, 1 on.
-    NvapiCvv,
-    /// The title's first-person view (`ocean_bay_hle::firstperson`): 0 off,
-    /// 1 on.
-    FirstPerson,
-    /// Display language for the layer's menu, overlay and advisor
-    /// (`ocean_bay_core::i18n`): index into `LANGUAGE_TAGS`, or `None` for auto.
-    Language,
     /// A size, two u32 fields of the title's settings block: the width at
     /// `width_at`, the height at `height_at`. Its choices' values are
     /// [`size`]'s.
@@ -73,19 +74,20 @@ impl Target {
     pub const fn layer_default(self) -> Option<&'static str> {
         match self {
             Target::Field { .. } | Target::OutputSize { .. } => None,
-            Target::Upscaler => Some("DLSS where the card has it, else FSR"),
+            Target::Upscaler => Some("DLSS where the card has it, else FSR, else MVFG"),
             Target::UpscalerScale => Some("performance"),
             Target::Sharpening => Some("off"),
             Target::Exposure => Some("0.0 EV"),
-            Target::HudPlacement => Some("centered"),
-            Target::HudScale => Some("100%"),
             Target::Reflex => Some("on"),
+            Target::Fullscreen => Some("off"),
+            Target::MfgUnlocker => Some("on"),
+            Target::VehicleCamera => Some("auto"),
+            Target::KeyPrompts => Some("off"),
+            Target::RayTracing => Some("full"),
+            Target::Graphics => Some("default"),
             Target::FrameGeneration => Some("off"),
-            Target::FrameGenerator => Some("DLSS where the card has it, else FSR"),
+            Target::FrameGenerator => Some("DLSS where the card has it, else FSR, else MVFG"),
             Target::TextureDetail => Some("full"),
-            Target::NvapiCvv => Some("off"),
-            Target::Language => Some("auto"),
-            Target::FirstPerson => Some("off"),
         }
     }
 
@@ -98,15 +100,16 @@ impl Target {
             | Target::Reflex
             | Target::Upscaler
             | Target::Sharpening
-            | Target::HudPlacement
-            | Target::HudScale
             | Target::Exposure
             | Target::FrameGeneration
             | Target::FrameGenerator
             | Target::TextureDetail
-            | Target::NvapiCvv
-            | Target::FirstPerson
-            | Target::Language => false,
+            | Target::Fullscreen
+            | Target::RayTracing
+            | Target::Graphics
+            | Target::VehicleCamera
+            | Target::KeyPrompts
+            | Target::MfgUnlocker => false,
         }
     }
 }
@@ -144,7 +147,8 @@ pub enum When {
     /// effect at once.
     Reset,
     /// At the next start, for the reason given: the field's only reader
-    /// runs once.
+    /// runs once. An option declared so is given at the launch alone
+    /// ([`Setting::at_launch`]).
     Start(&'static str),
 }
 
@@ -167,10 +171,11 @@ pub struct Choice {
     pub value: f64,
 }
 
-/// One option of the file and the menu.
+/// One option: of the file and the menu, or given at the launch alone
+/// ([`Setting::at_launch`]).
 #[derive(Debug, Clone, Copy)]
 pub struct Setting {
-    /// The file's key (ours, not the title's).
+    /// The file's key (ours, not the title's); the option's name in the log.
     pub key: &'static str,
     pub page: Page,
     pub label: &'static str,
@@ -184,15 +189,43 @@ pub struct Setting {
     pub env: Option<&'static str>,
 }
 
+impl Setting {
+    /// Whether the option is given at the launch alone, by its environment
+    /// variable: one the title takes only at its start ([`When::Start`]).
+    /// It is in neither the file nor the menu, where a choice would do
+    /// nothing until the game is started again; what starts the game names
+    /// it.
+    pub const fn at_launch(&self) -> bool {
+        // This fork keeps such options (the resolution) in the file and in
+        // F10 as well, marked "next start" there: the choice is kept for the
+        // next launch, and the environment's variable still wins over it.
+        let _ = self;
+        false
+    }
+}
+
+/// An option given at the launch alone has a variable to be given by.
+const _: () = {
+    let mut i = 0;
+    while i < SETTINGS.len() {
+        assert!(!SETTINGS[i].at_launch() || SETTINGS[i].env.is_some());
+        i += 1;
+    }
+};
+
 const fn c(text: &'static str, value: f64) -> Choice {
     Choice { text, value }
 }
 
 const SWITCH: &[Choice] = &[c("off", 0.0), c("on", 1.0)];
+/// Medium and up only: ray-traced sun shadows at Low left 16 x 16 tile staircases on people
+/// and surfaces that grew over a run (players' report; LA2..SB2 2026-12-05); Medium (SB4) and
+/// High (SB3) did not.
+const QUALITY_MEDIUM_UP: &[Choice] = &[c("medium", 1.0), c("high", 2.0), c("ultra", 3.0)];
+
 /// The title's quality levels (its enum table 0x146D70D18 also has
 /// Custom 4 and Special 5, which are not offered).
 const QUALITY: &[Choice] = &[c("low", 0.0), c("medium", 1.0), c("high", 2.0), c("ultra", 3.0)];
-
 const fn field(at: usize, kind: Kind) -> Target {
     Target::Field { at, kind }
 }
@@ -209,32 +242,13 @@ const fn untested(
     Setting { key, page: Page::Untested, label, about, target: field(at, kind), choices, when, env: None }
 }
 
-/// Every option, in the order of the file and the menu. Left out of the
+/// Every option: those of the file and the menu in their order there, and
+/// the one given at the launch alone. Left out of the
 /// title's graphics, advanced graphics and video parts: what the layer's
 /// presentation decides on this host (adapter and output, the other
 /// resolutions, refresh rate, the window, triple buffering) and the HDR
 /// fields (the layer's swap chain is not an HDR one).
 pub const SETTINGS: &[Setting] = &[
-    Setting {
-        key: "language",
-        page: Page::Picture,
-        label: "Language",
-        about: "Display language for the menu, performance overlay and advisor. Takes effect immediately.",
-        target: Target::Language,
-        choices: &[
-            c("en", 0.0),
-            c("de", 1.0),
-            c("fr", 2.0),
-            c("pl", 3.0),
-            c("tr", 4.0),
-            c("zh-CN", 5.0),
-            c("zh-TW", 6.0),
-            c("es", 7.0),
-            c("pt-BR", 8.0),
-        ],
-        when: When::Now,
-        env: Some("OCEAN_BAY_LANGUAGE"),
-    },
     Setting {
         key: "resolution",
         page: Page::Picture,
@@ -246,11 +260,21 @@ pub const SETTINGS: &[Setting] = &[
         // becomes a listed one there, while the frame resets take the
         // setting as it is). rdev_init makes the window and the back
         // buffers at the config's size, once; nothing makes the back
-        // buffers again for a changed size.
+        // buffers again for a changed size. 7680x2160 and 5120x1440 (32:9)
+        // and 5120x2160 and 3440x1440 (21:9) and 3840x2400, 2880x1800 and 2560x1600 (16:10) are not in
+        // the title's list: `apps/ocean-bay` `display_mode`
+        // lists the one asked for in place of the list's last mode for that
+        // run (ported from Darner's `native_1440p::display_mode`).
         target: Target::OutputSize { width_at: 0x654, height_at: 0x658 },
         choices: &[
+            c("3840x2400", size(3840, 2400)),
             c("3840x2160", size(3840, 2160)),
+            c("7680x2160", size(7680, 2160)),
+            c("5120x2160", size(5120, 2160)),
+            c("5120x1440", size(5120, 1440)),
             c("3440x1440", size(3440, 1440)),
+            c("2880x1800", size(2880, 1800)),
+            c("2560x1600", size(2560, 1600)),
             c("2560x1440", size(2560, 1440)),
             c("1920x1080", size(1920, 1080)),
             c("1664x936", size(1664, 936)),
@@ -276,9 +300,9 @@ pub const SETTINGS: &[Setting] = &[
         key: "upscaler",
         page: Page::Picture,
         label: "Upscaler",
-        about: "What upscales the picture: NVIDIA DLSS, AMD FSR (FSR 4 on the AMD cards that have it, else FSR 3.1) or DittoSR (its folder dittosr beside ocean-bay.exe, or OCEAN_BAY_DITTOSR_PATH), in place of the title's own, which renders at two thirds of the output size (off).",
+        about: "What upscales the picture: NVIDIA DLSS, or AMD FSR (FSR 4 on the AMD cards that have it, else FSR 3.1), in place of the title's own, which renders at two thirds of the output size (off). dlss-rr: DLSS Ray Reconstruction (denoises and upscales from the G-buffer's guides; Super Resolution stands in where they or the camera are missing). DLSS and dlss-rr on a card without them (AMD, Intel) give FSR.",
         target: Target::Upscaler,
-        choices: &[c("off", 0.0), c("dlss", 1.0), c("fsr", 2.0), c("dittosr", 3.0)],
+        choices: &[c("off", 0.0), c("dlss", 1.0), c("fsr", 2.0), c("dlss-rr", 3.0)],
         when: When::Reset,
         env: Some("OCEAN_BAY_UPSCALER"),
     },
@@ -286,11 +310,9 @@ pub const SETTINGS: &[Setting] = &[
         key: "upscaler_mode",
         page: Page::Picture,
         label: "Upscaler mode",
-        about: "Render size while DLSS, FSR or DittoSR upscales, each side as a part of the output's: native 1 (anti-aliasing alone), ultra quality 0.77, quality 0.667, balanced 0.58, performance 0.5, ultra performance 0.333, to the nearest multiple of 16 pixels.",
+        about: "Render size while DLSS or FSR upscales, each side as a part of the output's: quality 0.667, balanced 0.58, performance 0.5, ultra performance 0.333, to the nearest multiple of 16 pixels.",
         target: Target::UpscalerScale,
         choices: &[
-            c("native", 1.0),
-            c("ultra quality", 0.77),
             c("quality", 2.0 / 3.0),
             c("balanced", 0.58),
             c("performance", 0.5),
@@ -303,7 +325,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "upscaler_sharpening",
         page: Page::Picture,
         label: "Upscaler sharpening",
-        about: "Sharpening of the upscaled picture: FSR's own under FSR, NVIDIA Image Scaling's under DLSS, none with the title's own upscaler. DittoSR sharpens by its own dittosr.ini (sharpness). The title's own sharpening never runs with an upscaler.",
+        about: "Sharpening of the upscaled picture: FSR's own under FSR, NVIDIA Image Scaling's under DLSS, none with the title's own upscaler. The title's own sharpening never runs with an upscaler.",
         target: Target::Sharpening,
         choices: &[
             c("off", 0.0),
@@ -322,54 +344,10 @@ pub const SETTINGS: &[Setting] = &[
         env: Some("OCEAN_BAY_SHARPENING"),
     },
     Setting {
-        key: "hud_placement",
-        page: Page::Picture,
-        label: "HUD placement",
-        about: "Experimental radar placement on native ultrawide output.",
-        target: Target::HudPlacement,
-        choices: &[c("centered", 0.0), c("screen edges", 1.0)],
-        when: When::Now,
-        env: Some("OCEAN_BAY_HUD_PLACEMENT"),
-    },
-    Setting {
-        key: "hud_scale",
-        page: Page::Picture,
-        label: "HUD scale",
-        about: "Experimental radar size, anchored at the bottom left.",
-        target: Target::HudScale,
-        choices: &[c("50%", 0.5), c("75%", 0.75), c("100%", 1.0), c("125%", 1.25), c("150%", 1.5)],
-        when: When::Now,
-        env: Some("OCEAN_BAY_HUD_SCALE"),
-    },
-    Setting {
-        key: "exposure",
-        page: Page::Picture,
-        label: "Exposure (EV)",
-        about: "Live brightness offset in EV for the finished picture (-2.0 to +2.0 EV). Works immediately without restarting.",
-        target: Target::Exposure,
-        choices: &[
-            c("-2.0", -2.0),
-            c("-1.5", -1.5),
-            c("-1.0", -1.0),
-            c("-0.75", -0.75),
-            c("-0.5", -0.5),
-            c("-0.25", -0.25),
-            c("0.0", 0.0),
-            c("+0.25", 0.25),
-            c("+0.5", 0.5),
-            c("+0.75", 0.75),
-            c("+1.0", 1.0),
-            c("+1.5", 1.5),
-            c("+2.0", 2.0),
-        ],
-        when: When::Now,
-        env: Some("OCEAN_BAY_EXPOSURE"),
-    },
-    Setting {
         key: "frame_generation",
         page: Page::Picture,
         label: "Frame generation",
-        about: "Pictures generated between the title's frames: one, two or three to each (2x to 4x; FSR and DittoSR make one). Needs DLSS, FSR or DittoSR upscaling.",
+        about: "Pictures generated between the title's frames: one, two or three to each (2x to 4x; FSR makes one). Needs DLSS or FSR upscaling.",
         target: Target::FrameGeneration,
         choices: &[c("off", 0.0), c("2x", 1.0), c("3x", 2.0), c("4x", 3.0)],
         when: When::Now,
@@ -379,11 +357,71 @@ pub const SETTINGS: &[Setting] = &[
         key: "frame_generator",
         page: Page::Picture,
         label: "Frame generator",
-        about: "What generates the pictures between the title's frames: NVIDIA DLSS frame generation, AMD FSR's, MVFG, the layer's own (any card, up to 4x), or DittoSR's (its ini's frame_gen=1). Each works with each upscaler.",
+        about: "What generates the pictures between the title's frames: NVIDIA DLSS frame generation (through NVIDIA Streamline, which shows and paces them; RTX 40 and 50 cards), AMD FSR's (any card; shown by the layer), or MVFG, the layer's own generator from the title's motion vectors (any card, no vendor runtime; from gamingwithhomie's fork). Any works with either upscaler; DLSS on an AMD or Intel card gives FSR's.",
         target: Target::FrameGenerator,
-        choices: &[c("dlss", 1.0), c("fsr", 2.0), c("mvfg", 3.0), c("ditto", 4.0)],
+        choices: &[c("dlss", 1.0), c("fsr", 2.0), c("mvfg", 3.0)],
         when: When::Now,
         env: Some("OCEAN_BAY_FRAME_GENERATOR"),
+    },
+    Setting {
+        key: "fullscreen",
+        page: Page::Picture,
+        label: "Fullscreen",
+        about: "A borderless window over the whole monitor. Alt+Enter also switches the window, without changing this setting.",
+        target: Target::Fullscreen,
+        choices: &[c("off", 0.0), c("on", 1.0)],
+        when: When::Now,
+        env: Some("OCEAN_BAY_FULLSCREEN"),
+    },
+    Setting {
+        key: "mfg_unlocker",
+        page: Page::Picture,
+        label: "MFG Unlocker (RTX 20/30/40)",
+        about: "A third-party mod, not included: more generated frames than the driver offers. Put MFGUnlocker.dll in bin\\mfg, then restart. Not supported by NVIDIA.",
+        target: Target::MfgUnlocker,
+        choices: &[c("off", 0.0), c("on", 1.0)],
+        when: When::Now,
+        env: Some("OCEAN_BAY_MFG_UNLOCKER_SETTING"),
+    },
+    Setting {
+        key: "keyboard_prompts",
+        page: Page::Picture,
+        label: "Keyboard icons",
+        about: "The game's button prompts drawn as keyboard key caps, the keys your bindings use. Off by default (the game's own Xbox prompts). Takes effect at the next start.",
+        target: Target::KeyPrompts,
+        choices: &[c("off", 0.0), c("on", 1.0)],
+        when: When::Start("the prompt icons are drawn into the title's icon movie once, as it loads"),
+        env: Some("OCEAN_BAY_KEY_PROMPTS"),
+    },
+    Setting {
+        key: "vehicle_camera",
+        page: Page::Picture,
+        label: "Driving camera",
+        about: "The camera in a vehicle: auto stays where you put it for 1.5 s after you move the mouse, then centres smoothly; off never re-centres; on is the title's own. Build 1.0.2.1 only.",
+        target: Target::VehicleCamera,
+        choices: &[c("on", 0.0), c("auto", 1.0), c("off", 2.0)],
+        when: When::Now,
+        env: Some("OCEAN_BAY_VEHICLE_AUTO_CENTER"),
+    },
+    Setting {
+        key: "ray_tracing",
+        page: Page::Picture,
+        label: "Ray tracing",
+        about: "The title's ray-traced shadows and lighting: full as the console preset has it; reduced turns its ray-traced shadows off; off turns every ray-traced switch off (faster, flatter lighting).",
+        target: Target::RayTracing,
+        choices: &[c("off", 0.0), c("reduced", 1.0), c("full", 2.0)],
+        when: When::Reset,
+        env: Some("OCEAN_BAY_RAY_TRACING"),
+    },
+    Setting {
+        key: "graphics",
+        page: Page::Picture,
+        label: "Graphics",
+        about: "Ultra holds every quality setting of the title that has an ultra level at ultra, and its ray-traced switches on, whatever the Untested page says. Costs frame rate.",
+        target: Target::Graphics,
+        choices: &[c("default", 0.0), c("ultra", 1.0)],
+        when: When::Reset,
+        env: Some("OCEAN_BAY_GRAPHICS"),
     },
     Setting {
         key: "reflex",
@@ -404,26 +442,6 @@ pub const SETTINGS: &[Setting] = &[
         choices: &[c("full", 0.0), c("1 level down", 1.0), c("2 levels down", 2.0)],
         when: When::Now,
         env: Some("OCEAN_BAY_TEXTURE_DETAIL"),
-    },
-    Setting {
-        key: "nvapi_cvv",
-        page: Page::Picture,
-        label: "NVAPI CPU-Visible VRAM (CVV)",
-        about: "Opt-in NVIDIA NVAPI CPU-visible VRAM for NVIDIA GPUs with Resizable BAR / expanded BAR1 (> 256 MiB) when D3D12 GPU_UPLOAD is unavailable (e.g. RTX 20 Turing or Windows 10 / pre-24H2 RTX 30/40/50). Off by default; takes effect on next start.",
-        target: Target::NvapiCvv,
-        choices: &[c("off", 0.0), c("on", 1.0)],
-        when: When::Start("host GPU upload buffers are chosen once at device startup"),
-        env: Some("OCEAN_BAY_CVV"),
-    },
-    Setting {
-        key: "first_person",
-        page: Page::Picture,
-        label: "First-person view",
-        about: "The view from the character's eyes, on foot and driving (the title has it, no control of its reaches it). F7 switches it too. Game build 1.0.2.1 only.",
-        target: Target::FirstPerson,
-        choices: SWITCH,
-        when: When::Now,
-        env: Some("OCEAN_BAY_FIRST_PERSON"),
     },
     Setting {
         key: "scaling_mode",
@@ -569,7 +587,7 @@ pub const SETTINGS: &[Setting] = &[
     untested("ped_max_texture_quality", "People texture limit", "Highest texture quality of people.", 0x57c, Kind::I32, QUALITY, When::Now),
     untested("ped_prop_max_texture_quality", "People props texture limit", "Highest texture quality of people's props.", 0x580, Kind::I32, QUALITY, When::Now),
     untested("pom_quality", "Parallax occlusion quality", "Quality of parallax occlusion mapping.", 0x584, Kind::I32, QUALITY, When::Now),
-    untested("rt_directional_shadows", "Ray-traced sun shadows", "Ray-traced shadows of the sun.", 0x588, Kind::I32, QUALITY, When::Now),
+    untested("rt_directional_shadows", "Ray-traced sun shadows", "Ray-traced shadows of the sun: Medium at least (Low left blocky shadows).", 0x588, Kind::I32, QUALITY_MEDIUM_UP, When::Now),
     untested("rt_local_shadows", "Ray-traced local shadows", "Ray-traced shadows of local lights.", 0x58c, Kind::I32, QUALITY, When::Now),
     untested("rt_lod_light_shadows", "Ray-traced distant lights", "Ray-traced shadows of distant lights.", 0x590, Kind::Bool, SWITCH, When::Now),
     untested("rt_dynamic_shadows", "Ray-traced moving shadows", "Ray-traced shadows of moving objects.", 0x591, Kind::Bool, SWITCH, When::Now),
@@ -604,3 +622,4 @@ pub const SETTINGS: &[Setting] = &[
     untested("timecycle_quality", "Time-of-day quality", "Quality of the time-of-day effects.", 0x61c, Kind::I32, QUALITY, When::Now),
     untested("manual_mip_bias", "Texture level bias", "Texture level bias added by hand (below 0 sharper, above 0 blurrier).", 0x620, Kind::F32, &[c("-2", -2.0), c("-1", -1.0), c("-0.5", -0.5), c("0", 0.0), c("0.5", 0.5), c("1", 1.0)], When::Now),
 ];
+
