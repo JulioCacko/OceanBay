@@ -13260,6 +13260,23 @@ fn title_window() -> Option<HWND> {
 /// The window the swap chain shows the picture in; 0 before there is one.
 static SHOWN_IN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
+/// The client size of the window the picture is shown in.
+pub(crate) fn shown_client_size() -> Option<[u32; 2]> {
+    use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
+    let hwnd = HWND(SHOWN_IN.load(Ordering::Acquire) as *mut _);
+    if hwnd.0.is_null() {
+        return None;
+    }
+    let mut rc = RECT::default();
+    // SAFETY: plain client-rect query on the presentation window.
+    if unsafe { GetClientRect(hwnd, &mut rc) }.is_err() {
+        return None;
+    }
+    let w = (rc.right - rc.left).max(0) as u32;
+    let h = (rc.bottom - rc.top).max(0) as u32;
+    (w > 0 && h > 0).then_some([w, h])
+}
+
 /// The DPI of the monitor the picture's window is on, and the height of the
 /// window's client area in that monitor's pixels: for the size of what the
 /// layer draws over the picture (`crate::overlay`). Asked as a thread that

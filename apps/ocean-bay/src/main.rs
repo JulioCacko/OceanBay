@@ -33,6 +33,9 @@ use clap::{Parser, Subcommand, ValueEnum};
     about = "Run an Xbox Series title natively on Windows"
 )]
 struct Cli {
+    /// Display language (e.g. en, de, fr, es, pl, pt-BR, tr, zh-CN, zh-TW, auto).
+    #[arg(long, global = true, value_name = "TAG")]
+    lang: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
@@ -118,8 +121,8 @@ enum Command {
         #[arg(long)]
         execute: bool,
         /// The console model the title sees (device type, memory).
-        #[arg(long, value_enum, default_value_t = Console::SeriesX)]
-        console: Console,
+        #[arg(long, value_enum)]
+        console: Option<Console>,
         /// The title's budget for streamed memory (texture levels and
         /// geometry) in MB, in place of the one it sets for the console it
         /// sees: for a card with less memory than that console. Lower
@@ -221,6 +224,7 @@ fn main() -> Result<()> {
     ocean_bay_tracy::thread_name("ocean-bay-main");
     ocean_bay_tracy::wait_for_profiler();
     let cli = Cli::parse();
+    ocean_bay_core::i18n::initialize(cli.lang.as_deref());
     match cli.command {
         Command::Inspect {
             file,
@@ -263,6 +267,9 @@ fn main() -> Result<()> {
             card_budget,
             title_args,
         } => {
+            // The start options chosen in the settings menu, where the
+            // environment and the command line leave them.
+            let (stream_budget, card_budget) = run::menu_choices(&exe, stream_budget, card_budget);
             advisor::check();
             run::run(&exe, unimplemented, strict, execute, console, stream_budget, card_budget, &title_args)
         }

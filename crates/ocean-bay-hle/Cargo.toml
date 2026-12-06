@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+ocean-bay-core.workspace = true
 ocean-bay-gpu.workspace = true
 ocean-bay-loader.workspace = true
 ocean-bay-pe.workspace = true
