@@ -15,6 +15,7 @@ mod mips;
 mod pieces;
 mod precompile;
 mod run;
+mod save;
 mod shader;
 mod subrender;
 mod translate;
@@ -135,6 +136,17 @@ enum Command {
         #[arg(last = true)]
         title_args: Vec<String>,
     },
+    /// Export, import or list the game's save as a zip in `Saves` beside it.
+    Save {
+        #[command(subcommand)]
+        command: save::Save,
+    },
+    /// Set options in the game's settings.ini (`key=value`, the keys and
+    /// values the file's comments list); the menu over the game shows them.
+    Settings {
+        #[command(subcommand)]
+        command: SettingsCommand,
+    },
     /// Show the paths the environment gives (`OCEAN_BAY_GAME_DIR`,
     /// `OCEAN_BAY_CACHE_DIR`, `OCEAN_BAY_DATA_DIR`) and check them.
     Config,
@@ -187,6 +199,18 @@ fn parse_budget_mb(value: &str) -> Result<u64, String> {
             "budget must be a positive integer in MB (1..={MAX_BUDGET_MB})"
         ))
     }
+}
+
+#[derive(clap::Subcommand)]
+enum SettingsCommand {
+    /// Write the given options; nothing is written if one is refused.
+    Set {
+        /// The game's executable.
+        exe: PathBuf,
+        /// `key=value`, any number.
+        #[arg(required = true)]
+        pairs: Vec<String>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -242,6 +266,8 @@ fn main() -> Result<()> {
             advisor::check();
             run::run(&exe, unimplemented, strict, execute, console, stream_budget, card_budget, &title_args)
         }
+        Command::Save { command } => save::run(command),
+        Command::Settings { command: SettingsCommand::Set { exe, pairs } } => save::set_settings(&exe, &pairs),
         Command::ZipLogs => ziplogs::run(),
         Command::Config => show_config(),
         Command::Nvprofile => std::process::exit(ocean_bay_hle::nvprofile::command()),
