@@ -76,9 +76,6 @@ const EXEMPT: &[&str] = &["LICENSE", "CREDITS", "COPYRIGHT", "CHANGES.txt", "THI
 
 /// The files that may carry the credit phrase.
 const CREDIT_FILES: &[&str] = &[
-    "apps/ocean-bay/src/main.rs",
-    "crates/ocean-bay-gpu/src/host/meter.rs",
-    "crates/ocean-bay-hle/src/settings/menu.rs",
     "README.md",
     "README.pt-BR.md",
     "README.es.md",

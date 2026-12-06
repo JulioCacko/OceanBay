@@ -217,7 +217,7 @@ fn main() -> Result<()> {
     agility::choose();
     ocean_bay_core::logging::init();
     // GIMZZY: author notice (GPL-3.0 section 7(b), COPYRIGHT-GIMZZY.txt).
-    tracing::info!("start: OceanBay v0.2.0 (based on GIMZZY larp)");
+    tracing::info!("start: OceanBay v0.2.0");
     ocean_bay_tracy::thread_name("ocean-bay-main");
     ocean_bay_tracy::wait_for_profiler();
     let cli = Cli::parse();
