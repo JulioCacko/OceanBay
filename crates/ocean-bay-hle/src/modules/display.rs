@@ -5,8 +5,7 @@
 use std::ffi::{c_char, c_void};
 
 use super::xgameruntime::{
-    Guid, HRESULT, Interface, Methods, NOT_SUPPORTED, Object, S_OK, add_ref, missing, put, text,
-    with_spare,
+    Guid, HRESULT, Interface, Methods, NOT_SUPPORTED, Object, add_ref, missing, put, text,
 };
 
 /// HDR mode; asked for with this interface id since 2020.
@@ -58,45 +57,33 @@ pub const INTERFACES: &[Interface] = &[
 
 type This = *const Object;
 
-/// 2: disabled. We present in SDR, so the title must render SDR.
-// shortcut: HDR output is not done (see the presentation items in
-// `TODO.md`); report enabled, with the host display's luminance, once the
-// swap chain can present HDR.
-extern "system" fn try_enable_hdr(_: This, preference: u32, info: *mut HdrModeInfo) -> u32 {
-    tracing::info!(preference, "HDR mode: disabled (SDR presentation)");
-    if !info.is_null() {
-        // An SDR display's range, chosen rather than measured: 0 to 100 nits
-        // (zeros would leave a title's tone mapping dividing by zero).
-        // SAFETY: the title passes room for the structure or null.
-        unsafe {
-            info.write(HdrModeInfo {
-                min_tone_map_luminance: 0.0,
-                max_tone_map_luminance: 100.0,
-                max_full_frame_tone_map_luminance: 100.0,
-            });
+/// 1: enabled (HDR10 when `OCEAN_BAY_HDR=1` and the display is in HDR), 2: disabled (SDR).
+extern "system" fn try_enable_hdr(_: This, preference: u32, info: *mut c_void) -> u32 {
+    if let Some([min, max, max_full]) = ocean_bay_gpu::hdr::display_info() {
+        if !info.is_null() {
+            // XDisplayHdrModeInfo: { f32 minToneMapLuminance, maxToneMapLuminance, maxFullFrameToneMapLuminance }
+            // SAFETY: title-provided out struct of 3 f32s.
+            unsafe {
+                let out = info.cast::<[f32; 3]>();
+                out.write([min, max, max_full]);
+            }
         }
+        tracing::info!(preference, min, max, max_full, "HDR mode: enabled (HDR10)");
+        return 1;
     }
+    tracing::debug!(preference, "HDR mode: disabled (SDR presentation)");
     2
-}
-
-/// `XDisplayHdrModeInfo`, in nits.
-#[repr(C)]
-pub struct HdrModeInfo {
-    min_tone_map_luminance: f32,
-    max_tone_map_luminance: f32,
-    max_full_frame_tone_map_luminance: f32,
 }
 
 /// Nothing launches URIs for the title: no store, browser or console app
 /// exists here, and the console's are online services.
 extern "system" fn launch_uri(_: This, _user: *const c_void, uri: *const c_char) -> HRESULT {
-    tracing::info!(uri = text(uri).unwrap_or_default(), "URI not launched");
+    tracing::debug!(uri = text(uri).unwrap_or_default(), "URI: not launched");
     NOT_SUPPORTED
 }
 
 /// A deferral keeps the host display on, as on the console, through a
 /// power request; the handle is that request.
-#[cfg(windows)]
 extern "system" fn acquire_deferral(_: This, out: *mut *mut c_void) -> HRESULT {
     use windows_sys::Win32::System::Power::{
         PowerCreateRequest, PowerRequestDisplayRequired, PowerSetRequest,
@@ -128,7 +115,6 @@ extern "system" fn acquire_deferral(_: This, out: *mut *mut c_void) -> HRESULT {
     put(out, request)
 }
 
-#[cfg(windows)]
 extern "system" fn close_deferral(_: This, handle: *mut c_void) {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Power::{PowerClearRequest, PowerRequestDisplayRequired};
@@ -141,74 +127,22 @@ extern "system" fn close_deferral(_: This, handle: *mut c_void) {
     }
 }
 
-#[cfg(windows)]
 fn last_error() -> HRESULT {
     // SAFETY: no preconditions.
     let code = unsafe { windows_sys::Win32::Foundation::GetLastError() };
     (0x8007_0000 | (code & 0xffff)) as i32
 }
 
-/// `XAppCaptureTakeScreenshotResult` (XAppCapture.h, 2610): the shot's
-/// local id, then the formats it is kept in.
-#[repr(C)]
-pub struct ScreenshotResult {
-    pub local_id: [u8; 250],
-    pub formats: u16,
-}
-
-/// `XAppCaptureScreenshotFormatFlag::SDR`.
-const SDR: u16 = 1;
-
-/// `XAppCaptureTakeScreenshot(user, result)`: the next frame shown, saved as
-/// `photo-<seconds>-<n>.png` in the title's screenshots folder (beside its
-/// saves; `ocean_bay_gpu::screenshot`). The local id is the file's name, the
-/// format SDR (frames are presented in SDR).
-///
-/// shortcut: the frame after the call, saved after this returns (the
-/// title links none of the calls that would read it back); not the
-/// console's capture gallery.
-#[cfg(windows)]
-extern "system" fn take_screenshot(
-    _: This,
-    _user: *const c_void,
-    result: *mut ScreenshotResult,
-) -> HRESULT {
-    use std::sync::atomic::{AtomicU32, Ordering};
-    static TAKEN: AtomicU32 = AtomicU32::new(0);
-    if result.is_null() {
-        return super::xasync::E_INVALIDARG;
-    }
-    let seconds = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    let name = format!(
-        "photo-{seconds}-{}.png",
-        TAKEN.fetch_add(1, Ordering::Relaxed)
-    );
-    let path = crate::runtime::title().screenshots().join(&name);
-    tracing::info!(path = %path.display(), "screenshot asked for: the next frame shown");
-    ocean_bay_gpu::screenshot::request(path);
-    let mut out = ScreenshotResult {
-        local_id: [0; 250],
-        formats: SDR,
-    };
-    out.local_id[..name.len()].copy_from_slice(name.as_bytes());
-    // SAFETY: checked non-null; the title passes room for the result.
-    unsafe { result.write(out) };
-    S_OK
-}
-
-#[cfg(not(windows))]
-extern "system" fn take_screenshot(
-    _: This,
-    _user: *const c_void,
-    _result: *mut ScreenshotResult,
-) -> HRESULT {
-    tracing::info!("screenshot not taken");
+// shortcut: screenshots fail as if capture were unavailable. Taking one needs
+// a hook in the GPU side: the last presented frame read back as BGRA8 (size,
+// row pitch, bytes) on request, e.g. `ocean_bay_gpu::last_frame() ->
+// Option<Frame>`, copied from the back buffer after `PresentX`.
+extern "system" fn take_screenshot(_: This, _user: *const c_void, _result: *mut c_void) -> HRESULT {
+    tracing::debug!("screenshot: not taken");
     NOT_SUPPORTED
 }
 
-static HDR_VTABLE: Methods<13> = with_spare([
+static HDR_VTABLE: Methods<5> = Methods([
     missing::<0> as *const (),
     add_ref as *const (),
     add_ref as *const (),
@@ -216,8 +150,7 @@ static HDR_VTABLE: Methods<13> = with_spare([
     try_enable_hdr as *const (), // 0x20
 ]);
 
-#[cfg(windows)]
-static SHELL_VTABLE: Methods<14> = with_spare([
+static SHELL_VTABLE: Methods<6> = Methods([
     missing::<0> as *const (),
     add_ref as *const (),
     add_ref as *const (),
@@ -225,129 +158,12 @@ static SHELL_VTABLE: Methods<14> = with_spare([
     acquire_deferral as *const (), // 0x20
     close_deferral as *const (),   // 0x28
 ]);
-#[cfg(not(windows))]
-static SHELL_VTABLE: Methods<14> = with_spare([
-    missing::<0> as *const (),
-    add_ref as *const (),
-    add_ref as *const (),
-    launch_uri as *const (),
-    missing::<4> as *const (), // 0x20 XDisplayAcquireTimeoutDeferral
-    missing::<5> as *const (), // 0x28 XDisplayCloseTimeoutDeferralHandle
-]);
 
-static CAPTURE_VTABLE: Methods<26> = with_spare([
+static CAPTURE_VTABLE: Methods<6> = Methods([
     missing::<0> as *const (),
     add_ref as *const (),
     add_ref as *const (),
     missing::<3> as *const (),    // 0x18 diagnostic screenshot
     missing::<4> as *const (),    // 0x20 diagnostic clip
     take_screenshot as *const (), // 0x28
-    missing::<6> as *const (), // 0x30 XAppCaptureOpenScreenshotStream
-    missing::<7> as *const (), // 0x38 XAppCaptureReadScreenshotStream
-    missing::<8> as *const (), // 0x40 XAppCaptureCloseScreenshotStream
-    missing::<9> as *const (), // 0x48 XAppCaptureEnableRecord
-    missing::<10> as *const (), // 0x50 XAppCaptureDisableRecord
-    missing::<11> as *const (), // 0x58 XAppCaptureGetVideoCaptureSettings
-    missing::<12> as *const (), // 0x60 XAppCaptureRecordTimespan
-    missing::<13> as *const (), // 0x68 XAppCaptureReadLocalStream
-    missing::<14> as *const (), // 0x70 XAppCaptureCloseLocalStream
-    missing::<15> as *const (), // 0x78 XAppCaptureStartUserRecord
-    missing::<16> as *const (), // 0x80 XAppCaptureStopUserRecord
-    missing::<17> as *const (), // 0x88 XAppCaptureCancelUserRecord
 ]);
-
-#[cfg(all(test, windows))]
-mod tests {
-    use super::*;
-    use crate::modules::xgameruntime::{S_OK, method};
-
-    #[test]
-    fn the_hdr_table_has_room_after_its_last_method() {
-        crate::modules::xgameruntime::assert_room(&super::HDR_VTABLE, 5);
-    }
-
-    #[test]
-    fn the_shell_table_has_room_after_its_last_method() {
-        crate::modules::xgameruntime::assert_room(
-            &super::SHELL_VTABLE,
-            if cfg!(windows) { 6 } else { 4 },
-        );
-    }
-
-    #[test]
-    fn the_capture_table_has_room_after_its_last_method() {
-        crate::modules::xgameruntime::assert_room(&super::CAPTURE_VTABLE, 18);
-    }
-
-    #[test]
-    fn sdr_and_display_deferrals() {
-        type Hdr = extern "system" fn(This, u32, *mut c_void) -> u32;
-        assert_eq!(
-            method::<Hdr>(&HDR_OBJECT, 0x20)(&HDR_OBJECT, 0, std::ptr::null_mut()),
-            2
-        );
-        type Acquire = extern "system" fn(This, *mut *mut c_void) -> HRESULT;
-        type Close = extern "system" fn(This, *mut c_void);
-        let mut handle = std::ptr::null_mut();
-        match method::<Acquire>(&SHELL_OBJECT, 0x20)(&SHELL_OBJECT, &mut handle) {
-            S_OK => {
-                assert!(!handle.is_null());
-                method::<Close>(&SHELL_OBJECT, 0x28)(&SHELL_OBJECT, handle);
-            }
-            // Windows can reject display power requests on some hosts.
-            NOT_SUPPORTED => assert!(handle.is_null()),
-            hr => panic!("unexpected display deferral HRESULT {:#010x}", hr as u32),
-        }
-    }
-
-    /// A screenshot is asked for: the result names its file and says SDR,
-    /// laid out as XAppCapture.h's `XAppCaptureTakeScreenshotResult`
-    /// (`char localId[250]`, then a `uint16_t` flag).
-    #[test]
-    fn a_screenshot_is_asked_for_and_named() {
-        assert_layout!(ScreenshotResult, 252, { local_id: 0, formats: 250 });
-        type Take = extern "system" fn(This, *const c_void, *mut ScreenshotResult) -> HRESULT;
-        let take = method::<Take>(&CAPTURE_OBJECT, 0x28);
-        let mut result = ScreenshotResult {
-            local_id: [0xcc; 250],
-            formats: 0,
-        };
-        assert_eq!(take(&CAPTURE_OBJECT, std::ptr::null(), &mut result), S_OK);
-        let id = std::ffi::CStr::from_bytes_until_nul(&result.local_id)
-            .unwrap()
-            .to_str()
-            .unwrap();
-        assert!(id.starts_with("photo-") && id.ends_with(".png"), "{id}");
-        assert_eq!(result.formats, SDR);
-        assert_eq!(
-            take(&CAPTURE_OBJECT, std::ptr::null(), std::ptr::null_mut()),
-            crate::modules::xasync::E_INVALIDARG
-        );
-    }
-}
-
-#[cfg(test)]
-mod hdr {
-    use super::*;
-
-    /// `XDisplayHdrModeInfo` as the GDK 2610 header lays it out; the result
-    /// is SDR and the info is written.
-    #[test]
-    fn hdr_info_is_written_for_sdr() {
-        assert_layout!(HdrModeInfo, 12, {
-            min_tone_map_luminance: 0,
-            max_tone_map_luminance: 4,
-            max_full_frame_tone_map_luminance: 8,
-        });
-        let mut info = HdrModeInfo {
-            min_tone_map_luminance: f32::NAN,
-            max_tone_map_luminance: f32::NAN,
-            max_full_frame_tone_map_luminance: f32::NAN,
-        };
-        assert_eq!(try_enable_hdr(&HDR_OBJECT, 0, &mut info), 2, "disabled");
-        assert_eq!(info.min_tone_map_luminance, 0.0);
-        assert_eq!(info.max_tone_map_luminance, 100.0);
-        assert_eq!(info.max_full_frame_tone_map_luminance, 100.0);
-        assert_eq!(try_enable_hdr(&HDR_OBJECT, 1, std::ptr::null_mut()), 2, "no info asked for");
-    }
-}

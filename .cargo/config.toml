@@ -1,2 +1,12 @@
+[env]
+# Tracy's client (`ocean-bay-tracy`, feature `tracy`) without call stacks: the
+# layer asks for none, and on Windows their set-up loads every module's
+# symbols through DbgHelp and changes `_NT_SYMBOL_PATH`.
+TRACY_CLIENT_SYS_CXXFLAGS = "-DTRACY_NO_CALLSTACK"
+
 [alias]
 xtask = "run --quiet --package xtask --"
+
+# The release zip runs on a machine without the VC++ runtime installed.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

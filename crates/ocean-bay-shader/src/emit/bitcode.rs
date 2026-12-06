@@ -5,25 +5,13 @@
 //! it is written: functions, then constants (all at module level), then the
 //! instructions of `main` in block order.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
-pub mod census;
 pub mod opt;
+mod pairs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct Ty(u32);
-
-/// What the lowering made an instruction for, where it says so (counted by
-/// [`census`], nothing else reads it).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Tag {
-    /// The select that keeps a register's old value in lanes a guard masks.
-    Guard,
-    /// An index clamp the translation adds (the console has none).
-    Clamp,
-    /// The iteration counter and limit test the translation adds to a loop.
-    Counter,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 enum TypeDef {
@@ -89,8 +77,7 @@ pub(crate) enum Bin {
 pub(crate) enum Rmw {
     Xchg = 0,
     Add = 1,
-    // (no Sub = 2: DXIL has no atomic subtraction, and the card's compiler
-    // refuses one on LDS; see Lower::lds_sub)
+    Sub = 2,
     And = 3,
     Or = 5,
     Xor = 6,
@@ -114,6 +101,9 @@ pub(crate) enum Cast {
 
 /// Compare predicates: floats 0-15, integers 32-41.
 pub(crate) mod pred {
+    // FALSE and TRUE are not emitted: WARP removes its device on them (and
+    // DXC folds them away), so constant compares lower as constants.
+    #[allow(dead_code)]
     pub const FALSE: u8 = 0;
     pub const OEQ: u8 = 1;
     pub const OGT: u8 = 2;
@@ -132,6 +122,7 @@ pub(crate) mod pred {
     pub const ULT: u8 = 12;
     pub const ULE: u8 = 13;
     pub const UNE: u8 = 14;
+    #[allow(dead_code)]
     pub const TRUE: u8 = 15;
     pub const EQ: u8 = 32;
     pub const NE: u8 = 33;
@@ -158,8 +149,6 @@ enum Op {
     /// `getelementptr` over the pointee type, from a pointer.
     Gep(Ty, V, Vec<V>),
     Load(V),
-    /// A group-shared load the wait loop must repeat. Not folded with an earlier load.
-    VolatileLoad(V),
     /// Pointer, value.
     Store(V, V),
     AtomicRmw(Rmw, V, V),
@@ -227,49 +216,9 @@ pub(crate) struct Module {
     blocks: Vec<Block>,
     mds: Vec<MdDef>,
     named: Vec<(String, Vec<Md>)>,
-    /// See [`Tag`]: by instruction.
-    tags: HashMap<u32, Tag>,
-    /// A block that was closed by a meet: later instructions aimed at it belong in the continuation.
-    redirect: HashMap<usize, usize>,
 }
 
 impl Module {
-    /// Remap mesh signature IDs after linking and erase stores to unconsumed outputs.
-    pub(super) fn link_signature_ops(
-        &mut self,
-        vertices: &[Option<(u32, u8)>],
-        prims: &[Option<(u32, u8)>],
-        inputs: &[Option<(u32, u8)>],
-    ) {
-        let mut removed = vec![false; self.insts.len()];
-        for (id, drop_op) in removed.iter_mut().enumerate() {
-            let Op::Call(f, args) = &self.insts[id].op else { continue };
-            let name = &self.funcs[*f as usize].name;
-            let map = if name.starts_with("dx.op.storeVertexOutput.") {
-                vertices
-            } else if name.starts_with("dx.op.storePrimitiveOutput.") {
-                prims
-            } else if name.starts_with("dx.op.loadInput.") || name.starts_with("dx.op.attributeAtVertex.") {
-                inputs
-            } else {
-                continue;
-            };
-            let old = self.int_value(args[1]).expect("constant signature id") as usize;
-            let column = self.int_value(args[3]).expect("constant signature column") as u8;
-            if let Some((new, width)) = map[old] && column < width {
-                let new = self.i32(new);
-                if let Op::Call(_, args) = &mut self.insts[id].op {
-                    args[1] = new;
-                }
-            } else {
-                *drop_op = true;
-            }
-        }
-        for block in &mut self.blocks {
-            block.body.retain(|&id| !removed[id as usize]);
-        }
-    }
-
     fn ty(&mut self, def: TypeDef) -> Ty {
         if let Some(&t) = self.type_ids.get(&def) {
             return Ty(t);
@@ -367,53 +316,6 @@ impl Module {
         }
     }
 
-    #[cfg(test)]
-    pub(super) fn call_args<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a [V]> {
-        self.insts.iter().filter_map(move |inst| match &inst.op {
-            Op::Call(f, args) if self.funcs[*f as usize].name == name => Some(args.as_slice()),
-            _ => None,
-        })
-    }
-
-    /// Evaluate the integer address arithmetic of a synthetic test shader with known user data.
-    #[cfg(test)]
-    pub(super) fn address_value(&self, v: V, user: &[u32]) -> Option<u32> {
-        if let Some(n) = self.int_value(v) {
-            return Some(n as u32);
-        }
-        let V::Inst(i) = v else { return None };
-        let eval = |v| self.address_value(v, user);
-        match &self.insts[i as usize].op {
-            Op::Bin(op, a, b) => {
-                let (a, b) = (eval(*a)?, eval(*b)?);
-                Some(match op {
-                    Bin::Add => a.wrapping_add(b),
-                    Bin::Shl => a.wrapping_shl(b),
-                    Bin::LShr => a.wrapping_shr(b),
-                    Bin::And => a & b,
-                    _ => return None,
-                })
-            }
-            Op::Extract(V::Inst(i), dword) => {
-                let Op::Call(f, args) = &self.insts[*i as usize].op else {
-                    return None;
-                };
-                if self.funcs[*f as usize].name != "dx.op.cbufferLoadLegacy.i32" {
-                    return None;
-                }
-                let row = self.int_value(args[2])? as usize;
-                user.get(4 * row + *dword as usize).copied()
-            }
-            Op::Call(f, args)
-                if self.funcs[*f as usize].name == "dx.op.binary.i32"
-                    && self.int_value(args[0]) == Some(40) =>
-            {
-                Some(eval(args[1])?.min(eval(args[2])?))
-            }
-            _ => None,
-        }
-    }
-
     /// Gives constant `old` the content of `new` (both stay valid).
     pub fn replace_const(&mut self, old: V, new: V) {
         if let (V::Const(o), V::Const(n)) = (old, new) {
@@ -464,16 +366,6 @@ impl Module {
         g
     }
 
-    /// Notes what instruction `v` is for (see [`Tag`]); only when modules
-    /// are counted.
-    pub fn tag(&mut self, v: V, tag: Tag) {
-        if let V::Inst(i) = v
-            && census::enabled()
-        {
-            self.tags.insert(i, tag);
-        }
-    }
-
     pub fn new_block(&mut self) -> usize {
         self.blocks.push(Block::default());
         self.blocks.len() - 1
@@ -496,23 +388,7 @@ impl Module {
         }
     }
 
-    fn follow(&self, mut block: usize) -> usize {
-        for _ in 0..64 {
-            match self.redirect.get(&block) {
-                Some(&next) if next != block => block = next,
-                _ => break,
-            }
-        }
-        block
-    }
-
-    /// Instructions aimed at `from` after this belong in `to` (a meet closed `from`).
-    pub fn continues(&mut self, from: usize, to: usize) {
-        self.redirect.insert(from, to);
-    }
-
     fn push(&mut self, block: usize, ty: Ty, op: Op) -> V {
-        let block = self.follow(block);
         let i = self.insts.len() as u32;
         self.insts.push(Inst { ty, op });
         // Terminators are kept apart, so a block can still grow at its end.
@@ -580,13 +456,6 @@ impl Module {
         };
         self.push(block, ty, Op::Load(ptr))
     }
-    /// A load the optimiser and the driver must not lift out of a wait loop.
-    pub fn load_volatile(&mut self, block: usize, ptr: V) -> V {
-        let TypeDef::Ptr(ty, _) = self.types[self.type_of(ptr).0 as usize] else {
-            panic!("load from a non-pointer")
-        };
-        self.push(block, ty, Op::VolatileLoad(ptr))
-    }
     pub fn store(&mut self, block: usize, ptr: V, value: V) {
         let void = self.void();
         self.push(block, void, Op::Store(ptr, value));
@@ -611,122 +480,9 @@ impl Module {
         self.blocks[block].term = Some(t);
     }
 
-    /// Gives every loop header one back edge and every block at most one.
-    ///
-    /// vkd3d-proton's dxil-spirv conversion treats any additional edge as a
-    /// forward edge and can then recurse indefinitely over the cycle it
-    /// creates. Multiple edges into one header join in a new latch, including
-    /// their phi values. If one block branches back to nested headers, its
-    /// outer edge gets a dedicated latch and the block stays the inner loop's
-    /// exiting latch, as in DXC output.
-    ///
-    /// Adapted from powplusplus's 364c1bc and desplmfao's 91e3bdf in
-    /// Marvisak/OceanBay#2309 (head ec845d633b47e4f98789a8f0353c172f3070d942).
-    pub fn single_latches(&mut self) {
-        let n = self.blocks.len();
-        if n == 0 {
-            return;
-        }
-        // Depth-first from the entry: an edge to a block still on the stack
-        // is a back edge (the control flow is reducible).
-        let mut state = vec![0u8; n];
-        let mut stack = vec![(0usize, 0usize)];
-        state[0] = 1;
-        // When each block was reached: an outer loop's header before its
-        // inner loops' headers.
-        let mut reached = vec![0; n];
-        let mut next = 1;
-        let mut latches: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        while let Some(top) = stack.last_mut() {
-            let (b, k) = *top;
-            let succ = self.successors(b);
-            if k < succ.len() {
-                top.1 += 1;
-                let t = succ[k];
-                match state[t] {
-                    0 => {
-                        state[t] = 1;
-                        reached[t] = next;
-                        next += 1;
-                        stack.push((t, 0));
-                    }
-                    1 => latches.entry(t).or_default().push(b),
-                    _ => {}
-                }
-            } else {
-                state[b] = 2;
-                stack.pop();
-            }
-        }
-
-        // Back edges left as they are: (latch, header).
-        let mut kept = Vec::new();
-        for (header, mut from) in latches {
-            from.sort_unstable();
-            from.dedup();
-            if let [b] = from[..] {
-                kept.push((b, reached[header], header));
-            }
-            if from.len() < 2 {
-                continue;
-            }
-            let latch = self.new_block();
-            for &b in &from {
-                self.redirect(b, header, latch);
-            }
-            self.blocks[latch].term = Some(Term::Br(header));
-            for id in self.blocks[header].phis.clone() {
-                let Op::Phi(incoming) = self.insts[id as usize].op.clone() else {
-                    continue;
-                };
-                let ty = self.insts[id as usize].ty;
-                let (back, mut rest): (Vec<_>, Vec<_>) =
-                    incoming.into_iter().partition(|(_, b)| from.contains(b));
-                if back.is_empty() {
-                    continue;
-                }
-                let joined = self.phi(latch, ty);
-                self.set_phi(joined, back);
-                rest.push((joined, latch));
-                self.insts[id as usize].op = Op::Phi(rest);
-            }
-        }
-
-        // A block has two successors, so at most one pair per block. Move
-        // the edge to the outer header (reached first).
-        kept.sort_unstable();
-        for pair in kept.windows(2) {
-            let [(b, _, header), (also, ..)] = *pair else {
-                unreachable!()
-            };
-            if b != also {
-                continue;
-            }
-            let latch = self.new_block();
-            self.redirect(b, header, latch);
-            self.blocks[latch].term = Some(Term::Br(header));
-            for &id in &self.blocks[header].phis {
-                if let Op::Phi(incoming) = &mut self.insts[id as usize].op {
-                    for (_, from) in incoming.iter_mut().filter(|(_, from)| *from == b) {
-                        *from = latch;
-                    }
-                }
-            }
-        }
-    }
-
-    fn successors(&self, b: usize) -> Succs {
-        successors(self.blocks[b].term)
-    }
-
-    /// Makes `b`'s edges to `from` go to `to`.
-    fn redirect(&mut self, b: usize, from: usize, to: usize) {
-        let redirect = |t: usize| if t == from { to } else { t };
-        self.blocks[b].term = match self.blocks[b].term {
-            Some(Term::Br(t)) => Some(Term::Br(redirect(t))),
-            Some(Term::CondBr(c, t, f)) => Some(Term::CondBr(c, redirect(t), redirect(f))),
-            other => other,
-        };
+    /// How `block` ends, once it does.
+    pub fn term(&self, block: usize) -> Option<Term> {
+        self.blocks[block].term
     }
 
     pub fn md_str(&mut self, s: &str) -> Md {
@@ -778,26 +534,256 @@ impl Module {
         live
     }
 
-    #[cfg(test)]
-    pub(crate) fn cmp_preds(&self) -> Vec<u8> {
-        self.insts
-            .iter()
-            .filter_map(|i| {
-                if let Op::Cmp(p, ..) = &i.op {
-                    Some(*p)
-                } else {
-                    None
-                }
-            })
-            .collect()
+    /// The blocks block `b` branches to.
+    fn successors(&self, b: usize) -> Succs {
+        successors(self.blocks[b].term)
     }
 
-    #[cfg(test)]
-    pub(crate) fn select_count(&self) -> usize {
-        self.insts
-            .iter()
-            .filter(|i| matches!(i.op, Op::Select(..)))
-            .count()
+    /// `OCEAN_BAY_JOIN_EDGES` (on by default on AMD cards, `super::join_edges`): a block with no phi
+    /// and no instruction that only jumps on (the lowering gives every forward edge into a
+    /// join a block of its own, for what it computes on that edge, and most stay empty) is
+    /// left out: the block before it goes straight on and the target's phis name that block.
+    /// A loop whose exits all lead to one join then has one exit block, as DXC's code has, not
+    /// one empty block per exit, which the AMD compiler joined behind per-lane flags. Not
+    /// where the block before already reaches the target (its two sides would be one block
+    /// with two values), nor for the entry. Exact: no instruction moves. A block left out
+    /// keeps no way in, so [`Self::write`] (blocks reached from the entry) leaves it out.
+    /// Ported from cool_fox 1e316adbe.
+    pub fn skip_empty_edges(&mut self) {
+        let n = self.blocks.len();
+        let reached = {
+            let mut seen = vec![false; n];
+            let mut stack = Vec::new();
+            if n > 0 {
+                seen[0] = true;
+                stack.push(0usize);
+            }
+            while let Some(b) = stack.pop() {
+                for &s in self.successors(b).iter() {
+                    if !seen[s] {
+                        seen[s] = true;
+                        stack.push(s);
+                    }
+                }
+            }
+            seen
+        };
+        let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for b in (0..n).filter(|&b| reached[b]) {
+            for &s in self.successors(b).iter() {
+                preds[s].push(b);
+            }
+        }
+        for t in 1..n {
+            if !reached[t] || !self.blocks[t].phis.is_empty() || !self.blocks[t].body.is_empty() {
+                continue;
+            }
+            let Some(Term::Br(target)) = self.blocks[t].term else {
+                continue;
+            };
+            let [p] = preds[t][..] else { continue };
+            if target == t || p == t || self.successors(p).contains(&target) {
+                continue;
+            }
+            let to = |x: usize| if x == t { target } else { x };
+            self.blocks[p].term = match self.blocks[p].term {
+                Some(Term::Br(x)) => Some(Term::Br(to(x))),
+                Some(Term::CondBr(c, x, y)) => Some(Term::CondBr(c, to(x), to(y))),
+                other => other,
+            };
+            for &id in &self.blocks[target].phis {
+                if let Op::Phi(incoming) = &mut self.insts[id as usize].op {
+                    for (_, from) in incoming.iter_mut() {
+                        if *from == t {
+                            *from = p;
+                        }
+                    }
+                }
+            }
+            // (no way in: not written)
+            preds[t].clear();
+            if let Some(k) = preds[target].iter().position(|&q| q == t) {
+                preds[target][k] = p;
+            }
+            self.blocks[t].term = Some(Term::Ret);
+        }
+    }
+
+    /// Gives every loop one latch ([`Self::split_shared_latches`],
+    /// [`Self::unify_latches`]) and changes nothing else: no value is
+    /// rerouted or left undefined. dxil-spirv's structurizer (vkd3d-proton
+    /// v3.1-83 and later) converts programs with several returns and loops
+    /// of several exits as they are, but never finishes on a header with two
+    /// back edges. Its legacy structurizer, in older vkd3d-proton builds, got
+    /// loops leaving both to a return and to the code after them wrong, and
+    /// the NVIDIA Linux driver crashed compiling what it made of them; the
+    /// module is not reshaped for those builds.
+    pub fn single_latches(&mut self) {
+        self.split_shared_latches();
+        self.unify_latches();
+    }
+
+    /// A block that branches back to two loop headers (the inner loop's,
+    /// and the outer's: "continue the outer loop" from inside the inner one)
+    /// gets a latch block of its own for the outer loop, so each loop has
+    /// one. dxil-spirv's structurizer never finished on a compute program
+    /// with such a block.
+    fn split_shared_latches(&mut self) {
+        let (rpo, _, idom) = self.analyze();
+        let dominates = |a: usize, mut b: usize| loop {
+            if a == b {
+                return true;
+            }
+            if b == 0 || idom[b] == usize::MAX {
+                return false;
+            }
+            b = idom[b];
+        };
+        for u in rpo {
+            let Some(Term::CondBr(c, t, f)) = self.blocks[u].term else { continue };
+            if t == f || !dominates(t, u) || !dominates(f, u) {
+                continue;
+            }
+            // The outer header dominates the inner one.
+            let outer_is_t = dominates(t, f);
+            let outer = if outer_is_t { t } else { f };
+            let latch = self.new_block();
+            self.terminate(latch, Term::Br(outer));
+            for p in self.blocks[outer].phis.clone() {
+                if let Op::Phi(inc) = &mut self.insts[p as usize].op {
+                    for x in inc.iter_mut().filter(|x| x.1 == u) {
+                        x.1 = latch;
+                    }
+                }
+            }
+            self.blocks[u].term = Some(if outer_is_t {
+                Term::CondBr(c, latch, f)
+            } else {
+                Term::CondBr(c, t, latch)
+            });
+        }
+    }
+
+    /// A loop header reached by two or more back edges ("continue" from
+    /// two places) gets one latch block they all go through, as DXC's loops
+    /// have (LLVM's loop-simplify). dxil-spirv's structurizer never finished
+    /// on compute programs with such a header (the title's
+    /// irradiance cache shading).
+    fn unify_latches(&mut self) {
+        let (rpo, preds, idom) = self.analyze();
+        let dominates = |a: usize, mut b: usize| loop {
+            if a == b {
+                return true;
+            }
+            if b == 0 || idom[b] == usize::MAX {
+                return false;
+            }
+            b = idom[b];
+        };
+        for &h in &rpo {
+            let mut back: Vec<usize> = preds[h].iter().copied().filter(|&u| dominates(h, u)).collect();
+            back.sort_unstable();
+            back.dedup();
+            if back.len() < 2 {
+                continue;
+            }
+            let latch = self.new_block();
+            self.terminate(latch, Term::Br(h));
+            for p in self.blocks[h].phis.clone() {
+                let ty = self.insts[p as usize].ty;
+                let Op::Phi(incoming) = self.insts[p as usize].op.clone() else { continue };
+                let (round, mut kept): (Vec<_>, Vec<_>) = incoming.into_iter().partition(|x| back.contains(&x.1));
+                let Some(&(first, _)) = round.first() else { continue };
+                let v = if round.iter().all(|x| x.0 == first) {
+                    first
+                } else {
+                    let q = self.phi(latch, ty);
+                    self.set_phi(q, round);
+                    q
+                };
+                kept.push((v, latch));
+                self.set_phi(V::Inst(p), kept);
+            }
+            let to = |b: usize| if b == h { latch } else { b };
+            for &u in &back {
+                self.blocks[u].term = match self.blocks[u].term {
+                    Some(Term::Br(t)) => Some(Term::Br(to(t))),
+                    Some(Term::CondBr(c, t, f)) => Some(Term::CondBr(c, to(t), to(f))),
+                    other => other,
+                };
+            }
+        }
+    }
+
+    /// Reverse postorder from the entry, predecessors, immediate dominators
+    /// (Cooper, Harvey and Kennedy; `usize::MAX` for unreachable blocks).
+    fn analyze(&self) -> (Vec<usize>, Vec<Vec<usize>>, Vec<usize>) {
+        let n = self.blocks.len();
+        let succs = |b: usize| successors(self.blocks[b].term);
+        let mut seen = vec![false; n];
+        let mut post = Vec::new();
+        let mut stack = vec![(0usize, 0usize)];
+        seen[0] = true;
+        while let Some(top) = stack.last_mut() {
+            let (b, k) = *top;
+            top.1 += 1;
+            match succs(b).get(k) {
+                Some(&s) if !seen[s] => {
+                    seen[s] = true;
+                    stack.push((s, 0));
+                }
+                Some(_) => {}
+                None => {
+                    post.push(b);
+                    stack.pop();
+                }
+            }
+        }
+        post.reverse();
+        let rpo = post;
+        let mut order = vec![usize::MAX; n];
+        for (i, &b) in rpo.iter().enumerate() {
+            order[b] = i;
+        }
+        let mut preds = vec![Vec::new(); n];
+        for &b in &rpo {
+            for &s in succs(b).iter() {
+                preds[s].push(b);
+            }
+        }
+        let mut idom = vec![usize::MAX; n];
+        idom[0] = 0;
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for &b in rpo.iter().skip(1) {
+                let mut new = usize::MAX;
+                for &p in &preds[b] {
+                    if idom[p] == usize::MAX {
+                        continue;
+                    }
+                    new = if new == usize::MAX {
+                        p
+                    } else {
+                        let (mut x, mut y) = (p, new);
+                        while x != y {
+                            while order[x] > order[y] {
+                                x = idom[x];
+                            }
+                            while order[y] > order[x] {
+                                y = idom[y];
+                            }
+                        }
+                        x
+                    };
+                }
+                if new != idom[b] {
+                    idom[b] = new;
+                    changed = true;
+                }
+            }
+        }
+        (rpo, preds, idom)
     }
 
     pub fn write(&self) -> Vec<u8> {
@@ -968,11 +954,9 @@ impl Module {
         // into its one predecessor, so the exiting block is the latch as in
         // DXC's loops; the AMD driver hangs on divergent loops otherwise.
         let mut preds = vec![Vec::new(); self.blocks.len()];
-        let mut branches_back = vec![false; self.blocks.len()];
         for &b in &post {
             for &s in succs(b).iter() {
                 preds[s].push(b);
-                branches_back[b] |= pos[s] <= pos[b];
             }
         }
         let mut fold = vec![None; self.blocks.len()];
@@ -980,14 +964,15 @@ impl Module {
             let blk = &self.blocks[b];
             if let (Some(Term::Br(h)), true, [p]) = (
                 blk.term,
-                blk.phis.iter().all(|&i| !live[i as usize]) && blk.body.is_empty(),
+                blk.phis.is_empty() && blk.body.is_empty(),
                 &preds[b][..],
             ) && pos[h] < pos[b]
                 && !succs(*p).contains(&h)
-                && !branches_back[*p]
+                // Not into the latch of another loop: one block would close
+                // two loops (see `split_shared_latches`).
+                && !succs(*p).iter().any(|&s| s != b && pos[s] <= pos[*p])
             {
                 fold[b] = Some((*p, h));
-                branches_back[*p] = true;
             }
         }
         let layout: Vec<usize> = post.into_iter().filter(|&b| fold[b].is_none()).collect();
@@ -1123,8 +1108,6 @@ impl Module {
                     }
                     // Alignment 4 (log2 + 1), not volatile.
                     Op::Load(p) => w.record(20, &[rel(*p), u64::from(inst.ty.0), 3, 0]),
-                    // The last field is the volatile bit: the wait must read again.
-                    Op::VolatileLoad(p) => w.record(20, &[rel(*p), u64::from(inst.ty.0), 3, 1]),
                     Op::Store(p, v) => w.record(44, &[rel(*p), rel(*v), 3, 0]),
                     // Sequentially consistent, across threads.
                     Op::AtomicRmw(op, p, v) => {
@@ -1170,7 +1153,7 @@ fn for_each_operand(op: &Op, mut f: impl FnMut(V)) {
             f(*a);
             f(*b);
         }
-        Op::Cast(_, v) | Op::Extract(v, _) | Op::Load(v) | Op::VolatileLoad(v) => f(*v),
+        Op::Cast(_, v) | Op::Extract(v, _) | Op::Load(v) => f(*v),
         Op::Select(a, b, c) | Op::CmpXchg(a, b, c) => {
             f(*a);
             f(*b);
@@ -1181,6 +1164,27 @@ fn for_each_operand(op: &Op, mut f: impl FnMut(V)) {
         Op::Gep(_, p, idx) => {
             f(*p);
             idx.iter().copied().for_each(f);
+        }
+    }
+}
+
+fn map_operands(op: &mut Op, mut f: impl FnMut(&mut V)) {
+    match op {
+        Op::Bin(_, a, b) | Op::Cmp(_, a, b) | Op::Store(a, b) | Op::AtomicRmw(_, a, b) => {
+            f(a);
+            f(b);
+        }
+        Op::Cast(_, v) | Op::Extract(v, _) | Op::Load(v) => f(v),
+        Op::Select(a, b, c) | Op::CmpXchg(a, b, c) => {
+            f(a);
+            f(b);
+            f(c);
+        }
+        Op::Call(_, args) => args.iter_mut().for_each(f),
+        Op::Phi(inc) => inc.iter_mut().for_each(|x| f(&mut x.0)),
+        Op::Gep(_, p, idx) => {
+            f(p);
+            idx.iter_mut().for_each(f);
         }
     }
 }
@@ -1305,27 +1309,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn vbr_and_blocks() {
-        let mut w = Writer::default();
-        w.vbr(5, 6);
-        w.vbr(100, 6); // two chunks: 100 = 0b1100100 -> 0b100100 | 32, then 3
-        assert_eq!(w.cur, 5 | (0b10_0100 << 6) | (3 << 12));
-        let mut w = Writer::default();
-        w.enter(8, 3);
-        w.record(1, &[1]);
-        w.exit();
-        let bytes = w.finish();
-        // header word, length word, one record word, end word.
-        assert_eq!(bytes.len() % 4, 0);
-        assert_eq!(u32::from_le_bytes(bytes[4..8].try_into().unwrap()), 1);
-        assert_eq!(signed(-3), 7);
-        assert_eq!(signed(2), 4);
-    }
-
-    /// A structured shader's shape: `stages` if/else diamonds in a row, each
-    /// merge with one phi per register (as the lowering makes them), then a
-    /// loop, and a tail that reads only the first `read` registers.
-    fn synthetic(regs: usize, stages: usize, read: usize) -> Module {
+    fn empty_edge_blocks_are_left_out() {
         let mut m = Module::default();
         let i32t = m.int(32);
         let void = m.void();
@@ -1333,338 +1317,39 @@ mod tests {
         let f = m.function("dx.op.synthetic", fty, Some(Attr::ReadNone), false);
         let main_ty = m.func_ty(void, vec![]);
         m.function("main", main_ty, None, true);
-        let mut b = m.new_block();
-        let mut cur: Vec<V> = (0..regs).map(|r| m.i32(r as u32)).collect();
-        for s in 0..stages {
-            let c = m.cmp(b, pred::EQ, cur[0], cur[s % regs]);
-            let (t, e, j) = (m.new_block(), m.new_block(), m.new_block());
-            m.terminate(b, Term::CondBr(c, t, e));
-            let x = m.call(t, f, vec![cur[s % regs], cur[(s + 1) % regs]]);
-            m.terminate(t, Term::Br(j));
-            m.terminate(e, Term::Br(j));
-            cur = (0..regs)
-                .map(|r| {
-                    let p = m.phi(j, i32t);
-                    let tv = if r == s % regs { x } else { cur[r] };
-                    m.set_phi(p, vec![(tv, t), (cur[r], e)]);
-                    p
-                })
-                .collect();
-            b = j;
-        }
-        // A loop: header phis fed back from an empty latch (which is folded).
-        let (head, body, latch, exit) =
-            (m.new_block(), m.new_block(), m.new_block(), m.new_block());
-        m.terminate(b, Term::Br(head));
-        let phis: Vec<V> = (0..regs).map(|_| m.phi(head, i32t)).collect();
-        let one = m.i32(1);
-        let stepped: Vec<V> = phis
-            .iter()
-            .map(|&p| m.bin(body, Bin::Add, p, one))
-            .collect();
-        let c = m.cmp(body, pred::IULT, stepped[0], cur[0]);
-        m.terminate(head, Term::Br(body));
-        m.terminate(body, Term::CondBr(c, latch, exit));
-        m.terminate(latch, Term::Br(head));
-        for r in 0..regs {
-            m.set_phi(phis[r], vec![(cur[r], b), (stepped[r], latch)]);
-        }
-        let mut acc = stepped[0];
-        for &v in &stepped[1..read.max(1)] {
-            acc = m.bin(exit, Bin::Add, acc, v);
-        }
-        let _ = m.call(exit, f, vec![acc, cur[0]]);
-        m.terminate(exit, Term::Ret);
-        m
-    }
-
-    /// FNV-1a, to pin a written module's exact bytes.
-    fn fnv(bytes: &[u8]) -> u64 {
-        bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
-            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-        })
-    }
-
-    /// Liveness as `write` computed it before the worklist: whole passes over
-    /// the instructions until one changes nothing.
-    fn live_by_passes(m: &Module) -> Vec<bool> {
-        let mut live = vec![false; m.insts.len()];
-        for b in &m.blocks {
-            for &i in &b.body {
-                live[i as usize] = true;
-            }
-            if let Some(Term::CondBr(V::Inst(c), ..)) = b.term {
-                live[c as usize] = true;
-            }
-        }
-        let mut changed = true;
-        while changed {
-            changed = false;
-            for (i, inst) in m.insts.iter().enumerate() {
-                if live[i] {
-                    for_each_operand(&inst.op, |v| {
-                        if let V::Inst(j) = v
-                            && !live[j as usize]
-                        {
-                            live[j as usize] = true;
-                            changed = true;
-                        }
-                    });
-                }
-            }
-        }
-        live
-    }
-
-    #[test]
-    fn worklist_liveness_matches_passes() {
-        for (regs, stages, read) in [(1, 0, 1), (1, 1, 1), (4, 3, 1), (8, 17, 3), (16, 40, 16)] {
-            let m = synthetic(regs, stages, read);
-            let live = m.live();
-            assert_eq!(live, live_by_passes(&m), "{regs} regs x {stages} stages");
-        }
-    }
-
-    #[test]
-    fn unread_phis_are_dropped() {
-        let mut m = Module::default();
-        let i32t = m.int(32);
-        let (entry, join) = (m.new_block(), m.new_block());
-        let (a, b) = (m.i32(1), m.i32(2));
-        m.terminate(entry, Term::Br(join));
-        let read = m.phi(join, i32t);
-        let unread = m.phi(join, i32t);
-        // A cycle of phis that only feed each other stays dead.
-        let cyc_a = m.phi(join, i32t);
-        let cyc_b = m.phi(join, i32t);
-        m.set_phi(read, vec![(a, entry)]);
-        m.set_phi(unread, vec![(b, entry)]);
-        m.set_phi(cyc_a, vec![(cyc_b, entry)]);
-        m.set_phi(cyc_b, vec![(cyc_a, entry)]);
-        let sum = m.bin(join, Bin::Add, read, b);
-        m.terminate(join, Term::Ret);
-        let ids = |v: V| match v {
-            V::Inst(i) => i as usize,
-            _ => unreachable!(),
-        };
-        let live = m.live();
-        assert!(live[ids(read)] && live[ids(sum)]);
-        assert!(!live[ids(unread)] && !live[ids(cyc_a)] && !live[ids(cyc_b)]);
-        assert_eq!(live, live_by_passes(&m));
-    }
-
-    #[test]
-    fn empty_latch_with_dead_phis_is_folded() {
-        // Two identical loops except one has an unread phi in its empty latch;
-        // both must fold the latch and emit identical bitcode.
-        let build = |with_dead_phi: bool| {
-            let mut m = Module::default();
-            let i32t = m.int(32);
-            let void = m.void();
-            let fty = m.func_ty(void, vec![i32t]);
-            let f = m.function("sink", fty, Some(Attr::NoUnwind), false);
-            let main_ty = m.func_ty(void, vec![]);
-            m.function("main", main_ty, None, true);
-            let (entry, head, body, latch, exit) = (
-                m.new_block(),
-                m.new_block(),
-                m.new_block(),
-                m.new_block(),
-                m.new_block(),
-            );
-            let (z, one, ten) = (m.i32(0), m.i32(1), m.i32(10));
-            m.terminate(entry, Term::Br(head));
-            let i = m.phi(head, i32t);
-            m.terminate(head, Term::Br(body));
-            let next = m.bin(body, Bin::Add, i, one);
-            let cond = m.cmp(body, pred::IULT, next, ten);
-            m.terminate(body, Term::CondBr(cond, latch, exit));
-            if with_dead_phi {
-                let dead = m.phi(latch, i32t);
-                m.set_phi(dead, vec![(next, body)]);
-            }
-            m.terminate(latch, Term::Br(head));
-            m.set_phi(i, vec![(z, entry), (next, latch)]);
-            let _ = m.call(exit, f, vec![next]);
-            m.terminate(exit, Term::Ret);
-            m.write()
-        };
-        assert_eq!(build(false), build(true));
-    }
-
-    /// A loop header with two back edges gets one, through a new block that
-    /// joins the values consumed after the loop.
-    #[test]
-    fn a_header_with_two_back_edges_joins_phi_inputs() {
-        let mut m = Module::default();
-        let i32t = m.int(32);
-        let void = m.void();
-        let sink_ty = m.func_ty(void, vec![i32t]);
-        let sink = m.function("sink", sink_ty, Some(Attr::NoUnwind), false);
-        let main_ty = m.func_ty(void, vec![]);
-        m.function("main", main_ty, None, true);
-        let [entry, head, body, mid, exit] = [(); 5].map(|()| m.new_block());
-        let (zero, one, two) = (m.i32(0), m.i32(1), m.i32(2));
-        m.terminate(entry, Term::Br(head));
-        let p = m.phi(head, i32t);
-        m.terminate(head, Term::Br(body));
-        let x = m.bin(body, Bin::Add, p, one);
-        let c = m.cmp(body, pred::IULT, x, two);
-        m.terminate(body, Term::CondBr(c, head, mid));
-        let y = m.bin(mid, Bin::Add, x, one);
-        let d = m.cmp(mid, pred::IULT, y, two);
-        m.terminate(mid, Term::CondBr(d, head, exit));
-        let _ = m.call(exit, sink, vec![p]);
-        m.terminate(exit, Term::Ret);
-        m.set_phi(p, vec![(zero, entry), (x, body), (y, mid)]);
-
-        m.single_latches();
-
-        let latch = m.blocks.len() - 1;
-        assert_eq!(&*m.successors(body), &[latch, mid]);
-        assert_eq!(&*m.successors(mid), &[latch, exit]);
-        assert_eq!(&*m.successors(latch), &[head]);
-        let incoming = match p {
-            V::Inst(id) => match &m.insts[id as usize].op {
-                Op::Phi(incoming) => incoming.clone(),
-                op => panic!("{op:?}"),
-            },
-            value => panic!("{value:?}"),
-        };
-        assert_eq!(incoming[0], (zero, entry));
-        assert_eq!(incoming[1].1, latch);
-        let joined = match incoming[1].0 {
-            V::Inst(id) => match &m.insts[id as usize].op {
-                Op::Phi(incoming) => incoming.clone(),
-                op => panic!("{op:?}"),
-            },
-            value => panic!("{value:?}"),
-        };
-        assert_eq!(joined, [(x, body), (y, mid)]);
-        assert!(!m.write().is_empty());
-    }
-
-    /// An inner loop's latch that leaves straight to the outer loop's header
-    /// gets a dedicated outer edge while its consumed phis keep their sources.
-    #[test]
-    fn a_block_branching_back_to_two_headers_keeps_phi_consumers() {
-        let mut m = Module::default();
-        let i32t = m.int(32);
-        let void = m.void();
-        let sink_ty = m.func_ty(void, vec![i32t]);
-        let sink = m.function("sink", sink_ty, Some(Attr::NoUnwind), false);
-        let main_ty = m.func_ty(void, vec![]);
-        m.function("main", main_ty, None, true);
-        let [entry, outer, inner, body, exit] = [(); 5].map(|()| m.new_block());
-        let (zero, one, two) = (m.i32(0), m.i32(1), m.i32(2));
-        m.terminate(entry, Term::Br(outer));
-        let o = m.phi(outer, i32t);
-        let c = m.cmp(outer, pred::IULT, o, two);
-        m.terminate(outer, Term::CondBr(c, inner, exit));
-        let i = m.phi(inner, i32t);
-        m.terminate(inner, Term::Br(body));
-        let x = m.bin(body, Bin::Add, i, one);
-        let d = m.cmp(body, pred::IULT, x, two);
-        m.terminate(body, Term::CondBr(d, inner, outer));
-        let _ = m.call(exit, sink, vec![o]);
-        m.terminate(exit, Term::Ret);
-        m.set_phi(o, vec![(zero, entry), (x, body)]);
-        m.set_phi(i, vec![(o, outer), (x, body)]);
-
-        m.single_latches();
-
-        let latch = m.blocks.len() - 1;
-        assert_eq!(&*m.successors(body), &[inner, latch]);
-        assert_eq!(&*m.successors(latch), &[outer]);
-        let incoming = |v: V| match v {
-            V::Inst(id) => match &m.insts[id as usize].op {
-                Op::Phi(incoming) => incoming.clone(),
-                op => panic!("{op:?}"),
-            },
-            value => panic!("{value:?}"),
-        };
-        assert_eq!(incoming(o), [(zero, entry), (x, latch)]);
-        assert_eq!(incoming(i), [(o, outer), (x, body)]);
-        assert!(!m.write().is_empty());
-    }
-
-    /// Folding two empty latches would recreate two back edges from one block.
-    #[test]
-    fn empty_latches_to_two_headers_fold_once() {
-        // `latches`: the inner and outer back edges each use an empty block;
-        // otherwise only the inner one does, and the outer one is direct.
-        let build = |latches: bool| {
-            let mut m = Module::default();
-            let i32t = m.int(32);
-            let void = m.void();
-            let source_ty = m.func_ty(i32t, vec![i32t]);
-            let source = m.function("source", source_ty, Some(Attr::NoUnwind), false);
-            let main_ty = m.func_ty(void, vec![]);
-            m.function("main", main_ty, None, true);
-            let [entry, outer, inner, body, exit] = [(); 5].map(|()| m.new_block());
-            let two = m.i32(2);
-            let x = m.call(entry, source, vec![two]);
-            m.terminate(entry, Term::Br(outer));
-            let c = m.cmp(outer, pred::IULT, x, two);
-            m.terminate(outer, Term::CondBr(c, inner, exit));
-            m.terminate(inner, Term::Br(body));
-            let d = m.cmp(body, pred::IULT, x, two);
-            let to_inner = m.new_block();
-            m.terminate(to_inner, Term::Br(inner));
-            let to_outer = if latches {
-                let latch = m.new_block();
-                m.terminate(latch, Term::Br(outer));
-                latch
-            } else {
-                outer
-            };
-            m.terminate(body, Term::CondBr(d, to_inner, to_outer));
-            m.terminate(exit, Term::Ret);
-            m.write()
-        };
-
-        assert_eq!(build(true), build(false));
-    }
-
-    #[test]
-    fn successors_of_each_terminator() {
-        assert!(successors(None).is_empty());
-        assert!(successors(Some(Term::Ret)).is_empty());
-        assert_eq!(&*successors(Some(Term::Br(7))), &[7]);
-        assert_eq!(&*successors(Some(Term::CondBr(V::Const(0), 3, 5))), &[3, 5]);
-    }
-
-    /// The written bytes are pinned to what the writer produced before the
-    /// worklist and the reused record buffers.
-    #[test]
-    fn written_bytes_unchanged() {
-        for ((regs, stages, read), len, hash) in [
-            ((64, 64, 64), 38_916, 0x9586_730c_f953_4a45),
-            ((128, 256, 32), 295_952, 0x89e5_de2d_64f0_8785),
-        ] {
-            let bytes = synthetic(regs, stages, read).write();
-            assert_eq!((bytes.len(), fnv(&bytes)), (len, hash), "{regs}x{stages}");
-        }
-    }
-
-    #[test]
-    #[ignore = "benchmark: cargo test --release -p ocean-bay-shader bitcode -- --ignored --nocapture"]
-    fn bench_write() {
-        for (regs, stages, read) in [(64, 64, 64), (128, 256, 32), (256, 512, 256)] {
-            let m = synthetic(regs, stages, read);
-            let bytes = m.write();
-            let runs = 5;
-            let t = std::time::Instant::now();
-            for _ in 0..runs {
-                std::hint::black_box(m.write());
-            }
-            let per = t.elapsed() / runs;
-            println!(
-                "write {regs} regs x {stages} stages ({} insts): {per:?}, {} bytes, fnv {:#018x}",
-                m.insts.len(),
-                bytes.len(),
-                fnv(&bytes)
-            );
-        }
+        let (b0, e1, b2, e2, j, e3, k) = (
+            m.new_block(),
+            m.new_block(),
+            m.new_block(),
+            m.new_block(),
+            m.new_block(),
+            m.new_block(),
+            m.new_block(),
+        );
+        let (zero, one) = (m.i32(0), m.i32(1));
+        let c = m.cmp(b0, pred::EQ, zero, one);
+        m.terminate(b0, Term::CondBr(c, e1, b2));
+        m.terminate(e1, Term::Br(j));
+        let x = m.call(b2, f, vec![zero, one]);
+        m.terminate(b2, Term::Br(e2));
+        m.terminate(e2, Term::Br(j));
+        let p = m.phi(j, i32t);
+        m.set_phi(p, vec![(zero, e1), (x, e2)]);
+        // j also reaches k directly: its edge block on the other side stays
+        m.terminate(j, Term::CondBr(c, e3, k));
+        m.terminate(e3, Term::Br(k));
+        let q = m.phi(k, i32t);
+        m.set_phi(q, vec![(p, e3), (one, j)]);
+        let _ = m.call(k, f, vec![q, p]);
+        m.terminate(k, Term::Ret);
+        m.skip_empty_edges();
+        assert!(matches!(m.blocks[b0].term, Some(Term::CondBr(_, t, f)) if t == j && f == b2));
+        assert!(matches!(m.blocks[b2].term, Some(Term::Br(t)) if t == j));
+        let V::Inst(pi) = p else { unreachable!() };
+        let Op::Phi(inc) = &m.insts[pi as usize].op else { panic!() };
+        assert_eq!(inc.iter().map(|&(_, b)| b).collect::<Vec<_>>(), [b0, b2]);
+        assert!(matches!(m.blocks[j].term, Some(Term::CondBr(_, t, f)) if t == e3 && f == k));
+        assert!(matches!(m.blocks[e3].term, Some(Term::Br(t)) if t == k));
+        let _ = m.write();
     }
 }

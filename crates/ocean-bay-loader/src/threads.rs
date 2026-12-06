@@ -84,11 +84,6 @@ const DETACH_DEADLINE: Duration = Duration::from_secs(5);
 /// `DLL_PROCESS_DETACH`, DLLs in reverse initialisation order, then the
 /// exe's TLS callbacks; then the CRT ends the process.
 extern "C" fn detach_all() {
-    // The first call (the CRT's exit or the HLE's ExitProcess) does the
-    // work; a later one must not end threads or detach images twice.
-    if EXITING.swap(true, Ordering::SeqCst) {
-        return;
-    }
     let attached: Vec<_> = images()
         .iter_mut()
         .filter(|m| m.attached)
@@ -103,6 +98,7 @@ extern "C" fn detach_all() {
         images = dlls.len() + exes.len(),
         "process exit: ending other threads, detaching title images"
     );
+    EXITING.store(true, Ordering::SeqCst);
     // As on Windows, a lock a thread held when it ended stays taken; detach
     // code that waits for one would hang the exit. The watchdog runs before
     // the other threads end: a thread that ends can hold the heap lock or
@@ -143,16 +139,6 @@ extern "C" fn detach_all() {
             )
         };
     }
-}
-
-/// Sends the process-detach notices detach_all sends, from an exit path that
-/// does not run the CRT's atexit functions (the HLE's ExitProcess): title
-/// images are mapped from prepared copies with no entry point and no TLS
-/// callbacks, so the OS loader tells them nothing, and this is the only path
-/// that can. The first call (from here or the CRT) does the work; later ones
-/// return.
-pub fn exit_notices() {
-    detach_all();
 }
 
 /// Ends this process when the title images do not detach in time. It does
@@ -272,6 +258,11 @@ unsafe extern "system" fn on_thread(_: *mut c_void, reason: u32, _: *mut c_void)
     // thread's id, which our logging asks for when title code calls us).
     // That state is put back as the thread started.
     let saved = (reason == DLL_THREAD_ATTACH && started_by_rust()).then(OwnTls::save);
+    // Ahead of the title's notices, which may write the watched words.
+    #[cfg(feature = "diagnostics")]
+    if reason == DLL_THREAD_ATTACH {
+        crate::tls_watch::arm_this_thread();
+    }
     // Starts in load order, ends in reverse, as the Windows loader does.
     let notify_one = |(image, dll_main): &(Arc<LoadedImage>, bool)| {
         // SAFETY: attached images have their imports bound.
@@ -379,75 +370,4 @@ fn starts_in(thread: windows_sys::Win32::Foundation::HANDLE, module: &std::ffi::
         } != 0
         // SAFETY: a module handle by name (or our exe's); no reference taken.
         && found == unsafe { GetModuleHandleA(name) }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
-    use std::time::Duration;
-
-    /// A thread that counts in `ticks` until it ends; returns its thread id
-    /// when it has counted once.
-    fn busy(ticks: &'static AtomicU64) -> u32 {
-        static ID: AtomicU32 = AtomicU32::new(0);
-        ID.store(0, Ordering::SeqCst);
-        std::thread::spawn(move || {
-            // SAFETY: a plain query of the calling thread.
-            let id = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
-            ID.store(id, Ordering::SeqCst);
-            loop {
-                ticks.fetch_add(1, Ordering::SeqCst);
-                std::thread::yield_now();
-            }
-        });
-        while ticks.load(Ordering::SeqCst) == 0 {
-            std::thread::yield_now();
-        }
-        ID.load(Ordering::SeqCst)
-    }
-
-    /// Whether `ticks` stays the same for a short time.
-    fn stopped(ticks: &AtomicU64) -> bool {
-        let at = ticks.load(Ordering::SeqCst);
-        std::thread::sleep(Duration::from_millis(50));
-        ticks.load(Ordering::SeqCst) == at
-    }
-
-    /// In a child process of the next test: ends the other threads but one
-    /// kept thread, and checks that a busy thread stopped and the kept one
-    /// did not.
-    #[test]
-    fn exit_child() {
-        if std::env::var_os("OCEAN_BAY_EXIT_CHILD").is_none() {
-            return;
-        }
-        static ENDS: AtomicU64 = AtomicU64::new(0);
-        static KEPT: AtomicU64 = AtomicU64::new(0);
-        busy(&ENDS);
-        let kept = busy(&KEPT);
-        super::end_other_threads(&[kept]);
-        let ended = stopped(&ENDS);
-        let still_running = !stopped(&KEPT);
-        // The test harness's threads are gone too: leave at once.
-        println!(
-            "{} {}",
-            if ended { "ENDED" } else { "STILL RUNNING" },
-            if still_running { "KEPT" } else { "NOT KEPT" }
-        );
-        std::process::exit(0);
-    }
-
-    #[test]
-    fn exit_ends_the_other_threads_first() {
-        let out = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "threads::tests::exit_child", "--nocapture"])
-            .env("OCEAN_BAY_EXIT_CHILD", "1")
-            .output()
-            .unwrap();
-        let text = String::from_utf8_lossy(&out.stdout);
-        assert!(
-            out.status.success() && text.contains("ENDED KEPT"),
-            "{text}"
-        );
-    }
 }

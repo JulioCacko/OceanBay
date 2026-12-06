@@ -8,44 +8,28 @@
 //! `file` (package paths), `thread` (TLS callbacks for title threads),
 //! `xaudio2`, `xstore` stubs.
 
-#[cfg(windows)]
 pub mod apu;
 pub mod audio;
-pub mod bink;
 pub mod d3d12x;
 pub mod display;
 pub mod dsp;
-#[cfg(windows)]
 pub mod dstorage;
-#[cfg(windows)]
-pub mod fidelityfx;
-#[cfg(windows)]
 pub mod files;
 pub mod gameinput;
-#[cfg(windows)]
-pub mod icon;
 pub mod kernel;
-#[cfg(windows)]
 pub mod lifecycle;
-#[cfg(windows)]
 pub mod media;
-#[cfg(windows)]
 pub mod net;
-pub mod rpcrt4;
+pub mod placement;
 pub mod speech;
-#[cfg(windows)]
-pub mod theme;
 pub mod storage;
+pub mod waits;
 pub mod xasync;
 pub mod xg;
-#[cfg(windows)]
-pub mod xaudio2;
-pub mod xcurl;
 pub mod xgame;
 pub mod xgameruntime;
 pub mod xgamesave;
 pub mod xgameui;
-#[cfg(windows)]
 pub mod xmem;
 pub mod xnetworking;
 pub mod xpackage;
@@ -56,7 +40,7 @@ pub mod xuser;
 use crate::HleModule;
 
 pub(crate) fn all() -> Vec<HleModule> {
-    let mut all = vec![
+    vec![
         kernel::module(),
         xgameruntime::module(),
         gameinput::module(),
@@ -64,28 +48,22 @@ pub(crate) fn all() -> Vec<HleModule> {
         audio::module(),
         dsp::module(),
         xg::module(),
-    ];
-    #[cfg(windows)]
-    all.push(apu::module());
-    #[cfg(windows)]
-    all.push(media::module());
-    #[cfg(windows)]
-    all.push(media::readers());
-    #[cfg(windows)]
-    all.push(xaudio2::module());
-    all.push(xcurl::module());
-    #[cfg(windows)]
-    all.push(dstorage::module());
-    #[cfg(windows)]
-    all.push(files::module());
-    #[cfg(windows)]
-    all.push(lifecycle::module());
-    #[cfg(windows)]
-    all.push(net::module());
-    all.push(rpcrt4::module());
-    #[cfg(windows)]
-    all.push(xmem::module());
-    #[cfg(windows)]
-    all.push(xsystem::module());
-    all
+        apu::module(),
+        media::module(),
+        dstorage::module(),
+        files::module(),
+        lifecycle::module(),
+        net::module(),
+        placement::module(),
+        waits::module(),
+        xmem::module(),
+        xsystem::module(),
+    ]
+}
+
+/// `OCEAN_BAY_TRAINER=1` (off by default): maps a shared controller page at `0x5A52_4F58_0000`
+/// for mod menus so controller navigation inside the menu is held back from the title.
+pub(crate) fn trainer() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("OCEAN_BAY_TRAINER").is_some_and(|v| v == "1"))
 }

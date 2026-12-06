@@ -15,267 +15,204 @@
 //! share, [`console`] which console model the title sees. Planned:
 //! `present` (swap chain).
 
-#[cfg(windows)]
-mod ahead;
-#[cfg(windows)]
-mod alias_rt;
-#[cfg(windows)]
-mod barstat;
-mod ambient;
-#[cfg(windows)]
-mod mirror;
-#[cfg(all(windows, feature = "diagnostics"))]
-mod capture;
-#[cfg(windows)]
-mod cardmeter;
-#[cfg(windows)]
-pub mod screenshot;
-#[cfg(windows)]
-mod compose;
+mod submitzones;
+pub mod framewaits;
+#[cfg(feature = "aftermath")]
+mod aftermath;
+mod allocators;
+mod askwhy;
+mod texheap;
+mod barriers;
+mod byteviews;
+pub mod nvprofile;
+mod pix;
+mod posfetch;
+mod made;
+mod heaps;
+mod sparse;
+pub mod cardmem;
+mod hostmem;
+mod drivercache;
+mod poolheap;
+pub mod heapfeed;
+/// What ends the host's render passes, counted.
+#[cfg(feature = "diagnostics")]
+mod passes;
+pub mod pager;
+pub mod pieces;
+/// Streamed mip levels on the card, under handles (in the title's memory's place).
+pub mod mips;
+mod bufobj;
+/// The title's freed view slots, held back from its pool while lists in flight can name them.
+pub mod slotfree;
+/// Diagnostics: what each host descriptor shows, and those that show a destroyed object.
+mod shows;
+/// Diagnostics: the slots a material's texture-index table names, by what each names.
+#[cfg(feature = "diagnostics")]
+pub mod tableslots;
+pub mod bvh;
+pub mod dlss;
+pub mod dlssfg;
+mod gbuffer;
+mod rrdecode;
+/// The programs of the title's depth of field, listed; nothing acts on them yet.
+pub mod dof;
+pub mod mfg;
+pub mod ffx;
+pub mod fsr;
+mod fsrfg;
+mod mvfg;
+pub mod capture;
 pub mod console;
-#[cfg(all(windows, feature = "diagnostics"))]
+pub mod cpus;
+pub mod copyback;
+#[cfg(feature = "diagnostics")]
+mod constcheck;
+#[cfg(feature = "diagnostics")]
+pub mod passrec;
+#[cfg(feature = "diagnostics")]
 mod copystat;
-#[cfg(all(windows, feature = "diagnostics"))]
-mod memprobe;
-#[cfg(all(windows, feature = "diagnostics"))]
-mod faultbook;
-#[cfg(windows)]
-mod cores;
+mod cpusample;
 pub mod descriptor;
 pub mod device;
-#[cfg(windows)]
 mod draw;
-#[cfg(windows)]
-pub mod dxr;
+mod perf_flags;
 pub mod dxgi;
-#[cfg(windows)]
-mod external;
 pub mod fence;
 pub mod frame;
-#[cfg(all(windows, feature = "diagnostics"))]
-mod book;
-#[cfg(windows)]
-mod gpudetile;
-#[cfg(windows)]
-mod heap_marks;
-#[cfg(windows)]
-pub mod heap_hooks;
-#[cfg(windows)]
+mod finals;
+pub mod cardzones;
+mod fillclose;
+mod formatviews;
+mod halves;
+pub mod hdr;
 mod host;
-#[cfg(windows)]
-pub use host::{settings_pad_capture, settings_pad_key};
-/// Controller access to the in-process settings menu.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SettingsPadMode {
-    Off,
-    MenuOnly,
-    StickShortcut,
-}
-
-#[cfg(windows)]
-pub fn settings_pad_mode() -> SettingsPadMode {
-    static MODE: std::sync::OnceLock<SettingsPadMode> = std::sync::OnceLock::new();
-    *MODE.get_or_init(|| match std::env::var("OCEAN_BAY_MENU_PAD").as_deref() {
-        Ok("menu") => SettingsPadMode::MenuOnly,
-        Ok("1") => SettingsPadMode::StickShortcut,
-        _ => SettingsPadMode::Off,
-    })
-}
-/// The F1 settings menu is shown (`host/menu.rs`): the title gets no keyboard meanwhile
-/// (read by the input module).
-pub static SETTINGS_MENU_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-/// Counts the times F1's KEY BINDINGS wrote the mouse and keyboard bindings file: the input
-/// module reads the file again when it changes.
-pub static MNK_BINDINGS_CHANGED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-#[cfg(windows)]
+mod hostcaps;
 mod indirect;
-#[cfg(windows)]
-mod hlsl;
-mod mesh_rest;
-#[cfg(windows)]
-mod inplace;
-#[cfg(windows)]
-mod port;
-#[cfg(windows)]
-mod port_cbv;
-#[cfg(windows)]
-mod land;
 pub mod list;
+#[cfg(feature = "diagnostics")]
+mod loopreport;
 pub mod object;
+pub mod overlay;
 pub mod pipeline;
-#[cfg(windows)]
-mod picked;
-#[cfg(windows)]
-mod pool;
-#[cfg(all(windows, feature = "diagnostics"))]
-mod popwatch;
-#[cfg(windows)]
-pub mod procmem;
-#[cfg(windows)]
 mod primitive;
 pub mod query;
 pub mod queue;
-#[cfg(all(windows, feature = "diagnostics"))]
-pub mod replay;
-#[cfg(windows)]
-mod residency;
-mod fetchmem;
-mod memguard;
-mod compilemem;
-pub mod resource;
-pub mod save_share;
-pub mod root;
-#[cfg(windows)]
-mod safecopy;
-#[cfg(windows)]
-mod sampler;
-#[cfg(windows)]
-mod sampled;
-#[cfg(windows)]
-pub mod shader_cache;
-#[cfg(windows)]
-mod memory;
-#[cfg(windows)]
-mod pairmiss;
-#[cfg(windows)]
-mod shadow;
-#[cfg(windows)]
-mod tiles;
-pub mod signature;
-#[cfg(windows)]
-pub mod start_notice;
-#[cfg(windows)]
+mod queues;
+pub mod reflex;
 pub mod streamline;
-#[cfg(windows)]
-pub mod upscale_fallback;
-mod switch;
-mod hot;
-// Also in builds with the `ab` feature alone (A/B in a release build).
-#[cfg(all(windows, any(feature = "diagnostics", feature = "ab")))]
-mod ab;
-#[cfg(windows)]
+pub mod vendor;
+pub mod regions;
+pub mod resource;
+pub mod root;
+pub mod rootsize;
+mod rt;
+mod sampler;
+pub mod shader_cache;
+pub mod shader_replace;
+pub mod sharpen;
+mod postfx;
+mod memory;
+mod shadow;
+mod safecopy;
+mod staging;
+#[cfg(feature = "diagnostics")]
+mod nullviews;
+#[cfg(feature = "diagnostics")]
+mod skinstat;
+pub mod signature;
+pub mod texevents;
+/// The title's culling chain waits for its pipelines (`OCEAN_BAY_CULL_FIRST`, DILIH's port).
+mod cullfirst;
+#[cfg(feature = "diagnostics")]
+mod pickwatch;
+#[cfg(feature = "diagnostics")]
+mod texlevels;
 mod tdr;
-#[cfg(windows)]
 mod texture;
-pub mod timeline;
-#[cfg(windows)]
-pub mod titlewrite;
-#[cfg(windows)]
-mod upload;
-#[cfg(all(windows, feature = "diagnostics"))]
-mod facewatch;
-#[cfg(windows)]
+mod titleviews;
+pub mod planes;
+mod stall;
+pub mod streamed;
+pub mod tablefill;
+mod vmcalls;
 mod watch;
-#[cfg(windows)]
-mod texback;
+pub mod wcheap;
+pub mod wcdemand;
+#[cfg(feature = "diagnostics")]
+mod writers;
 
-#[cfg(windows)]
-pub use host::on_failure;
-pub use host::log_defrag_counters;
-
-/// Drops spare D3D12 upload scratch buffers to reclaim Windows committed memory.
-/// Returns the bytes freed; call before retrying a failed [`VirtualAlloc(MEM_COMMIT)`].
-#[cfg(windows)]
-pub use host::trim_spare_chunks;
-/// Reserves the address space for memory shaders read by address; call it
-/// first thing, before the process's other allocations can fill [4 GiB, 2^37).
-#[cfg(windows)]
-pub use upload::reserve_space as reserve_upload_space;
-
-/// Whether `switch` is on now, if it is one of those `OCEAN_BAY_AB` turns on and
-/// off while the title runs (`ab`).
-#[cfg(all(windows, any(feature = "diagnostics", feature = "ab")))]
-pub fn switched(switch: &str) -> Option<bool> {
-    ab::pick(switch)
+pub use host::{alt_enter, ask_fullscreen, cursor_free, on_every_report, on_failure, on_frame_thread, on_report, on_window_input, window_input};
+pub use hostmem::title_wc_heap;
+pub use titleviews::title_memory_view;
+/// For the runtime's changes of mapping (`ocean-bay-hle` xmem): `f`, a call
+/// that maps (`unmap` false) or takes away (true) a view of title memory,
+/// timed with our own memory-map calls in diagnostics builds.
+pub fn mapping_call<T>(unmap: bool, f: impl FnOnce() -> T) -> T {
+    let _zone = if unmap {
+        ocean_bay_tracy::zone!("title memory: unmap a view")
+    } else {
+        ocean_bay_tracy::zone!("title memory: map a view")
+    };
+    vmcalls::timed(f, |_| if unmap { vmcalls::Vm::Unmap } else { vmcalls::Vm::Map })
 }
-
-/// What the frame is at (`copystat::phase`), for the sampling profiler.
-#[cfg(all(windows, feature = "diagnostics"))]
-pub fn frame_phase() -> u32 {
-    copystat::phase()
+/// The runtime's memory-map calls other than mapping a view into a
+/// placeholder and taking one away ([`mapping_call`]).
+#[derive(Clone, Copy)]
+pub enum MappingCall {
+    /// Splitting a placeholder around a range before mapping a view there,
+    /// or joining the placeholders a range lies over.
+    Split,
 }
-
-/// For a run of the title, not for the tools: the process on the cores with the larger
-/// last-level cache, where a processor has them on one half (`OCEAN_BAY_CACHE_CORES`).
-#[cfg(windows)]
-pub fn place_process() {
-    cores::place_process();
+/// For the runtime's other memory-map calls: `f`, a call of kind `kind`,
+/// timed with our own memory-map calls in diagnostics builds; `ok` says
+/// whether it did what it was asked (a split that failed is counted apart).
+pub fn mapping_call_of<T>(kind: MappingCall, f: impl FnOnce() -> T, ok: impl FnOnce(&T) -> bool) -> T {
+    let _zone = match kind {
+        MappingCall::Split => ocean_bay_tracy::zone!("title memory: split a placeholder"),
+    };
+    vmcalls::timed(f, |r| match kind {
+        MappingCall::Split if ok(r) => vmcalls::Vm::Split,
+        MappingCall::Split => vmcalls::Vm::SplitFailed,
+    })
 }
-
-/// For a thread of another crate below the frame's in priority (DirectStorage's): on the
-/// half the process was not placed on ([`place_process`]); nothing where it was not.
-#[cfg(windows)]
-pub fn keep_off_the_frames_cores(what: &str) {
-    cores::keep_off_the_frames_cores(what);
+/// Diagnostics, for the runtime's changes of mapping: counts `n` under
+/// `what` (0 scattered mappings, 1 their pages, 2 their runs of addresses
+/// that follow one another, 3 pages mapped where they are shown already,
+/// 4 placeholder splits not made as the range was known to be one
+/// placeholder, 5 of those mappings failing all the same).
+pub fn mapping_note(what: usize, n: u64) {
+    #[cfg(feature = "diagnostics")]
+    vmcalls::mapping_note(what, n);
+    #[cfg(not(feature = "diagnostics"))]
+    let _ = (what, n);
 }
-
-/// The logical processors [`keep_off_the_frames_cores`] leaves a thread on.
-pub fn off_the_frames_cores() -> usize {
-    #[cfg(windows)]
-    {
-        cores::off_the_frames_cores()
-    }
-    #[cfg(not(windows))]
-    {
-        std::thread::available_parallelism().map_or(4, |n| n.get())
-    }
+/// Where a change of title memory's mapping comes from ([`mapping_change`]).
+#[derive(Clone, Copy)]
+pub enum MappingOrigin {
+    /// `XMemMapPhysicalPages` called by `XMemMapPhysicalPagesScatter`, page
+    /// by page.
+    Scatter,
+    /// `XMemMapPhysicalPages` called by the title, returning to `at`; the
+    /// title's image is at `image` (0 unknown).
+    Title { at: usize, image: usize },
 }
-
-/// Frames the title has begun (its frame waits that ended), for logs.
-pub fn frames_begun() -> u64 {
-    frame::current()
+/// Diagnostics: one change of title memory's mapping from `origin`, mapping
+/// (`map`) or clearing `pages` pages.
+pub fn mapping_change(origin: MappingOrigin, map: bool, pages: u64) {
+    #[cfg(feature = "diagnostics")]
+    vmcalls::mapping_change(origin, map, pages);
+    #[cfg(not(feature = "diagnostics"))]
+    let _ = (origin, map, pages);
 }
-
-/// When the first frame of 500 draws or more was presented: the world, past
-/// the menus and loading screens (the same test as `OCEAN_BAY_CAPTURE_WORLD`).
-/// Scripted keys count from it with `OCEAN_BAY_KEYS_FROM=world`.
-pub fn world_since() -> Option<std::time::Instant> {
-    WORLD_SINCE.get().copied()
-}
-
-static WORLD_SINCE: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-
-/// At a present: the draws run on the host so far.
-#[cfg(windows)]
-pub(crate) fn world_frame(drawn: u64) {
-    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-    static LAST: AtomicU64 = AtomicU64::new(0);
-    let before = LAST.swap(drawn, Relaxed);
-    if WORLD_SINCE.get().is_none() && world_reached(before, drawn) && WORLD_SINCE.set(std::time::Instant::now()).is_ok() {
-        tracing::info!(frames = frames_begun(), "the world: the first frame of 500 draws or more");
-    }
-}
-
-/// Whether a frame that ran the draws from `before` to `drawn` is one of the world's.
-fn world_reached(before: u64, drawn: u64) -> bool {
-    drawn.saturating_sub(before) >= 500
-}
-
-#[cfg(windows)]
-pub use inplace::{title_memory_freeing, title_memory_section, title_memory_section_gone, title_memory_view};
-#[cfg(windows)]
-pub use shadow::{
-    title_memory_gpu_readonly, title_memory_gpu_writable, title_memory_write_combined,
-};
-#[cfg(windows)]
 pub use watch::{
-    SoftViews, kernel_writing, soft_view_guards, title_memory_allocated, title_memory_freed, title_memory_made_real,
-    title_memory_by_range, title_memory_reading, title_memory_reading_of, title_memory_reading_of_now,
-    title_memory_remapped, title_memory_remapping, title_memory_remapping_of, title_memory_splitting, title_memory_unmapping,
-    title_memory_written, title_placeholder_reserved, use_lazy_views, use_soft_views, writing as kernel_will_write, Remapping,
+    ViewShort, kernel_write_begins, kernel_wrote, title_memory_reading, title_memory_remapped,
+    title_memory_remapping,
+    title_memory_view_again, title_memory_view_call, title_memory_view_cut, title_memory_view_short,
 };
 
-#[doc(hidden)]
-pub use watch::set_range_lock;
-
-#[cfg(test)]
-mod world_tests {
-    #[test]
-    fn a_frame_of_500_draws_is_the_world() {
-        assert!(!super::world_reached(0, 499));
-        assert!(super::world_reached(0, 500));
-        assert!(super::world_reached(10_000, 10_600));
-        // A counter that went back (never expected) is not a world frame.
-        assert!(!super::world_reached(10_000, 20));
-    }
+/// A switch that is on unless its variable is `0` (the DILIH ports' `OCEAN_BAY_*`
+/// switches, on by default).
+pub(crate) fn switch_on(name: &str) -> bool {
+    std::env::var(name).map_or(true, |v| v.trim() != "0")
 }
