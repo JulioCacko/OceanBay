@@ -17,7 +17,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use ocean_bay_formats::gfx;
 use ocean_bay_loader::{LoadedImage, SlotError};
 
-use super::{HookOffsets, Refusal, font::Fonts, key_caps};
+use super::{HookOffsets, Refusal, Style, font::Fonts};
 
 /// The size of the buffer a string's text is read into: text of 511 bytes
 /// and its NUL at most.
@@ -84,6 +84,10 @@ struct Title {
 }
 
 static TITLE: OnceLock<Title> = OnceLock::new();
+
+/// What the icon movie is redrawn as, set once with the hook; key caps
+/// until then.
+static STYLE: OnceLock<Style> = OnceLock::new();
 
 /// Whether a movie has been answered with a copy yet, so that the first
 /// answer is logged.
@@ -155,15 +159,19 @@ pub enum Refused {
     Slot(#[from] SlotError),
 }
 
-/// Replaces the title's movie address pointer with [`movie_address`]. The
-/// pointer is read and checked, and the title's functions kept, before it
-/// is written.
+/// Replaces the title's movie address pointer with [`movie_address`], which
+/// answers with the icon movie redrawn in `style`. The pointer is read and
+/// checked, and the title's functions kept, before it is written.
 ///
 /// # Safety
 ///
 /// `image` is the mapped and bound image of the build `offsets` belong to,
 /// and no title thread runs yet.
-pub unsafe fn install(image: &LoadedImage, offsets: HookOffsets) -> Result<(), Refused> {
+pub unsafe fn install(
+    image: &LoadedImage,
+    offsets: HookOffsets,
+    style: Style,
+) -> Result<(), Refused> {
     let assign_string = image.code_address(offsets.string_assign.0)?;
     let slot = offsets.movie_address_builder.0;
     // SAFETY: no title thread runs, per the caller.
@@ -185,6 +193,7 @@ pub unsafe fn install(image: &LoadedImage, offsets: HookOffsets) -> Result<(), R
         }
     };
     TITLE.set(title).map_err(|_| Refused::AlreadyPlaced)?;
+    STYLE.set(style).map_err(|_| Refused::AlreadyPlaced)?;
     let hook: BuildAddress = movie_address;
     // SAFETY: no title thread runs, per the caller.
     unsafe { image.write_pointer(slot, hook as usize) }?;
@@ -221,7 +230,7 @@ impl<'a> InMemory<'a> {
 /// title's screen stayed black (Series 1.0.2.1, measured).
 fn address_text(movie: &[u8], name: &str) -> Option<CString> {
     CString::new(format!(
-        "memory:${:016X},{},0:ocean-bay:{name}",
+        "memory:${:016X},{},0:darner:{name}",
         movie.as_ptr().addr(),
         movie.len()
     ))
@@ -322,7 +331,8 @@ fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
     }
     let fonts = OnceCell::new();
     let glyph = |character| fonts.get_or_init(Fonts::open).glyph(character);
-    let warning = match key_caps(&original, &glyph) {
+    let style = STYLE.get().copied().unwrap_or(Style::KeyCaps);
+    let warning = match style.redraw(&original, &glyph) {
         Ok(drawn) => {
             let drawn = drawn.into_boxed_slice();
             let mut kept = kept();
@@ -332,10 +342,16 @@ fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
             let redrawn: &'static [u8] = Box::leak(drawn);
             kept.drawn.push(Drawn { original, redrawn });
             drop(kept);
-            tracing::info!(
-                bytes = redrawn.len(),
-                "prompts: key caps drawn into the icon movie"
-            );
+            match style {
+                Style::KeyCaps => tracing::info!(
+                    bytes = redrawn.len(),
+                    "prompts: key caps drawn into the icon movie"
+                ),
+                Style::PlayStation => tracing::info!(
+                    bytes = redrawn.len(),
+                    "prompts: PlayStation symbols drawn into the icon movie"
+                ),
+            }
             return Some(redrawn);
         }
         Err(Refusal::NotIconMovie) => return None,
@@ -402,7 +418,14 @@ fn serve(title: &Title, out: *mut UiString, name: UiString, memory: &InMemory) {
     // way the title's function has just assigned it; the text is copied.
     unsafe { (title.assign_string)(out, text.as_ptr()) };
     if !SERVED.swap(true, Ordering::Relaxed) {
-        tracing::info!("prompts: the title loads the icon movie with key caps");
+        match STYLE.get().copied().unwrap_or(Style::KeyCaps) {
+            Style::KeyCaps => {
+                tracing::info!("prompts: the title loads the icon movie with key caps");
+            }
+            Style::PlayStation => {
+                tracing::info!("prompts: the title loads the icon movie with PlayStation symbols");
+            }
+        }
     }
 }
 
@@ -509,7 +532,7 @@ mod tests {
             Some(InMemory {
                 address: movie.as_ptr().addr(),
                 len: 9,
-                tag: "ocean-bay:our.movie",
+                tag: "darner:our.movie",
             })
         );
     }
@@ -627,7 +650,7 @@ mod tests {
         let served = ask(3, &name, &one);
         assert_eq!(served.len(), 1);
         let ours = InMemory::parse(&served[0]).unwrap();
-        assert_eq!(ours.tag, "ocean-bay:our.movie");
+        assert_eq!(ours.tag, "darner:our.movie");
         assert_ne!(ours.address, icons.as_ptr().addr());
         // Only a movie loaded by a movie is answered with the copy.
         assert_eq!(ask(2, &name, &one), [""; 0]);

@@ -14,19 +14,13 @@ ocean-bay-loader.workspace = true
 ocean-bay-hle.workspace = true
 ocean-bay-shader = { workspace = true, features = ["host"] }
 ocean-bay-game.workspace = true
-ocean-bay-formats.workspace = true
 anyhow.workspace = true
 blake3.workspace = true
 memchr.workspace = true
 clap.workspace = true
 walkdir.workspace = true
-
-[dev-dependencies]
-tempfile.workspace = true
-
-[target.'cfg(windows)'.dependencies]
-# The main monitor's size, for the output size's default (`native_1440p::size`).
-windows-sys = { workspace = true, features = ["Win32_UI_WindowsAndMessaging"] }
+ocean-bay-tracy.workspace = true
+tracing.workspace = true
 
 [features]
 # Debug-level logs and the debugging switches (frame capture, stack dumps,
@@ -37,8 +31,13 @@ diagnostics = [
     "ocean-bay-loader/diagnostics",
     "ocean-bay-shader/diagnostics",
 ]
-# The A/B switches (`OCEAN_BAY_AB`) in a build without the rest of diagnostics.
-ab = ["ocean-bay-hle/ab"]
+# A Tracy profiler client (`ocean-bay-tracy`): zones, frame marks, plots and
+# thread names for `tracy-profiler` or `tracy-capture` to read. Off in the
+# release and diag builds.
+tracy = ["ocean-bay-tracy/tracy"]
+# NVIDIA's Aftermath on Windows (`ocean-bay-gpu` `aftermath.rs`, `OCEAN_BAY_AFTERMATH`): built only
+# when asked for (`--features aftermath`).
+aftermath = ["ocean-bay-hle/aftermath"]
 
 [lints]
 workspace = true

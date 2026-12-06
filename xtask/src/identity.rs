@@ -1,11 +1,12 @@
 //! The project's own name, statically: no file in this repository may carry the
 //! identity it forked from, nor a credit line or link to a project it does not ship.
 //!
-//! The list is exact, and there is no exemption list on purpose — not even for
-//! this file, which is why each needle is spelled in two pieces and joined
-//! before matching. The fork's upgrade path keeps its commit hashes
-//! (`docs/upstream.md`) precisely so that this check never needs a hole: a
-//! citation names the hash, not the brand.
+//! The list is exact. This file is not exempt, which is why each needle is
+//! spelled in two pieces and joined before matching. Two holes exist, both
+//! required by the licence: the credit files ([`EXEMPT`]) name the projects this
+//! one is based on, and the one credit phrase ([`credit`]) may appear in the
+//! files of [`CREDIT_FILES`]. Uppercase markers in code comments are not on the
+//! list: the licence's attribution term requires them to stay.
 //!
 //! Lowercase `victory` as an ordinary English noun ("a small victory over the
 //! bug") is not on the list: it is prose, not an identity, and blanking it
@@ -40,6 +41,11 @@ const FORBIDDEN: &[(&[&str], &str)] = &[
         "the forked project's crate, file and thread names",
     ),
     (&["vic", "tory_"], "the forked project's module paths"),
+    (&["fox", "hound"], "an earlier fork's name"),
+    (&["Fox", "hound"], "an earlier fork's name"),
+    (&["gim", "zzy"], "the base project's author, outside the credit files"),
+    (&["Gim", "zzy"], "the base project's author, outside the credit files"),
+    (&["DAR", "NER_"], "another fork's environment-variable prefix"),
     (&["trust", "no1"], "the forked repository's owner"),
     (
         &["dash", "dogy"],
@@ -59,6 +65,33 @@ const FORBIDDEN: &[(&[&str], &str)] = &[
     ),
 ];
 
+/// The base project's name, matched only where no letter comes before it, so
+/// that a word merely containing it (`scalarProduct`) is not a hit.
+const WORDS: &[&[&str]] = &[&["la", "rp"], &["La", "rp"], &["LA", "RP"]];
+
+/// Files that name the projects this one is based on: the licence and credit
+/// files, and the harness report reader, which parses the old names out of
+/// runs recorded before the rename.
+const EXEMPT: &[&str] = &["LICENSE", "CREDITS", "COPYRIGHT", "CHANGES.txt", "THIRD-PARTY", "xtask/src/perf/"];
+
+/// The files that may carry the credit phrase.
+const CREDIT_FILES: &[&str] = &[
+    "README.md",
+    "README.pt-BR.md",
+    "README.es.md",
+];
+
+/// The one credit phrase, joined at run time like the needles.
+fn credit() -> String {
+    ["based on GIMZZY la", "rp"].concat()
+}
+
+/// Whether `word` is in `text` with no ASCII letter right before it.
+fn word_hit(text: &str, word: &str) -> bool {
+    text.match_indices(word)
+        .any(|(at, _)| at == 0 || !text.as_bytes()[at - 1].is_ascii_alphabetic())
+}
+
 /// [`FORBIDDEN`] with each needle joined.
 fn needles() -> Vec<(String, &'static str)> {
     FORBIDDEN
@@ -72,6 +105,9 @@ pub fn run(root: &Path, staged: bool) -> Result<()> {
     let needles = needles();
     let mut violations = Vec::new();
     for path in &files {
+        if EXEMPT.iter().any(|e| path.starts_with(e)) {
+            continue;
+        }
         // The path itself is an identity too: a directory named after the fork
         // would carry it through every diff, log and archive.
         for (needle, why) in &needles {
@@ -94,8 +130,11 @@ pub fn run(root: &Path, staged: bool) -> Result<()> {
                 Err(_) => continue,
             }
         };
+        let credit = credit();
+        let may_credit = CREDIT_FILES.contains(&path.as_str());
         for (line, text) in text_lines(&content) {
-            violations.extend(line_hits(path, line, text, &needles));
+            let text = if may_credit { text.replace(&credit, "") } else { text.to_owned() };
+            violations.extend(line_hits(path, line, &text, &needles));
         }
     }
     if violations.is_empty() {
@@ -120,6 +159,12 @@ fn line_hits(path: &str, line: usize, text: &str, needles: &[(String, &'static s
     for (needle, why) in needles {
         if text.contains(needle.as_str()) {
             found.push(format!("{path}:{line}: {why} ({needle})"));
+        }
+    }
+    for word in WORDS {
+        let word = word.concat();
+        if word_hit(text, &word) {
+            found.push(format!("{path}:{line}: the base project's name ({word})"));
         }
     }
     for decoded in encoded_blobs(text) {
@@ -374,6 +419,34 @@ mod tests {
         let encoded = encode(b"ocean-bay-root");
         let blobs = encoded_blobs(&format!("a {encoded} c"));
         assert_eq!(String::from_utf8_lossy(&blobs[0]), "ocean-bay-root");
+    }
+
+    #[test]
+    fn the_base_name_is_caught_as_a_word_only() {
+        let word = WORDS[0].concat();
+        assert_eq!(hits(&format!("run {word}.exe\n")).len(), 1);
+        assert!(hits("let scalarProduct = 1;\n").is_empty());
+    }
+
+    #[test]
+    fn the_credit_phrase_passes_only_where_allowed() {
+        let line = format!("{}\n", credit());
+        let allowed = scratch("credit", "README.md", &line);
+        let ok = super::run(&allowed, false);
+        let _ = std::fs::remove_dir_all(&allowed);
+        assert!(ok.is_ok());
+        let other = scratch("credit-other", "notes.txt", &line);
+        let bad = super::run(&other, false);
+        let _ = std::fs::remove_dir_all(&other);
+        assert!(bad.is_err());
+    }
+
+    #[test]
+    fn credit_files_are_not_read() {
+        let dir = scratch("exempt", "CREDITS.txt", &format!("{}\n", planted()));
+        let result = super::run(&dir, false);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(result.is_ok());
     }
 
     #[test]

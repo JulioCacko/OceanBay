@@ -1662,6 +1662,91 @@ mod tests {
         }
     }
 
+    /// A valid 512-sample stereo frame exercising the tile header, scale
+    /// factors, vec4 and coefficient codes, the stereo transform and the
+    /// IMDCT: the decoder for it, the frame and its bits.
+    fn stereo_frame() -> (Decoder, Vec<u8>, usize) {
+        let c = codes();
+        let mut frame = vec![0u8; 512];
+        let mut bw = 0usize;
+        let put_at = |buf: &mut [u8], pos: &mut usize, bits: u32, n: u32| {
+            set_bits(buf, *pos, n, bits);
+            *pos += n as usize;
+        };
+        put_at(&mut frame, &mut bw, 0, LENGTH_BITS);
+        put_at(&mut frame, &mut bw, 1, 1); // fixed
+        put_at(&mut frame, &mut bw, 0, 1); // 512
+        put_at(&mut frame, &mut bw, 0, 1); // post_proc_transform=false
+        put_at(&mut frame, &mut bw, 0, 8); // drc
+        put_at(&mut frame, &mut bw, 0, 1); // trim
+        put_at(&mut frame, &mut bw, 0, 1); // ext fill
+        put_at(&mut frame, &mut bw, 0, 1); // reserved
+        put_at(&mut frame, &mut bw, 0, 1); // chan_xform outer
+        put_at(&mut frame, &mut bw, 0, 1); // transform=true
+        put_at(&mut frame, &mut bw, 1, 1); // transform_band all true
+        put_at(&mut frame, &mut bw, 1, 1); // ch0 transmit_coefs
+        put_at(&mut frame, &mut bw, 1, 1); // ch1 transmit_coefs
+        put_at(&mut frame, &mut bw, 1, 1); // transmit_num_vec_coeffs=true
+        put_at(&mut frame, &mut bw, 16, 8); // ch0 num_vec_coeffs = 64
+        put_at(&mut frame, &mut bw, 16, 8); // ch1 num_vec_coeffs = 64
+        put_at(&mut frame, &mut bw, 0, 6); // quant_step delta=0
+        put_at(&mut frame, &mut bw, 0, 3); // modifier_len=0
+        put_at(&mut frame, &mut bw, 0, 1); // ch0 mod=false
+        put_at(&mut frame, &mut bw, 0, 1); // ch1 mod=false
+        let decoder = Decoder::new(2, 48_000);
+        let bands = decoder.num_sfb[0];
+        // Scale factors: 2 channels x `bands` bands, code 1 is delta=0.
+        put_at(&mut frame, &mut bw, 0, 2); // ch0 sf step=1
+        put_at(&mut frame, &mut bw, 0xffff_ffff, bands as u32);
+        put_at(&mut frame, &mut bw, 0, 2); // ch1 sf step=1
+        put_at(&mut frame, &mut bw, 0xffff_ffff, bands as u32);
+        let &(c0_end, c0_end_len, _) = c.coef[0].codes.iter().find(|c| c.2 == 1).unwrap();
+        let &(c0_nz, c0_nz_len, _) = c.coef[0].codes.iter().find(|c| c.2 > 1).unwrap();
+        let &(v4_nz, v4_nz_len, v4_sym) = c.vec4.codes.iter().find(|c| c.2 > 0).unwrap();
+        let nz_v4: u32 = [0, 4, 8, 12].into_iter().filter(|sh| (v4_sym >> sh) & 0xf != 0).count() as u32;
+        for _ in 0..2 {
+            put_at(&mut frame, &mut bw, 0, 1); // table=0
+            for _ in 0..16 {
+                put_at(&mut frame, &mut bw, v4_nz >> (32 - v4_nz_len), v4_nz_len as u32);
+                put_at(&mut frame, &mut bw, 0xA & ((1 << nz_v4) - 1), nz_v4);
+            }
+            for _ in 0..16 {
+                put_at(&mut frame, &mut bw, c0_nz >> (32 - c0_nz_len), c0_nz_len as u32);
+                put_at(&mut frame, &mut bw, 1, 1);
+            }
+            put_at(&mut frame, &mut bw, c0_end >> (32 - c0_end_len), c0_end_len as u32);
+        }
+        let total_bits = bw + 8;
+        set_bits(&mut frame, 0, LENGTH_BITS, total_bits as u32);
+        (decoder, frame, total_bits)
+    }
+
+    /// What a hand-built stereo frame decodes to, pinned in source: the
+    /// other decode tests check sizes and that noise does not panic, so a
+    /// wrong scale, quantiser step or stereo transform still passed them.
+    /// The second decode of the frame is a whole one (the first overlaps
+    /// silence). Its channels are compared by their energy and a few
+    /// samples, with room for float rounding.
+    #[test]
+    fn a_stereo_frame_decodes_to_its_pinned_samples() {
+        let (mut decoder, frame, bits) = stereo_frame();
+        let mut pcm = Vec::new();
+        decoder.decode(&frame, bits, &mut pcm).unwrap();
+        pcm.clear();
+        decoder.decode(&frame, bits, &mut pcm).unwrap();
+        assert_eq!(pcm.len(), FRAME_SAMPLES * 2);
+        let energy = |ch: usize| pcm.iter().skip(ch).step_by(2).map(|&s| i64::from(s).pow(2)).sum::<i64>();
+        // The two channels carry the same coefficients: the stereo transform
+        // (`(l - r, l + r)`) leaves the first silent and doubles the second.
+        assert_eq!(energy(0), 0);
+        let (got, want) = (energy(1), 1_250_019_378i64);
+        assert!((got - want).abs() <= want / 1000, "energy {got}, pinned {want}");
+        for (i, want) in [(0, -5), (1, 9), (64, -10), (255, 1645), (256, 3816), (511, 12)] {
+            let got = pcm[2 * i + 1];
+            assert!((i32::from(got) - want).abs() <= 2, "sample {i}: {got}, pinned {want}");
+        }
+    }
+
     /// Baseline/comparison benchmark for XMA frame extraction, VLC lookups,
     /// and valid stereo frame decoding:
     /// `cargo test --release -p ocean-bay-formats xma_throughput -- --ignored --nocapture`.
@@ -1711,58 +1796,7 @@ mod tests {
             best_vlc = best_vlc.min(started.elapsed().as_secs_f64() * 1e9 / (vlc_iters * tables.len()) as f64);
         }
 
-        // Valid 512-sample stereo frame exercising tile header, scale factors, vec4+coef, and IMDCT.
-        let mut frame = vec![0u8; 512];
-        let mut bw = 0usize;
-        let put_at = |buf: &mut [u8], pos: &mut usize, bits: u32, n: u32| {
-            set_bits(buf, *pos, n, bits);
-            *pos += n as usize;
-        };
-        put_at(&mut frame, &mut bw, 0, LENGTH_BITS);
-        put_at(&mut frame, &mut bw, 1, 1); // fixed
-        put_at(&mut frame, &mut bw, 0, 1); // 512
-        put_at(&mut frame, &mut bw, 0, 1); // post_proc_transform=false
-        put_at(&mut frame, &mut bw, 0, 8); // drc
-        put_at(&mut frame, &mut bw, 0, 1); // trim
-        put_at(&mut frame, &mut bw, 0, 1); // ext fill
-        put_at(&mut frame, &mut bw, 0, 1); // reserved
-        put_at(&mut frame, &mut bw, 0, 1); // chan_xform outer
-        put_at(&mut frame, &mut bw, 0, 1); // transform=true
-        put_at(&mut frame, &mut bw, 1, 1); // transform_band all true
-        put_at(&mut frame, &mut bw, 1, 1); // ch0 transmit_coefs
-        put_at(&mut frame, &mut bw, 1, 1); // ch1 transmit_coefs
-        put_at(&mut frame, &mut bw, 1, 1); // transmit_num_vec_coeffs=true
-        put_at(&mut frame, &mut bw, 16, 8); // ch0 num_vec_coeffs = 64
-        put_at(&mut frame, &mut bw, 16, 8); // ch1 num_vec_coeffs = 64
-        put_at(&mut frame, &mut bw, 0, 6); // quant_step delta=0
-        put_at(&mut frame, &mut bw, 0, 3); // modifier_len=0
-        put_at(&mut frame, &mut bw, 0, 1); // ch0 mod=false
-        put_at(&mut frame, &mut bw, 0, 1); // ch1 mod=false
-        let mut decoder = Decoder::new(2, 48_000);
-        let bands = decoder.num_sfb[0];
-        // Scale factors: 2 channels x `bands` bands, code 1 is delta=0.
-        put_at(&mut frame, &mut bw, 0, 2); // ch0 sf step=1
-        put_at(&mut frame, &mut bw, 0xffff_ffff, bands as u32);
-        put_at(&mut frame, &mut bw, 0, 2); // ch1 sf step=1
-        put_at(&mut frame, &mut bw, 0xffff_ffff, bands as u32);
-        let &(c0_end, c0_end_len, _) = c.coef[0].codes.iter().find(|c| c.2 == 1).unwrap();
-        let &(c0_nz, c0_nz_len, _) = c.coef[0].codes.iter().find(|c| c.2 > 1).unwrap();
-        let &(v4_nz, v4_nz_len, v4_sym) = c.vec4.codes.iter().find(|c| c.2 > 0).unwrap();
-        let nz_v4: u32 = [0, 4, 8, 12].into_iter().filter(|sh| (v4_sym >> sh) & 0xf != 0).count() as u32;
-        for _ in 0..2 {
-            put_at(&mut frame, &mut bw, 0, 1); // table=0
-            for _ in 0..16 {
-                put_at(&mut frame, &mut bw, v4_nz >> (32 - v4_nz_len), v4_nz_len as u32);
-                put_at(&mut frame, &mut bw, 0xA & ((1 << nz_v4) - 1), nz_v4);
-            }
-            for _ in 0..16 {
-                put_at(&mut frame, &mut bw, c0_nz >> (32 - c0_nz_len), c0_nz_len as u32);
-                put_at(&mut frame, &mut bw, 1, 1);
-            }
-            put_at(&mut frame, &mut bw, c0_end >> (32 - c0_end_len), c0_end_len as u32);
-        }
-        let total_bits = bw + 8;
-        set_bits(&mut frame, 0, LENGTH_BITS, total_bits as u32);
+        let (mut decoder, frame, total_bits) = stereo_frame();
         let mut pcm = Vec::with_capacity(FRAME_SAMPLES * 2);
         decoder.decode(&frame, total_bits, &mut pcm).unwrap();
 
