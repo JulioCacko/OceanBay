@@ -503,8 +503,56 @@ pub(crate) fn drawn() -> HashSet<String> {
 }
 
 fn read_keys(dir: &Path, list: usize) -> HashSet<String> {
+    ordered_in(dir, list).into_iter().collect()
+}
+
+/// The used list the layer comes with for this build of the title
+/// ([`seed_used`]): one key a line, `#` lines apart, in the order a run
+/// first drew with them.
+static SEED: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// Gives the used list the layer comes with. A first run has no list of its
+/// own, and without one it knows none of the pipelines its world draws with
+/// until each first draw; with this one the workers make them from the
+/// start, beside the title. Call before the title creates a pipeline.
+pub(crate) fn seed_used(list: &'static str) {
+    let _ = SEED.set(list);
+}
+
+/// A list's keys in the order they were first noted; the used list's are
+/// followed by those of the list the layer comes with that it lacks.
+fn ordered_in(dir: &Path, list: usize) -> Vec<String> {
     let listed = std::fs::read_to_string(dir.join(KEY_FILES[list])).unwrap_or_default();
-    listed.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect()
+    let seed = if list == USED { SEED.get().copied().unwrap_or_default() } else { "" };
+    let mut seen = HashSet::new();
+    listed
+        .lines()
+        .chain(seed.lines())
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .filter(|l| seen.insert(*l))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Each used key's place in the order runs first drew with them.
+pub(crate) fn used_order() -> HashMap<String, usize> {
+    let keys = super::blobs::dir().map_or_else(Vec::new, |dir| ordered_in(dir, USED));
+    keys.into_iter().enumerate().map(|(at, key)| (key, at)).collect()
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::{USED, ordered_in};
+
+    #[test]
+    fn a_list_keeps_its_order_and_drops_repeats_and_comments() {
+        let dir = std::env::temp_dir().join(format!("ocean-bay-order-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("used-pipelines.txt"), "b\n# note\na\n\nb\nc\n").unwrap();
+        assert_eq!(ordered_in(&dir, USED), ["b", "a", "c"]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
 
 /// One creation read back from the file.

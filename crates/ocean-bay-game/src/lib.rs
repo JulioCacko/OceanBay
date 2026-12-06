@@ -36,3 +36,11 @@ pub fn identify(blake3_hex: &str) -> Option<&'static KnownBuild> {
         .iter()
         .find(|b| b.blake3.eq_ignore_ascii_case(blake3_hex))
 }
+
+/// The pipelines runs of this build of the title drew with, for a first
+/// run to make from its start (`ocean_bay_gpu::pipeline::seed_used`): one
+/// key a line, in the order they were first drawn with. `None` for a build
+/// we have no list for.
+pub fn early_pipelines(blake3_hex: &str) -> Option<&'static str> {
+    blake3_hex.starts_with("b99f876b74d4a77f").then_some(include_str!("early_pipelines/b99f876b74d4a77f.txt"))
+}
