@@ -1127,6 +1127,8 @@ fn listed() {
         let mut stored = super::created::ListedShaders::new(&bytes);
         let with_variant = super::created::keys(super::created::QUAD);
         let [mut queued, mut variants, mut without_shader, mut unused] = [0u64; 4];
+        let order = super::created::used_order();
+        let mut in_order: Vec<(usize, Arc<Pending>)> = Vec::new();
         super::created::visit_list(|listed| {
             let shaders: Option<Vec<Arc<Shader>>> = listed
                 .shaders
@@ -1138,18 +1140,30 @@ fn listed() {
                 return;
             };
             let p = shared(Pending::new(shaders, listed.graphics()));
-            queue(&p);
-            if !p.computes() && used_keys().is_some() && !p.used.load(Ordering::Relaxed) {
+            if p.computes() {
+                queue(&p);
+                queued += 1;
+                return;
+            }
+            if !is_used(&p) {
                 // Not used by any run: made at its first draw.
                 unused += 1;
                 return;
             }
+            in_order.push((order.get(p.key()).copied().unwrap_or(usize::MAX), p));
+        });
+        // The graphics ones in the order runs first drew with them: the
+        // title is not held for them ([`waits`]), so what its start and
+        // menu draw with is made before what its world does.
+        in_order.sort_by_key(|(at, _)| *at);
+        for (_, p) in in_order {
+            queue(&p);
             queued += 1;
             if p.graphics.is_some() && with_variant.contains(p.key()) {
                 queue(&shared(Pending::quad_of(&p)));
                 variants += 1;
             }
-        });
+        }
         tracing::info!(
             listed = queued + without_shader + unused,
             queued,
@@ -1169,11 +1183,15 @@ fn listed() {
     progress();
 }
 
-/// GIMZZY: whether the title waits for the pipelines (`OCEAN_BAY_PIPELINE_WAIT=0`: no,
-/// they are made while it plays).
+/// Whether the title waits for the pipelines (`OCEAN_BAY_PIPELINE_WAIT=1`), at
+/// its menu ([`holding_input`]) and where it builds its render phases
+/// ([`wait_until_all_made`]). Off by default: the title starts at once and
+/// the workers make them beside it, what a draw asks for first
+/// ([`ready`]); a draw whose pipeline is not made yet is skipped
+/// ([`skips_while_made`]) and a dispatch waits for its own.
 fn waits() -> bool {
     static WAITS: OnceLock<bool> = OnceLock::new();
-    *WAITS.get_or_init(|| std::env::var_os("OCEAN_BAY_PIPELINE_WAIT").is_none_or(|v| v != "0"))
+    *WAITS.get_or_init(|| std::env::var_os("OCEAN_BAY_PIPELINE_WAIT").is_some_and(|v| v == "1"))
 }
 
 /// GIMZZY: with at most this many left and none finished for [`STUCK_AFTER`], the
@@ -1204,10 +1222,9 @@ fn warm() -> Warm {
     static WARM: OnceLock<Warm> = OnceLock::new();
     *WARM.get_or_init(|| match std::env::var("OCEAN_BAY_WARM").unwrap_or_default().trim() {
         "0" | "off" => Warm::Off,
-        // GIMZZY: every listed pipeline by default (the first run compiles them all, later starts
-        // load them from their blobs); "used" for the shorter list.
-        "used" => Warm::Used,
-        _ => Warm::All,
+        // Every listed one: some 84,000, hours of compiles on a first run.
+        "all" => Warm::All,
+        _ => Warm::Used,
     })
 }
 

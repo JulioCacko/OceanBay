@@ -72,6 +72,7 @@ pub use ocean_bay_gpu::tableslots;
 pub use ocean_bay_gpu::rootsize;
 pub use ocean_bay_gpu::pager;
 pub use ocean_bay_gpu::pieces;
+pub use ocean_bay_gpu::pipeline::seed_used as pipeline_seed_used;
 pub use ocean_bay_gpu::streamed;
 pub use ocean_bay_gpu::tablefill;
 pub use ocean_bay_gpu::texevents;

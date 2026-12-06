@@ -1024,6 +1024,12 @@ pub fn holding_input() -> bool {
     make::holding_input()
 }
 
+/// Gives the list of used pipelines the layer comes with for this build of
+/// the title (`created::seed_used`). Call before the title runs.
+pub fn seed_used(list: &'static str) {
+    created::seed_used(list);
+}
+
 /// Holds the calling title thread until every queued pipeline is made
 /// (`make::wait_until_all_made`).
 pub fn wait_until_all_made() {
