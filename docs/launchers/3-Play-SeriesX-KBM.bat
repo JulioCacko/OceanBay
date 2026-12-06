@@ -1,12 +1,12 @@
 @echo off
 setlocal
-title GTA VI - OceanBay Series X (Keyboard + Mouse)
+title OceanBay - Series X (Keyboard + Mouse)
 set "OCEAN_BAY_ROOT=%~dp0"
 if "%OCEAN_BAY_ROOT:~-1%"=="\" set "OCEAN_BAY_ROOT=%OCEAN_BAY_ROOT:~0,-1%"
 
 if not exist "%OCEAN_BAY_ROOT%\game-dir.txt" (
     echo ERROR: game-dir.txt not found!
-    echo Please run 1-Select-Game-Folder.bat first to choose your GTA VI folder.
+    echo Please run 1-Select-Game-Folder.bat first to choose your game folder.
     pause
     exit /b 1
 )
@@ -43,7 +43,7 @@ set "OCEAN_BAY_VEHICLE_AUTO_CENTER=0"
 set "OCEAN_BAY_DISPLAY_MODE=borderless"
 set "OCEAN_BAY_PRELOAD_THREADS=high"
 
-echo Starting GTA VI - OceanBay (Series X, Keyboard + Mouse)...
+echo Starting OceanBay (Series X, Keyboard + Mouse)...
 echo Game:     %OCEAN_BAY_GAME_DIR%
 echo Mode:     Keyboard + Mouse (PC key prompts, direct 1:1 mouse, keyboard driving)
 echo Data:     %OCEAN_BAY_DATA_DIR%

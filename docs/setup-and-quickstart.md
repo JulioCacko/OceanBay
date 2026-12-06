@@ -11,10 +11,10 @@ To run the game, you need **two things**:
 2. **The full OceanBay runtime folder** (which includes `configure.cmd`, `series-s.cmd`, `series-x.cmd`, `options.ini`, `bin\dlss\`, `bin\fsr\`, `bin\shader-replace\`, and `bin\SDL3.dll`).
 
 > [!WARNING]
-> **Do not run `ocean-bay.exe` in an empty folder!**
-> Downloading *only* `ocean-bay.exe` from GitHub Releases without the base OceanBay folder structure will fail immediately with:
+> **Download a `...-FULL.zip` release package (not "Source code (zip)")!**
+> Running `ocean-bay.exe` outside a `OceanBay\bin\` folder without `shader-replace\` will fail immediately with:
 > `Error: no replacement shaders: none of these folders exists: ...\shader-replace`
-> Always extract the base OceanBay package first, then copy the enhanced `ocean-bay.exe` into `OceanBay\bin\ocean-bay.exe` (overwriting the existing file).
+> Download the **`...-FULL.zip`** for your channel from [**Releases**](https://github.com/gamingwithhomie's fork/releases/latest) for a first install, or extract **`...-UPDATE.zip`** over an existing `OceanBay\` folder to update without losing saves or caches.
 
 Expected `OceanBay\` folder layout:
 ```text
@@ -26,13 +26,14 @@ OceanBay\
 ├── controls.ini          (optional — see docs/controls.example.ini)
 ├── game-dir.txt          (created by configure.cmd)
 ├── mods\                 (optional — drop .dll / .asi trainers here)
-├── mfg\                  (optional — drop MFGUnlocker winmm.dll here)
+├── mfg\                  (optional — drop MFGUnlocker winmm.dll here; it also needs bin\streamline\)
 └── bin\
     ├── ocean-bay.exe          <-- replace this with the Enhanced release binary
     ├── launch.ps1
     ├── SDL3.dll
     ├── dlss\
     ├── fsr\
+    ├── streamline\       (optional — NVIDIA Streamline: sl.interposer.dll, sl.common.dll, sl.dlss_g.dll, sl.reflex.dll, sl.pcl.dll; needed by MFGUnlocker)
     └── shader-replace\
 ```
 
@@ -59,8 +60,8 @@ With the Enhanced `ocean-bay.exe`, you **do not** need NVIDIA Profile Inspector.
 
 *(You can check the current setting anytime without admin rights using `& "C:\path\to\OceanBay\bin\ocean-bay.exe" nv-profile`.)*
 
-### Step 3 — Laptop / Dual-GPU Users: Force Dedicated GPU
-If your PC has both an Intel/AMD integrated GPU and a dedicated NVIDIA/AMD GPU, Windows may route `ocean-bay.exe` to the integrated GPU, causing **`exit -1073740791` (`WaterTarget`)** on startup:
+### Step 3 — Laptop / Dual-GPU Users: Dedicated GPU Selection
+Since **v1.1.8 (#852)**, `ocean-bay.exe` automatically prefers high-performance hardware D3D12 adapters that support Enhanced Barriers and skips integrated GPUs that lack it. If your laptop still routes `ocean-bay.exe` to an iGPU (e.g., `exit -1073740791` / `WaterTarget`), also set it manually:
 1. Open **Windows Settings > System > Display > Graphics**.
 2. Click **Add desktop app** and select `OceanBay\bin\ocean-bay.exe`.
 3. Set GPU preference to **High Performance** (your dedicated RTX / Radeon GPU).
@@ -71,7 +72,7 @@ If your PC has both an Intel/AMD integrated GPU and a dedicated NVIDIA/AMD GPU, 
 |---|---|---|---|
 | **16–32 GB** (RTX 4080/4090/5070 Ti/5080/5090, RX 7900/9070 XT) | `series-x.cmd` | `stream_budget = default` | DLSS/FSR Quality, Frame Gen 2x–4x, Reflex On |
 | **12 GB** (RTX 3060 12GB, 4070, 5070, RX 6700 XT / 9060 XT) | `series-s.cmd` *(or `series-x.cmd` w/ budget)* | `stream_budget = 3000` (if Series X) | DLSS/FSR Quality or Balanced, Frame Gen 2x |
-| **8–10 GB** (RTX 3070, 3070 Ti, 3080 10GB, 4060 Ti 8GB) | **`series-s.cmd`** | `stream_budget = 2500` | DLSS Quality or Balanced, Frame Gen 2x, Texture Detail Default/-1 |
+| **8–10 GB** (RTX 3070, 3070 Ti, 3080 10GB, 4060 Ti 8GB) | **`series-s.cmd`** | `stream_budget = 2500` (8 GB cards: auto ≈2500 if unset) | DLSS Quality or Balanced, Frame Gen 2x, Texture Detail Default/-1 |
 | **6 GB** (RTX 2060, 3060 Laptop, 4050 Laptop — *tight!*) | **`series-s.cmd`** | `stream_budget = 1500` | DLSS Performance, Texture Detail -2, close browsers/overlays |
 
 > [!NOTE]
@@ -89,13 +90,12 @@ your controller, keyboard, and mouse will immediately work!
 
 ---
 
-## 3. Updating GPU Drivers or `ocean-bay.exe` (Clearing Shader Cache)
+## 3. Updating GPU Drivers, Moving the Cache, or Updating `ocean-bay.exe`
 
-Whenever you:
-- Update your **NVIDIA or AMD GPU driver**, OR
-- Update `ocean-bay.exe` to a version with shader translator fixes (such as the **AMD `amdxc64` crash fix**),
-
-**delete the `OceanBay\cache` folder** before launching! Old cached DXIL/pipeline blobs will otherwise continue to be loaded and can cause stutters or repeat crashes. *(Deleting `OceanBay\cache` never touches your saves — saves live in `OceanBay\data`.)*
+- **Driver updates (v1.1.7+):** Native Windows pipeline caches are automatically scoped by adapter, driver version, and PIX mode (`cache\pipelines\blobs-windows-v1-<adapter>-<driver>-plain`, PR #376), so driver updates safely create a fresh folder without colliding with old blobs. You can delete older driver folders (or the legacy `cache\pipelines\blobs\` folder) to reclaim ~6 GB of disk space.
+- **Move pipeline cache to another drive (#512):** Set `OCEAN_BAY_PIPELINE_CACHE_DIR=D:\ocean-bay-pipelines` or add `pipeline_cache_dir = D:\ocean-bay-pipelines` in `data\7952987A\settings.ini`.
+- **Faster first compilation on Windows:** Optionally run `2b-Optional-Defender-Exclusion-RunAsAdmin.bat` (included in Windows zips) to exclude `cache\pipelines` from real-time antivirus scans.
+- **Deleting `OceanBay\cache` never touches your saves** — saves always live in `OceanBay\data\`.
 
 ---
 
