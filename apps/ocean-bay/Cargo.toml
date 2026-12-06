@@ -1,0 +1,45 @@
+[package]
+name = "ocean-bay"
+description = "Command-line front end: inspect, census, convert, run."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ocean-bay-core.workspace = true
+ocean-bay-pe.workspace = true
+ocean-bay-loader.workspace = true
+ocean-bay-hle.workspace = true
+ocean-bay-shader = { workspace = true, features = ["host"] }
+ocean-bay-game.workspace = true
+anyhow.workspace = true
+blake3.workspace = true
+iced-x86.workspace = true
+memchr.workspace = true
+clap.workspace = true
+walkdir.workspace = true
+ocean-bay-tracy.workspace = true
+tracing.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_SystemInformation"] }
+
+[features]
+# Debug-level logs and the debugging switches (frame capture, stack dumps,
+# the host debug layer, scripted keys). Off in a plain release build.
+diagnostics = [
+    "ocean-bay-core/diagnostics",
+    "ocean-bay-hle/diagnostics",
+    "ocean-bay-loader/diagnostics",
+    "ocean-bay-shader/diagnostics",
+]
+# A Tracy profiler client (`ocean-bay-tracy`): zones, frame marks, plots and
+# thread names for `tracy-profiler` or `tracy-capture` to read. Off in the
+# release and diag builds.
+tracy = ["ocean-bay-tracy/tracy"]
+# NVIDIA's Aftermath on Windows (`ocean-bay-gpu` `aftermath.rs`, `OCEAN_BAY_AFTERMATH`): built only
+# when asked for (`--features aftermath`).
+aftermath = ["ocean-bay-hle/aftermath"]
+
+[lints]
+workspace = true
