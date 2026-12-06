@@ -227,19 +227,16 @@ extern "system" fn token_async(
     body: *const c_void,
     block: *mut AsyncBlock,
 ) -> HRESULT {
-    let start: &[u8] = if body.is_null() {
+    let body: &[u8] = if body.is_null() {
         &[]
     } else {
         // SAFETY: the caller's body of `body_size` bytes.
-        unsafe { std::slice::from_raw_parts(body.cast::<u8>(), body_size.min(512)) }
+        unsafe { std::slice::from_raw_parts(body.cast::<u8>(), body_size) }
     };
-    tracing::info!(
-        method = text(method).unwrap_or_default(),
-        url = text(url).unwrap_or_default(),
-        body_size,
-        body = %String::from_utf8_lossy(start),
-        "token and signature: offline"
-    );
+    let url = text(url).unwrap_or_default();
+    tracing::debug!(method = text(method).unwrap_or_default(), url, body_size, "token and signature: offline");
+    // An achievement update is recorded here: no service will.
+    crate::achievements::observe(&url, body);
     xasync::finished(block, (&raw const TOKEN).cast(), FAILED_TO_GET_TOKEN)
 }
 extern "system" fn token_size(_: This, block: *mut AsyncBlock, out: *mut usize) -> HRESULT {
