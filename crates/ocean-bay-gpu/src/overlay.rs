@@ -1,8 +1,8 @@
 //! Panels of text the layer draws over the frame it presents: the settings
 //! menu (`ocean_bay_hle::settings`) in the middle, the performance panel
 //! ([`perf`]) in the top left corner, and the pipelines' progress
-//! (`crate::pipeline`) in the middle of the top, each shown and hidden on
-//! its own.
+//! (`crate::pipeline`) in the middle of the top and a toast under it
+//! ([`show_toast`]), each shown and hidden on its own.
 //! Drawn on the host side, at the output size, after the title's frame is
 //! copied into the swap chain's buffer.
 //!
@@ -63,6 +63,11 @@ pub enum Band {
     /// scale). The row is three pixels higher than the bar. Its spans are
     /// not drawn.
     Meter { parts: Vec<(u16, [u8; 3])>, mark: Option<u16>, thick: u8 },
+    /// A picture at the row's left, `width` x `height` pixels before scaling
+    /// (RGB, rows top to bottom), and beside it two lines of text: the first
+    /// span on the upper, the others on the lower. The row is as high as the
+    /// picture, two lines at least.
+    Image { width: u16, height: u16, pixels: Vec<[u8; 3]> },
 }
 
 /// Text at a column of the panel's grid.
@@ -142,15 +147,17 @@ impl Panel {
 
 /// A place a panel is drawn at, each with a panel of its own: the middle
 /// of the output (the menu's, [`show`]), its top left corner
-/// ([`show_in_corner`]) and the middle of its top ([`show_at_top`]).
+/// ([`show_in_corner`]), the middle of its top ([`show_at_top`]) and under
+/// that one ([`show_toast`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Place {
     Middle = 0,
     Corner = 1,
     Top = 2,
+    Toast = 3,
 }
 
-const PLACES: [Place; 3] = [Place::Middle, Place::Corner, Place::Top];
+const PLACES: [Place; 4] = [Place::Middle, Place::Corner, Place::Top, Place::Toast];
 
 /// A place's panel: whether it shows, and the panel with its number (one
 /// more at each show, over all places).
@@ -159,7 +166,7 @@ struct Slot {
     panel: Mutex<Option<(u64, Panel)>>,
 }
 
-static SLOTS: [Slot; 3] = [const { Slot { shown: AtomicBool::new(false), panel: Mutex::new(None) } }; 3];
+static SLOTS: [Slot; 4] = [const { Slot { shown: AtomicBool::new(false), panel: Mutex::new(None) } }; 4];
 /// Whether any panel shows: the one thing the present reads while none does.
 static SHOWN: AtomicBool = AtomicBool::new(false);
 /// Held while a place's flag and [`SHOWN`] change together, so that one
@@ -213,6 +220,17 @@ pub(crate) fn show_at_top(panel: Panel) {
 /// Shows no panel at the top from the next present on.
 pub(crate) fn hide_top() {
     take_away(Place::Top);
+}
+
+/// Shows `panel` as a toast, under the top's panel, from the next present
+/// on, in place of the one shown there.
+pub fn show_toast(panel: Panel) {
+    put(Place::Toast, panel);
+}
+
+/// Shows no toast from the next present on.
+pub fn hide_toast() {
+    take_away(Place::Toast);
 }
 
 /// Whether a panel is to be drawn.
@@ -287,6 +305,7 @@ fn row_height(band: &Band, look: &Look) -> u32 {
         Band::Rule => RULE_H,
         Band::Bars(_) | Band::Head => 2 * look.row,
         Band::Meter { thick, .. } => u32::from(*thick) + 3,
+        Band::Image { height, .. } => u32::from(*height).max(2 * look.row),
         Band::Plain | Band::Selected => look.row,
     }
 }
@@ -352,6 +371,9 @@ fn raster(panel: &Panel, look: Look) -> Picture {
     // Text, drawn once the bands are down: column, top before scaling, the
     // glyphs' size (1, or 2 for a head row's first span), text, colour.
     let mut texts: Vec<(u32, u32, u32, &str, [u8; 3])> = Vec::new();
+    // Pictures, laid over the bands with the text: left, top and size before
+    // scaling, and the pixels.
+    let mut images: Vec<(u32, u32, u32, u32, &[[u8; 3]])> = Vec::new();
     for row in &panel.rows {
         let rh = row_height(&row.band, &look);
         let (y0, y1) = (px(y), px(y + rh));
@@ -397,6 +419,20 @@ fn raster(panel: &Panel, look: Look) -> Picture {
                 y += rh;
                 continue;
             }
+            Band::Image { width: iw, height: ih, pixels: image } => {
+                let (iw, ih) = (u32::from(*iw), u32::from(*ih));
+                if iw * ih > 0 && image.len() == (iw * ih) as usize {
+                    images.push((look.margin, y + (rh - ih) / 2, iw, ih, image));
+                }
+                // Two lines about the row's middle.
+                let mid = y + rh / 2;
+                for (n, span) in row.spans.iter().enumerate() {
+                    let at = if n == 0 { mid.saturating_sub(GLYPH_H + 2) } else { mid + 2 };
+                    texts.push((u32::from(span.column), at, 1, span.text.as_str(), tone(span.tone)));
+                }
+                y += rh;
+                continue;
+            }
             Band::Plain | Band::Head => {}
         }
         // Glyphs sit in the middle of their row. In a head row the first
@@ -413,6 +449,18 @@ fn raster(panel: &Panel, look: Look) -> Picture {
             texts.push((u32::from(span.column), at, big, span.text.as_str(), tone(span.tone)));
         }
         y += rh;
+    }
+    // Each of the picture's pixels takes the nearest of the image's.
+    for (left, top, iw, ih, image) in images {
+        let (x0, y0) = (px(left), px(top));
+        let (x1, y1) = (px(left + iw).min(width), px(top + ih).min(height));
+        for y in y0..y1 {
+            let v = (((y - y0) as f32 / look.scale) as u32).min(ih - 1);
+            for x in x0..x1 {
+                let u = (((x - x0) as f32 / look.scale) as u32).min(iw - 1);
+                pixels[(y * width + x) as usize] = image[(v * iw + u) as usize];
+            }
+        }
     }
     for (column, top, big, text, colour) in texts {
         for (i, c) in text.chars().enumerate() {
@@ -596,7 +644,7 @@ mod copy {
         ((dpi as f32 / 96.0 * AT_96_DPI * stretch * 8.0).round() / 8.0).clamp(0.5, 4.0)
     }
 
-    static DRAWN: [Mutex<Option<Drawn>>; 3] = [const { Mutex::new(None) }; 3];
+    static DRAWN: [Mutex<Option<Drawn>>; 4] = [const { Mutex::new(None) }; 4];
 
     fn texel(format: DXGI_FORMAT) -> Option<Texel> {
         Some(match format {
@@ -642,6 +690,14 @@ mod copy {
         height: u32,
         place: Place,
     ) -> Option<ID3D12Resource> {
+        // The toast stands under the top's panel while that one shows (its
+        // turn comes first, so its lock is free).
+        let above = if place == Place::Toast && SLOTS[Place::Top as usize].shown.load(std::sync::atomic::Ordering::Acquire) {
+            let top = DRAWN[Place::Top as usize].lock().unwrap_or_else(|e| e.into_inner());
+            top.as_ref().and_then(|d| d.buffer.as_ref().map(|b| b.1.Footprint.Height + d.inset)).unwrap_or(0)
+        } else {
+            0
+        };
         let mut drawn = DRAWN[place as usize].lock().unwrap_or_else(|e| e.into_inner());
         let output = (width, height, format.0);
         if drawn.as_ref().is_some_and(|d| d.output != output) {
@@ -653,7 +709,7 @@ mod copy {
                 let s = scale(panel, width, height);
                 (s > 0).then(|| Look::menu(s))
             }
-            Place::Corner | Place::Top => {
+            Place::Corner | Place::Top | Place::Toast => {
                 let look = Look::corner(corner_scale(height));
                 let (w, h) = size(panel, &look);
                 (look.px(w + 2 * CORNER_INSET) <= width && look.px(h + 2 * CORNER_INSET) <= height).then_some(look)
@@ -683,13 +739,14 @@ mod copy {
         let (buffer, footprint) = d.buffer.as_ref()?;
         let f = footprint.Footprint;
         let inset = d.inset;
-        if f.Width + inset > width || f.Height + inset > height {
+        if f.Width + inset > width || f.Height + inset + above > height {
             return None;
         }
         let (x, y) = match place {
             Place::Middle => ((width - f.Width) / 2, (height - f.Height) / 2),
             Place::Corner => (inset, inset),
             Place::Top => ((width - f.Width) / 2, inset),
+            Place::Toast => ((width - f.Width) / 2, inset + above),
         };
         let from = D3D12_TEXTURE_COPY_LOCATION {
             // SAFETY: a borrowed pointer the location never releases.
@@ -724,6 +781,22 @@ mod tests {
 
     fn columns(row: &Row) -> Vec<u16> {
         row.spans.iter().map(|s| s.column).collect()
+    }
+
+    #[test]
+    fn an_image_row_draws_its_picture_at_the_left_margin() {
+        let look = super::Look::corner(1.0);
+        let red = [200, 10, 10];
+        let panel = Panel {
+            columns: 20,
+            rows: vec![Row { band: Band::Image { width: 64, height: 64, pixels: vec![red; 64 * 64] }, spans: vec![] }],
+        };
+        let picture = super::raster(&panel, look);
+        let at = |x: u32, y: u32| picture.pixels[(y * picture.width + x) as usize];
+        assert_eq!(picture.height, 2 * look.margin + 64);
+        assert_eq!(at(look.margin, look.margin), red);
+        assert_eq!(at(look.margin + 63, look.margin + 63), red);
+        assert_eq!(at(look.margin + 64, look.margin), super::BACKGROUND);
     }
 
     #[test]

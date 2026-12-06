@@ -28,6 +28,7 @@ macro_rules! assert_layout {
     }};
 }
 
+pub mod achievements;
 mod host;
 pub mod modules;
 pub mod mouselook;

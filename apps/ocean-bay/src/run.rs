@@ -157,6 +157,7 @@ pub fn run(
     ocean_bay_hle::modules::placement::start();
     // The settings file before the hooks that read it.
     ocean_bay_hle::settings::load(ocean_bay_hle::runtime::title().settings_file());
+    ocean_bay_hle::achievements::start(ocean_bay_hle::runtime::title().settings_file().with_file_name("achievements.txt"));
     // Keyboard key caps in place of the Xbox prompts: GIMZZY, off unless the F10 menu or OCEAN_BAY_KEY_PROMPTS asks.
     if ocean_bay_hle::settings::key_prompts()
         && std::env::var("OCEAN_BAY_PROMPTS").ok().is_none_or(|v| !v.trim().eq_ignore_ascii_case("playstation"))
