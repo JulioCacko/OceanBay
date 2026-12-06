@@ -178,13 +178,14 @@ const ALL: &str = "all threads";
 fn subsystem(name: &str) -> String {
     let path = &name[name.find("ocean_bay_").unwrap_or(0)..];
     let mut parts = path.trim_start_matches('<').split("::").map(|p| {
-        p.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        // (`-` too: the executable's own name has one.)
+        p.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-'))
             .next()
             .unwrap_or("")
     });
     let krate = parts.next().unwrap_or("");
     match parts.next() {
-        Some(m) if krate.starts_with("ocean-bay") && m.starts_with(|c: char| c.is_ascii_lowercase()) => {
+        Some(m) if krate.starts_with("ocean_bay") && m.starts_with(|c: char| c.is_ascii_lowercase()) => {
             format!("{krate}::{m}")
         }
         _ => krate.into(),
@@ -758,7 +759,7 @@ mod tests {
     fn functions_go_to_their_subsystem() {
         for (name, want) in [
             ("ocean_bay_gpu::host::Host::submit", "ocean_bay_gpu::host"),
-            ("ocean-bay::run::main", "ocean-bay::run"),
+            ("ocean_bay::run::main", "ocean_bay::run"),
             (
                 "<ocean_bay_gpu::list::Foo as core::ops::drop::Drop>::drop",
                 "ocean_bay_gpu::list",

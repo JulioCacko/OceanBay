@@ -322,6 +322,7 @@ dependencies = [
  "anyhow",
  "blake3",
  "cc",
+ "ocean-bay-core",
  "ocean-bay-formats",
  "ocean-bay-pipeline",
  "ocean-bay-shader",

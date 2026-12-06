@@ -100,12 +100,30 @@ const DEPTH_INVERTED: u32 = 1 << 3;
 /// `FFX_UPSCALE_ENABLE_AUTO_EXPOSURE`.
 const AUTO_EXPOSURE: u32 = 1 << 5;
 
-/// `OCEAN_BAY_FSR_AUTO_EXPOSURE=0`: the upscaler made without the title's auto
-/// exposure (FSR 4's dark, half-bright shadows on RDNA 3 and 4; upstream-xmem
-/// PR #442, homie amd-test e576f3f25). Off unless asked.
+fn parse_without_auto_exposure(value: Option<&str>) -> bool {
+    value.is_some_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "0" | "off" | "false" | "no"
+        )
+    })
+}
+
+/// `OCEAN_BAY_FSR_AUTO_EXPOSURE=0` (or `off`, `false`, `no`): the upscaler made
+/// without the title's auto exposure (FSR 4's dark, half-bright shadows on
+/// RDNA 3 and 4; upstream-xmem PR #442, homie amd-test e576f3f25). Off unless
+/// asked.
 fn without_auto_exposure() -> bool {
     static OFF: OnceLock<bool> = OnceLock::new();
-    *OFF.get_or_init(|| std::env::var("OCEAN_BAY_FSR_AUTO_EXPOSURE").is_ok_and(|v| v.trim() == "0"))
+    *OFF.get_or_init(|| parse_without_auto_exposure(std::env::var("OCEAN_BAY_FSR_AUTO_EXPOSURE").ok().as_deref()))
+}
+
+fn parse_pre_exposure(value: Option<&str>) -> Option<f32> {
+    value?
+        .trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|value| value.is_finite() && *value > 0.0)
 }
 
 /// `OCEAN_BAY_FSR_PRE_EXPOSURE=<number above 0>`: the pre-exposure each dispatch
@@ -115,7 +133,7 @@ fn pre_exposure() -> Option<f32> {
     static PRE: OnceLock<Option<f32>> = OnceLock::new();
     *PRE.get_or_init(|| {
         let set = std::env::var("OCEAN_BAY_FSR_PRE_EXPOSURE").ok()?;
-        let pre = set.trim().parse::<f32>().ok().filter(|p| p.is_finite() && *p > 0.0);
+        let pre = parse_pre_exposure(Some(&set));
         if pre.is_none() {
             tracing::warn!(value = %set, "OCEAN_BAY_FSR_PRE_EXPOSURE ignored: not a number above 0");
         }
@@ -313,7 +331,10 @@ pub(crate) fn create(desc: *const u8) -> (Context, u32) {
     CREATED.fetch_add(1, Relaxed);
     let running = ffx::provider(&mut context);
     tracing::info!(
-        flags = format_args!("{:#x}", title.flags),
+        flags = format_args!("{:#x}", create.flags),
+        title_flags = format_args!("{:#x}", title.flags),
+        auto_exposure = create.flags & AUTO_EXPOSURE != 0,
+        pre_exposure = pre_exposure(),
         max_render = format_args!("{}x{}", title.max_render[0], title.max_render[1]),
         max_upscale = format_args!("{}x{}", title.max_upscale[0], title.max_upscale[1]),
         headers = version.map_or("none".to_owned(), |v| format!("{}.{}.{}", v >> 22, (v >> 12) & 0x3FF, v & 0xFFF)),
@@ -503,4 +524,34 @@ pub(crate) fn report(frames: f64) -> String {
         DESTROYED.load(Relaxed),
         REFUSED.load(Relaxed),
     )
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_pre_exposure, parse_without_auto_exposure};
+
+    #[test]
+    fn auto_exposure_override_only_disables_explicitly() {
+        assert!(!parse_without_auto_exposure(None));
+        assert!(!parse_without_auto_exposure(Some("1")));
+        assert!(!parse_without_auto_exposure(Some("on")));
+        assert!(!parse_without_auto_exposure(Some(" true ")));
+        assert!(parse_without_auto_exposure(Some("0")));
+        assert!(parse_without_auto_exposure(Some(" off ")));
+        assert!(parse_without_auto_exposure(Some("FALSE")));
+        assert!(parse_without_auto_exposure(Some("no")));
+    }
+
+    #[test]
+    fn pre_exposure_override_accepts_only_positive_finite_floats() {
+        assert_eq!(parse_pre_exposure(None), None);
+        assert_eq!(parse_pre_exposure(Some("0.25")), Some(0.25));
+        assert_eq!(parse_pre_exposure(Some(" 1.0 ")), Some(1.0));
+        assert_eq!(parse_pre_exposure(Some("0")), None);
+        assert_eq!(parse_pre_exposure(Some("-0.25")), None);
+        assert_eq!(parse_pre_exposure(Some("NaN")), None);
+        assert_eq!(parse_pre_exposure(Some("inf")), None);
+        assert_eq!(parse_pre_exposure(Some("invalid")), None);
+    }
 }

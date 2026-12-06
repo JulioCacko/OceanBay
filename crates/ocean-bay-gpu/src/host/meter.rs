@@ -354,6 +354,7 @@ impl Meter {
                 making = crate::pipeline::making(),
             );
             crate::cardzones::report();
+            crate::shadow::memory_line();
             crate::posfetch::report(frames);
             if let Some(report) = ON_EVERY_REPORT.get() {
                 report();

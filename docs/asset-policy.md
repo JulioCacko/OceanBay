@@ -1,7 +1,7 @@
 # Asset policy
 
 The repository holds small text files written for this project. `cargo xtask policy`
-enforces it: an allowlist of file types, a 640 KiB size limit, no game file formats,
+enforces it: an allowlist of file types, a 704 KiB size limit, no game file formats,
 no data smuggled into text. Nothing from the game's archives is committed.
 
 ## Exceptions
