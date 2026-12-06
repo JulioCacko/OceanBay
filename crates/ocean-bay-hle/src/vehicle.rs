@@ -1,22 +1,18 @@
-//! Two opt-in vehicle controls for mouse and keyboard, build 1.0.2.1 only
-//! (RVAs from the preferred base `0x140000000`; the image's BLAKE3 hash is
-//! checked, and the bytes of the one call hooked). Both are off by default:
-//! the title then behaves as before.
+//! Opt-in vehicle camera auto-centre switch, build 1.0.2.1 only (RVAs from
+//! the preferred base `0x140000000`; the image's BLAKE3 hash is checked, and
+//! the bytes of the one call hooked). GIMZZY: `auto` by default, set live in F10.
 //!
-//! - Keyboard driving (`controls.ini` `keyboard_driving = 1`, or
-//!   `OCEAN_BAY_KEYBOARD_DRIVING=1`): in the driver's seat of a car, boat or bike
-//!   (not an aircraft), the move up / down keys (W / S) are the right / left
-//!   triggers (gas / brake), Shift / Ctrl lean (left stick up / down), and
-//!   the mouse's left / right buttons are the right / left shoulders.
-//!   `gameinput::mouse` applies it; [`seat`] tells it where the player sits.
-//! - No vehicle camera auto-center (`controls.ini` `vehicle_auto_center = 0`,
-//!   or `OCEAN_BAY_VEHICLE_AUTO_CENTER=0`): the call to the follow camera's
-//!   auto-center update is hooked; while the player is in a vehicle the
-//!   camera is held where the player left it, its springs at rest.
+//! `controls.ini` `vehicle_auto_center` (or `OCEAN_BAY_VEHICLE_AUTO_CENTER`):
+//! `1`/`on` stock; `0`/`off` the follow camera's auto-center update is
+//! bypassed while the player is in a vehicle (the camera stays where the
+//! player left it, its springs at rest); `auto` holds it free for 1.5 s
+//! after mouse motion, then lets it centre smoothly.
 //!
-//! Ported (reduced) from Darner (`crates/darner-hle/src/mousehook.rs`,
-//! GPL-3.0, TrustNo1; the same upstream as `crate::mousehook`): the seat read from the
-//! title's entity / component state, and the auto-center bypass.
+//! Ported (reduced: no keyboard driving, no F8 hotkey) from
+//! gamingwithhomie's fork (`crates/ocean-bay-hle/src/vehicle.rs`, GPL-3.0-or-later,
+//! main at 459db13), itself from Darner (`darner-hle/src/mousehook.rs`,
+//! GPL-3.0, TrustNo1): the seat read from the title's entity / component
+//! state, and the auto-center bypass.
 
 use std::cell::RefCell;
 use std::sync::LazyLock;
@@ -25,7 +21,77 @@ use std::time::Instant;
 
 use ocean_bay_loader::callhook::{self, Regs};
 
-use crate::modules::gameinput::mouse::{self, AutoCenterMode};
+/// How the vehicle camera auto-centres.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub enum AutoCenterMode {
+    /// Stock title behavior.
+    #[default]
+    On = 0,
+    /// Hold the camera free for 1.5 s after mouse motion, then centre smoothly.
+    Auto = 1,
+    /// Never auto-centre while in a vehicle.
+    Off = 2,
+}
+
+impl AutoCenterMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::On => "on",
+            Self::Auto => "auto",
+            Self::Off => "off",
+        }
+    }
+
+    pub fn from_u8(v: u8) -> Self {
+        match v {
+            1 => Self::Auto,
+            2 => Self::Off,
+            _ => Self::On,
+        }
+    }
+
+    pub fn parse(v: &str) -> Option<Self> {
+        match v.trim().to_ascii_lowercase().as_str() {
+            "auto" | "delay" | "pc" => Some(Self::Auto),
+            "0" | "off" | "false" | "no" => Some(Self::Off),
+            "1" | "on" | "true" | "yes" => Some(Self::On),
+            _ => None,
+        }
+    }
+}
+
+/// `vehicle_auto_center` from `controls.ini` (`OCEAN_BAY_CONTROLS_INI`, else the
+/// folder above `ocean-bay.exe`'s, else `ocean-bay.exe`'s own), else
+/// `OCEAN_BAY_VEHICLE_AUTO_CENTER`; `auto` (GIMZZY) when neither is set; F10 changes it live.
+fn configured_mode() -> AutoCenterMode {
+    let mut from_ini = None;
+    if let Ok(exe) = std::env::current_exe() {
+        let candidates = [
+            std::env::var_os("OCEAN_BAY_CONTROLS_INI").map(std::path::PathBuf::from),
+            exe.parent().and_then(|p| p.parent()).map(|r| r.join("controls.ini")),
+            exe.parent().map(|p| p.join("controls.ini")),
+        ];
+        for path in candidates.into_iter().flatten() {
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                from_ini = ini_mode(&text);
+                break;
+            }
+        }
+    }
+    from_ini
+        .or_else(|| {
+            std::env::var("OCEAN_BAY_VEHICLE_AUTO_CENTER").ok().and_then(|v| AutoCenterMode::parse(&v))
+        })
+        .unwrap_or(AutoCenterMode::Auto)
+}
+
+fn ini_mode(text: &str) -> Option<AutoCenterMode> {
+    text.lines()
+        .filter_map(|line| line.split([';', '#']).next().unwrap_or("").split_once('='))
+        .find(|(k, _)| k.trim().eq_ignore_ascii_case("vehicle_auto_center"))
+        .and_then(|(_, v)| AutoCenterMode::parse(v))
+}
 
 /// The first 16 hex digits of build 1.0.2.1's BLAKE3 hash.
 const BUILD_1_0_2_1: &str = "b99f876b74d4a77f";
@@ -84,7 +150,6 @@ const VEH_SEAT_COMP_SLOT_OFF: usize = 0x77;
 static BASE: AtomicUsize = AtomicUsize::new(0);
 static AC_AFTER: AtomicUsize = AtomicUsize::new(0);
 static AC_HOOKED: AtomicBool = AtomicBool::new(false);
-static KEYBOARD_DRIVING: AtomicBool = AtomicBool::new(false);
 static AUTO_CENTER_MODE: AtomicU8 = AtomicU8::new(AutoCenterMode::On as u8);
 static LAST_MOUSE_MOVE_US: AtomicU64 = AtomicU64::new(0);
 static START: LazyLock<Instant> = LazyLock::new(Instant::now);
@@ -177,41 +242,26 @@ fn ptr_ok_u16(at: u64) -> bool {
     at >= 0x1_0000 && (at >> 47) == 0 && (at & 1) == 0
 }
 
-/// Keyboard driving is on (and the build known).
-pub fn keyboard_driving() -> bool {
-    KEYBOARD_DRIVING.load(Ordering::Relaxed)
-}
-
 /// Turns on what `controls.ini` / the environment ask for, if the image is
 /// build 1.0.2.1 (`blake3_hex`).
 ///
 /// # Safety
 /// `base` is the mapped title image and no title thread runs yet.
 pub unsafe fn install(blake3_hex: &str, base: usize) {
-    let driving = mouse::keyboard_driving_wanted();
-    let ac_mode = mouse::vehicle_auto_center_mode();
-    let hook_auto_center = ac_mode != AutoCenterMode::On || crate::mousehook::active();
-    if !driving && !hook_auto_center {
+    let ac_mode = configured_mode();
+    if ac_mode == AutoCenterMode::On {
         return;
     }
     if !blake3_hex.to_ascii_lowercase().starts_with(BUILD_1_0_2_1) {
         tracing::warn!(
-            "vehicle controls: not for this build, keyboard driving and the auto-center switch stay off"
+            "vehicle controls: not for this build, the auto-center switch stays off"
         );
         return;
     }
     BASE.store(base, Ordering::Release);
     AUTO_CENTER_MODE.store(ac_mode as u8, Ordering::Release);
-    if driving {
-        KEYBOARD_DRIVING.store(true, Ordering::Relaxed);
-        tracing::info!(
-            "vehicle controls: keyboard driving on (W / S are gas / brake at the wheel)"
-        );
-    }
-    if hook_auto_center {
-        // SAFETY: the caller's promise.
-        unsafe { install_auto_center(base, ac_mode) };
-    }
+    // SAFETY: the caller's promise.
+    unsafe { install_auto_center(base, ac_mode) };
 }
 
 /// # Safety
@@ -238,7 +288,7 @@ unsafe fn install_auto_center(base: usize, mode: AutoCenterMode) {
             AC_HOOKED.store(true, Ordering::Release);
             tracing::info!(
                 mode = mode.as_str(),
-                "vehicle controls: camera auto-center hook installed (F8 cycles auto/off/on)"
+                "vehicle controls: camera auto-center hook installed "
             );
         }
         Err(e) => {
@@ -333,7 +383,7 @@ unsafe fn hold(ac: u64, h: f32, p: f32) {
 
 /// The title is in play: no front end, pause or map, and a local player.
 fn in_play(base: usize) -> bool {
-    if crate::mapmouse::is_map_active() {
+    if crate::mouselook::map_active() {
         return false;
     }
     // SAFETY: `.data` globals of the 1.0.2.1 image.

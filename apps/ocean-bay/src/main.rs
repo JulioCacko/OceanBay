@@ -7,16 +7,13 @@ mod advisor;
 mod agility;
 mod census;
 mod copyback;
+mod display_mode;
 mod heap_events;
 mod hooks;
-mod host_name;
-mod hud_virtual;
 mod inspect;
 mod mips;
-mod mods;
-#[cfg(windows)]
-mod nvprofile;
 mod pieces;
+mod precompile;
 mod run;
 mod shader;
 mod subrender;
@@ -35,15 +32,15 @@ use clap::{Parser, Subcommand, ValueEnum};
     about = "Run an Xbox Series title natively on Windows"
 )]
 struct Cli {
-    /// Display language (e.g. en, de, fr, es, pl, pt-BR, tr, zh-CN, zh-TW, auto).
-    #[arg(long, global = true, value_name = "TAG")]
-    lang: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
 
 #[derive(Subcommand)]
 enum Command {
+    /// Bundle play.log, the other logs and the settings files into a .zip (Windows user name removed) for a bug report.
+    #[command(name = "ziplogs", alias = "zip-logs")]
+    ZipLogs,
     /// Summarise one PE image: headers, sections, imports, TLS, build id.
     Inspect {
         file: PathBuf,
@@ -101,6 +98,11 @@ enum Command {
         /// Worker threads (default: every logical core).
         #[arg(long)]
         jobs: Option<usize>,
+        /// Translate as the layer's retry after a host refusal does
+        /// (`ocean_bay_shader::emit::translate_conservative`; with
+        /// `OCEAN_BAY_HOST_MIN_WAVE` and `OCEAN_BAY_HOST_MAX_WAVE` for the host's waves).
+        #[arg(long)]
+        conservative: bool,
     },
     /// Prepare, map and bind a title executable; with --execute, run it.
     Run {
@@ -114,10 +116,9 @@ enum Command {
         /// Actually start the title. Without it, stop after binding.
         #[arg(long)]
         execute: bool,
-        /// The console model the title sees (device type, memory). Without
-        /// it, the one chosen in the settings menu, else Series X.
-        #[arg(long, value_enum)]
-        console: Option<Console>,
+        /// The console model the title sees (device type, memory).
+        #[arg(long, value_enum, default_value_t = Console::SeriesX)]
+        console: Console,
         /// The title's budget for streamed memory (texture levels and
         /// geometry) in MB, in place of the one it sets for the console it
         /// sees: for a card with less memory than that console. Lower
@@ -137,22 +138,27 @@ enum Command {
     /// Show the paths the environment gives (`OCEAN_BAY_GAME_DIR`,
     /// `OCEAN_BAY_CACHE_DIR`, `OCEAN_BAY_DATA_DIR`) and check them.
     Config,
-    /// Bundle the latest logs and settings into a `.zip` with the Windows
-    /// username stripped out for safe bug reports.
-    ZipLogs,
-    /// Inspect or set NVIDIA's shader heap (driver setting `0x001ABC0F`) to
-    /// 1024 or 2048 MiB to prevent `0x887A0005` Device Lost crashes.
-    #[cfg(windows)]
-    NvProfile {
-        /// Set the shader heap to 1024 or 2048 MiB (requires Administrator).
-        #[arg(long, value_name = "MB")]
-        mb: Option<u32>,
-        /// Remove the "OceanBay (shader heap)" profile (requires Administrator).
+    /// Put NVIDIA's shader heap setting into this program's driver profile
+    /// (`ocean-bay-gpu` `nvprofile.rs`). Exit code 0 set, 1 failed, 2 needs
+    /// administrator rights, 3 nothing to do here.
+    Nvprofile,
+    /// Make the game's pipelines before play, outside the game: translate
+    /// the shaders in the given files (the game's shaders.rpf, its exe and
+    /// DLLs) and create every pipeline earlier runs listed, on every
+    /// processor, into the caches the game loads (`OCEAN_BAY_CACHE_DIR`). Run it
+    /// with the game's `OCEAN_BAY_*` switches; resumable.
+    Precompile {
+        /// Files or folders to translate the shaders of (none: only the listed pipelines).
+        paths: Vec<PathBuf>,
+        /// Only the pipelines runs drew with, and the compute pipelines.
         #[arg(long)]
-        remove: bool,
-        /// Extra executable names to include alongside `ocean-bay.exe`.
-        #[arg(long = "exe", value_name = "EXE")]
-        exes: Vec<String>,
+        used_only: bool,
+        /// Return at once when nothing changed since the last precompile.
+        #[arg(long)]
+        if_needed: bool,
+        /// Threads (default: every logical processor).
+        #[arg(long)]
+        jobs: Option<usize>,
     },
 }
 
@@ -162,7 +168,7 @@ enum Unimplemented {
     Zero,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[derive(Clone, Copy, ValueEnum)]
 enum Console {
     SeriesX,
     SeriesS,
@@ -171,10 +177,11 @@ enum Console {
 fn main() -> Result<()> {
     agility::choose();
     ocean_bay_core::logging::init();
+    // GIMZZY: author notice (GPL-3.0 section 7(b), COPYRIGHT-GIMZZY.txt).
+    tracing::info!("start: OceanBay v0.2.0 (based on GIMZZY larp)");
     ocean_bay_tracy::thread_name("ocean-bay-main");
     ocean_bay_tracy::wait_for_profiler();
     let cli = Cli::parse();
-    ocean_bay_core::i18n::initialize(cli.lang.as_deref());
     match cli.command {
         Command::Inspect {
             file,
@@ -198,13 +205,14 @@ fn main() -> Result<()> {
             pipelines,
             list,
             jobs,
+            conservative,
         } => {
             // `OCEAN_BAY_VIEW_LIMIT=<null slot>`: translate as on a host whose view heap is capped
             // there, with the end of the title's slots that follows from it.
             if let Some(n) = std::env::var("OCEAN_BAY_VIEW_LIMIT").ok().and_then(|v| v.parse().ok()) {
                 ocean_bay_hle::translate_as_host(n);
             }
-            translate::run(paths, validate, pipelines, list, jobs)
+            translate::run(paths, validate, pipelines, list, jobs, conservative)
         }
         Command::Run {
             exe,
@@ -216,42 +224,13 @@ fn main() -> Result<()> {
             card_budget,
             title_args,
         } => {
-            // The start options chosen in the settings menu, where the
-            // environment and the command line leave them.
-            let (stream_budget, card_budget) = run::menu_choices(&exe, stream_budget, card_budget);
-            if execute {
-                // Before anything that can pull a mod in (see `host_name::apply`).
-                let host = host_name::apply();
-                advisor::check();
-                mods::load_all(host);
-            }
-            run::run(
-                &exe,
-                unimplemented,
-                strict,
-                execute,
-                console,
-                stream_budget,
-                card_budget,
-                &title_args,
-            )
+            advisor::check();
+            run::run(&exe, unimplemented, strict, execute, console, stream_budget, card_budget, &title_args)
         }
-        Command::Config => show_config(),
         Command::ZipLogs => ziplogs::run(),
-        #[cfg(windows)]
-        Command::NvProfile { mb, remove, exes } => {
-            let own = std::env::current_exe()
-                .ok()
-                .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()));
-            let names = nvprofile::exe_names(own.as_deref(), &exes);
-            if remove {
-                nvprofile::remove()
-            } else if let Some(mb) = mb {
-                nvprofile::install(mb, &names)
-            } else {
-                nvprofile::status(&names)
-            }
-        }
+        Command::Config => show_config(),
+        Command::Nvprofile => std::process::exit(ocean_bay_hle::nvprofile::command()),
+        Command::Precompile { paths, used_only, if_needed, jobs } => precompile::run(paths, used_only, if_needed, jobs),
     }
 }
 
@@ -262,9 +241,6 @@ fn show_config() -> Result<()> {
         Some(p) => format!("{}  (does not exist)", p.display()),
         None => "(not set)".to_owned(),
     };
-    let tag = ocean_bay_core::i18n::language();
-    let lang_name = ocean_bay_core::i18n::language_name(tag).unwrap_or(tag);
-    println!("language    : {tag} ({lang_name})");
     println!("game_dir    : {game}");
     println!("cache_dir   : {}", cfg.cache_dir.display());
     println!("data_dir    : {}", cfg.data_dir.display());

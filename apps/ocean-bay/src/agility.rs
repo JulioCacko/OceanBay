@@ -12,6 +12,9 @@
 //! two files (the package `Microsoft.Direct3D.D3D12` on nuget.org, its
 //! `build/native/bin/x64`; both redistributable) go into `D3D12\` beside
 //! `ocean-bay.exe`. vkd3d-proton reads neither export.
+//!
+//! `OCEAN_BAY_RT_POSITION_FETCH=1` loads the 1.722.0-preview runtime from `D3D12-sm610\` in
+//! place of this one, before the device (`ocean_bay_gpu` `posfetch`).
 
 use std::sync::atomic::{AtomicU32, Ordering};
 

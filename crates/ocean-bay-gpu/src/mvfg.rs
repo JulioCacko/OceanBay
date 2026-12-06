@@ -584,6 +584,7 @@ impl Context {
 }
 
 /// Whether [`interface`] can run: its shader compiled (the first call compiles it).
+#[allow(dead_code)]
 pub(crate) fn interface_ready() -> bool {
     crate::host::host().is_some_and(|host| shared(&host.device).is_ok())
 }
@@ -593,6 +594,7 @@ pub(crate) fn interface_ready() -> bool {
 /// `picture`'s, unmoved, so the interface does not move with the scene. `picture` and `hudless` of `size` and
 /// `format`, in the state of a shader's read outside the pixel stage; the outputs in that of unordered access; each
 /// left as it was. Err: what failed.
+#[allow(dead_code)]
 pub(crate) fn interface(
     list: &ID3D12GraphicsCommandList,
     picture: &ID3D12Resource,

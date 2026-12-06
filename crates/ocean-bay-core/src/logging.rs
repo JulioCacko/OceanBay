@@ -53,9 +53,9 @@ const CAP: LevelFilter = if cfg!(feature = "diagnostics") {
 };
 
 /// The filter without `OCEAN_BAY_LOG`: info, and in a diagnostics build the
-/// debug lines of the layer's own crates (every target starting `ocean-bay`).
+/// debug lines of the layer's own crates (every target starting `ocean_bay`).
 const DEFAULT: &str = if cfg!(feature = "diagnostics") {
-    "info,ocean-bay=debug"
+    "info,ocean_bay=debug"
 } else {
     "info"
 };

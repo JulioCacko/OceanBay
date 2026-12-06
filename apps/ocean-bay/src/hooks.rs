@@ -103,219 +103,6 @@ pub fn audio_mix_unlock(blake3_hex: &str, base: usize) {
     }
 }
 
-/// Computes the 2 MiB-aligned UI memory pool size for two 3840x2160 legacy UI
-/// surfaces plus two `w x h` RGBA8 64 KiB-tiled (`SW_64KB_D_X`, 128x128 px/tile)
-/// UI targets. The title asserts at `+0x247AF2D` that at most `0x1FFFFF` bytes
-/// remain unused in this pool (Issues #7 & #14).
-pub fn ui_pool_bytes_for(w: u32, h: u32) -> u32 {
-    ui_pool_bytes_for_layout((3840, 2160), (w, h))
-}
-
-pub(crate) fn ui_pool_bytes_for_layout(legacy: (u32, u32), output: (u32, u32)) -> u32 {
-    let surface_64k = |(width, height): (u32, u32)| -> u64 {
-        u64::from(width.div_ceil(128)) * u64::from(height.div_ceil(128)) * 65_536
-    };
-    let total = surface_64k(legacy) * 2 + surface_64k(output) * 2;
-    total.next_multiple_of(2 << 20) as u32
-}
-
-const RETAIL_BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
-
-/// The settings collection's copy (`0x1D70750`), which every settings store
-/// goes through (the init's apply, the runtime updates, the backups): its
-/// last store of the video block and the `vzeroupper` after it (11 bytes).
-/// The video settings start at collection `+0x450`, so the legacy UI flag is
-/// at `+0x638` (settings `+0x1E8`, byte), the legacy UI size at
-/// `+0x63C/+0x640` (`+0x1EC/+0x1F0`) and the output size at `+0x654/+0x658`
-/// (`+0x204/+0x208`).
-const SETTINGS_COPY: u32 = 0x01d7_0b98;
-const STOCK_SETTINGS_COPY: &str = "9d8829e6720f7624fd7004b8905ccfd6e1d9c6610ec186100f8350e091344038";
-const SETTINGS_COPY_LEN: usize = 11;
-/// Padding (`int3`, 60 bytes from `0x55FF284`) between two functions, inside
-/// the mapped code.
-const SETTINGS_CAVE: u32 = 0x055f_f285;
-const SETTINGS_CAVE_LEN: usize = 59;
-
-/// Our code for the cave: the copy's store (as `vmovdqu`, the same store),
-/// then the three settings as Series S has them, with `output` as the output,
-/// and the jump back after the patched site.
-fn settings_cave_bytes(base: usize, output: (u32, u32), legacy: (u32, u32), stage: Option<usize>) -> anyhow::Result<Vec<u8>> {
-    let pair = |w: u32, h: u32| (u64::from(h) << 32 | u64::from(w)).to_le_bytes();
-    let mut cave = Vec::with_capacity(SETTINGS_CAVE_LEN);
-    cave.extend_from_slice(&[0xc5, 0xfe, 0x7f, 0x86, 0x38, 0x06, 0, 0]); // vmovdqu [rsi+0x638], ymm0
-    cave.extend_from_slice(&[0xc6, 0x86, 0x38, 0x06, 0, 0, 0x01]); // mov byte [rsi+0x638], 1
-    if let Some(stage) = stage {
-        // The same aligned pair is read by the redirected UI-size references.
-        // Keeping one source of truth permits a later frame-boundary update.
-        cave.extend_from_slice(&[0x48, 0x8b, 0x05]); // mov rax, [rip + disp32]
-        let next = base + SETTINGS_CAVE as usize + cave.len() + 4;
-        let displacement = i32::try_from(stage as i64 - next as i64)?;
-        cave.extend_from_slice(&displacement.to_le_bytes());
-    } else {
-        cave.extend_from_slice(&[0x48, 0xb8]); // mov rax, legacy size
-        cave.extend_from_slice(&pair(legacy.0, legacy.1));
-    }
-    cave.extend_from_slice(&[0x48, 0x89, 0x86, 0x3c, 0x06, 0, 0]); // mov [rsi+0x63c], rax
-    cave.extend_from_slice(&[0x48, 0xb8]); // mov rax, output size
-    cave.extend_from_slice(&pair(output.0, output.1));
-    cave.extend_from_slice(&[0x48, 0x89, 0x86, 0x54, 0x06, 0, 0]); // mov [rsi+0x654], rax
-    cave.extend_from_slice(&[0xc5, 0xf8, 0x77]); // vzeroupper
-    let back = i64::from(SETTINGS_COPY) + SETTINGS_COPY_LEN as i64 - (i64::from(SETTINGS_CAVE) + cave.len() as i64 + 5);
-    cave.push(0xe9); // jmp back
-    cave.extend_from_slice(&i32::try_from(back)?.to_le_bytes());
-    anyhow::ensure!(cave.len() <= SETTINGS_CAVE_LEN, "settings cave code too long");
-    Ok(cave)
-}
-
-/// `jmp cave` and NOPs over the copy's last store.
-fn settings_copy_bytes() -> anyhow::Result<[u8; SETTINGS_COPY_LEN]> {
-    let mut site = [0x90; SETTINGS_COPY_LEN];
-    site[0] = 0xe9;
-    let to = i64::from(SETTINGS_CAVE) - (i64::from(SETTINGS_COPY) + 5);
-    site[1..5].copy_from_slice(&i32::try_from(to)?.to_le_bytes());
-    Ok(site)
-}
-
-/// Replace the allocator's `mov ecx, immediate` with a read of a mutable
-/// size. The call stub preserves flags and has the same net stack effect.
-fn ui_pool_load_stub(address: usize) -> Vec<u8> {
-    let mut code = vec![0x48, 0xb9]; // mov rcx, address
-    code.extend_from_slice(&(address as u64).to_le_bytes());
-    code.extend_from_slice(&[0x8b, 0x09, 0xc3]); // mov ecx, [rcx]; ret
-    code
-}
-
-/// Darner's native output profile (GPL-3.0-or-later). Verify the mode, scale
-/// and pool together before changing the mapped image or starting title threads.
-pub unsafe fn ultrawide_output(hash: &str, base: usize, series_s: bool, output: (u32, u32), legacy: (u32, u32)) -> anyhow::Result<()> {
-    anyhow::ensure!(hash == RETAIL_BUILD, "unsupported build for native ultrawide output");
-    let mode = base + 0x0615_c100;
-    let scale = base + 0x028f_1e7e;
-    let (pool, stock_pool) = if series_s {
-        (base + 0x0247_ad45, [0xb8, 0, 0, 0x20, 5])
-    } else {
-        (base + 0x0247_ad4a, [0xb9, 0, 0, 0, 4])
-    };
-    // SAFETY: the caller holds the mapped retail image, identified above.
-    unsafe {
-        let stock_mode = (mode as *const [u8; 16]).read_unaligned();
-        anyhow::ensure!(blake3::hash(&stock_mode).to_hex().as_str() ==
-            "abfb5438d8153b6a0b8d08f33f4f0066e5383925b55aacc5f669131f3f51d4cf", "unexpected SDR mode");
-        let stock_scale = (2.0f32 / 3.0).to_le_bytes();
-        anyhow::ensure!((scale as *const [u8; 4]).read_unaligned() == stock_scale, "unexpected temporal scale");
-        anyhow::ensure!((pool as *const [u8; 5]).read_unaligned() == stock_pool, "unexpected UI pool");
-        let copy = base + SETTINGS_COPY as usize;
-        let cave = base + SETTINGS_CAVE as usize;
-        let stock_copy = (copy as *const [u8; SETTINGS_COPY_LEN]).read_unaligned();
-        anyhow::ensure!(blake3::hash(&stock_copy).to_hex().as_str() == STOCK_SETTINGS_COPY, "unexpected settings copy");
-        let code = settings_cave_bytes(base, output, legacy, crate::hud_virtual::stage_address())?;
-        let jump = settings_copy_bytes()?;
-        anyhow::ensure!((cave as *const [u8; SETTINGS_CAVE_LEN]).read_unaligned() == [0xcc; SETTINGS_CAVE_LEN], "unexpected settings padding");
-        let mut new_mode = stock_mode;
-        new_mode[..4].copy_from_slice(&output.0.to_le_bytes());
-        new_mode[4..8].copy_from_slice(&output.1.to_le_bytes());
-        let mut new_pool = stock_pool;
-        new_pool[1..].copy_from_slice(&ui_pool_bytes_for_layout(legacy, output).to_le_bytes());
-        ocean_bay_loader::patch(cave, &[0xcc; SETTINGS_CAVE_LEN][..code.len()], &code)?;
-        ocean_bay_loader::patch(copy, &stock_copy, &jump)?;
-        ocean_bay_loader::patch(mode, &stock_mode, &new_mode)?;
-        ocean_bay_loader::patch(scale, &stock_scale, &1.0f32.to_le_bytes())?;
-        if let Some(address) = crate::hud_virtual::pool_address() {
-            // A live resize may temporarily need the previous layout's pool.
-            // The title's assert assumes the pool is within 2 MiB of the
-            // exact current allocation, which is not true if it has grown.
-            let check = base + 0x0247_af2b;
-            let stock_check = [0x76, 0x01];
-            let oversized_ok = [0xeb, 0x01];
-            anyhow::ensure!((check as *const [u8; 2]).read_unaligned() == stock_check, "unexpected UI pool size check");
-            // SAFETY: the aligned writable word belongs to our HUD storage;
-            // the stub is installed before title threads start.
-            (address as *mut std::sync::atomic::AtomicU32)
-                .write(std::sync::atomic::AtomicU32::new(ui_pool_bytes_for_layout(legacy, output)));
-            ocean_bay_loader::call_stub(pool, &stock_pool, &ui_pool_load_stub(address))?;
-            ocean_bay_loader::patch(check, &stock_check, &oversized_ok)?;
-        } else {
-            ocean_bay_loader::patch(pool, &stock_pool, &new_pool)?;
-        }
-    }
-    Ok(())
-}
-
-/// Patches the Series X (`+0x247AD4A`) and Series S (`+0x247AD45`) UI memory
-/// pool sizes in the retail build when a custom output resolution is requested,
-/// preventing the `+0x247AF2D` (`exit -2147483645`) assert at `System Init`.
-pub fn ui_pool_for_resolution(blake3_hex: &str, base: usize, series_s: bool, (w, h): (u32, u32)) {
-    const UI_POOL_X: usize = 0x0247_AD4A; // mov ecx, 0x04000000 (64 MiB)
-    const UI_POOL_S: usize = 0x0247_AD45; // mov eax, 0x05200000 (82 MiB)
-    if blake3_hex != RETAIL_BUILD {
-        return;
-    }
-    // Stock Series X @ 3840x2160 (legacy flag 0) and Stock Series S @ 1920x1080 need no patch.
-    if (!series_s && (w, h) == (3840, 2160)) || (series_s && (w, h) == (1920, 1080)) {
-        return;
-    }
-    let pool = ui_pool_bytes_for(w, h);
-    let bytes = pool.to_le_bytes();
-    let (rva, expected, replacement) = if series_s {
-        (
-            UI_POOL_S,
-            [0xB8, 0x00, 0x00, 0x20, 0x05],
-            [0xB8, bytes[0], bytes[1], bytes[2], bytes[3]],
-        )
-    } else {
-        (
-            UI_POOL_X,
-            [0xB9, 0x00, 0x00, 0x00, 0x04],
-            [0xB9, bytes[0], bytes[1], bytes[2], bytes[3]],
-        )
-    };
-    // SAFETY: verified retail build hash and exact stock opcode bytes before patching.
-    match unsafe { ocean_bay_loader::patch(base + rva, &expected, &replacement) } {
-        Ok(()) => {
-            tracing::info!(
-                width = w,
-                height = h,
-                pool_mb = pool >> 20,
-                "hook: UI memory pool patched for custom resolution"
-            );
-            println!(
-                "resolution     UI memory pool adjusted to {} MiB for {w}x{h}",
-                pool >> 20
-            );
-        }
-        Err(e) => {
-            tracing::warn!("hook: UI pool at title+{rva:#x} not patched: {e}");
-        }
-    }
-}
-
-#[cfg(test)]
-mod ui_pool_tests {
-    use super::{SETTINGS_CAVE, settings_cave_bytes, ui_pool_bytes_for, ui_pool_bytes_for_layout};
-
-    #[test]
-    fn settings_copy_reads_the_shared_hud_size() {
-        let base = 0x1_4000_0000usize;
-        let stage = base + 0x0800_0000;
-        let cave = settings_cave_bytes(base, (3440, 1440), (5160, 2160), Some(stage)).unwrap();
-        let load = cave.windows(3).position(|bytes| bytes == [0x48, 0x8b, 0x05]).unwrap();
-        let displacement = i32::from_le_bytes(cave[load + 3..load + 7].try_into().unwrap());
-        let next = base + SETTINGS_CAVE as usize + load + 7;
-        assert_eq!(next.checked_add_signed(displacement as isize), Some(stage));
-    }
-
-    #[test]
-    fn ui_pool_matches_known_console_and_1440p_sizes() {
-        assert_eq!(ui_pool_bytes_for(1920, 1080), 0x0520_0000); // 82 MiB (exact Series S stock)
-        assert_eq!(ui_pool_bytes_for(2560, 1440), 0x05E0_0000); // 94 MiB (exact Darner 1440p)
-        assert_eq!(ui_pool_bytes_for(3840, 2160), 0x0800_0000); // 128 MiB (exact Darner 4K S)
-        assert_eq!(ui_pool_bytes_for(1664, 936), 0x04E0_0000); // 78 MiB
-        assert_eq!(ui_pool_bytes_for(1280, 720), 0x0480_0000); // 72 MiB
-        assert_eq!(ui_pool_bytes_for_layout((5160, 2160), (3440, 1440)), 128 << 20);
-        assert_eq!(ui_pool_bytes_for_layout((3840, 2160), (3440, 1440)), 106 << 20);
-    }
-}
-
 /// The write-combined heap's size given to the title in place of the
 /// console's: the most its allocator's u32 offsets hold, on the heap's
 /// 2 MiB pages.
@@ -372,6 +159,7 @@ pub fn capacities(blake3_hex: &str, base: usize) {
         return;
     };
     ocean_bay_hle::title_wc_heap(base + c.wc_heap_allocator);
+    backbuffer_budget(c, base);
     // The heap committed as it is used: both entries hooked, or the heap
     // stays the title's own commit (at the size patched below).
     let entries = [
@@ -488,6 +276,255 @@ pub fn capacities(blake3_hex: &str, base: usize) {
         ALIAS_PAGES as usize >> 4,
         c.alias_pages.len()
     );
+}
+
+/// The budget of the block the title's back buffers are carved from, sized
+/// for this run's output where it is not 4K. `tex_backbuffers_create_q`
+/// (title+0x247AD10; once, from the render thread's device init) hands a
+/// budget by console class to an allocation hook, which takes one block of
+/// that size and carves every back buffer from it; the title then breaks
+/// unless under 2 MiB of the block is left. So the budget is the use
+/// rounded up to 2 MiB, not a most, and the stock Series X one (two 4K
+/// buffers) starts at no other output.
+///
+/// The use here: two back buffers of the output's size and two of the UI
+/// plane's, which `ocean_bay_hle::settings` `ui_layout` turns on at 4K for every
+/// other output; each is this layer's own footprint of an RGBA8 target
+/// (`ocean_bay_gpu` `resource.rs` `footprint`: 64 KiB tiles of 128x128).
+/// 1920x1080 0x5200000, 2560x1440 0x5E00000, 1664x936 0x4E00000, 1280x720
+/// 0x4800000. Patched now where the run's size is known (the environment),
+/// else at the title's first settings apply, which names it and comes
+/// before the device is made.
+// shortcut: two buffers a set (the title makes three with triple buffering
+// on) of four bytes a pixel, at the size asked for (the title takes the
+// nearest of its listed modes).
+fn backbuffer_budget(c: &ocean_bay_game::hooks::Capacities, base: usize) {
+    let sites = c.backbuffer_budget;
+    if let Some((w, h)) = ocean_bay_hle::settings::output_size() {
+        patch_backbuffer_budget(&sites, base, w, h);
+    }
+    ocean_bay_hle::settings::on_output(move |w, h| patch_backbuffer_budget(&sites, base, w, h));
+}
+
+/// The budget for a `w` x `h` output, or `None` at 4K (the stock).
+pub(crate) fn backbuffer_budget_for(w: u32, h: u32) -> Option<u32> {
+    if (w, h) == (3840, 2160) || w == 0 || h == 0 {
+        return None;
+    }
+    let surface = |w: u32, h: u32| u64::from(w.div_ceil(128)) * u64::from(h.div_ceil(128)) * 0x10000;
+    u32::try_from((2 * surface(3840, 2160) + 2 * surface(w, h)).next_multiple_of(0x20_0000)).ok()
+}
+
+/// The back-buffer block's budget patched for a `w` x `h` output, once a run.
+fn patch_backbuffer_budget(sites: &[(usize, u8, u32); 2], base: usize, w: u32, h: u32) {
+    static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let Some(size) = backbuffer_budget_for(w, h) else { return };
+    if DONE.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let mut patched = 0;
+    for &(rva, opcode, stock) in sites {
+        let code = |n: u32| {
+            let mut code = [opcode; 5];
+            code[1..].copy_from_slice(&n.to_le_bytes());
+            code
+        };
+        // SAFETY: the table is for this exact image, mapped at `base`; the
+        // stock bytes are compared before the write; the back buffers'
+        // creation, the only code that runs these, has not run yet.
+        match unsafe { ocean_bay_loader::patch(base + rva, &code(stock), &code(size)) } {
+            Ok(()) => patched += 1,
+            Err(e) => tracing::warn!("hook: back-buffer budget at title+{rva:#x} not patched: {e}"),
+        }
+    }
+    tracing::info!("hook: back-buffer block of {size:#x} bytes for a {w}x{h} output (the UI plane at 4K), {patched} of 2 budgets patched");
+}
+
+/// `sub_140BC0380(this, size, slot)` as it was.
+static SLOT_ENSURE_ORIGINAL: AtomicUsize = AtomicUsize::new(0);
+/// The allocator's recursive critical section, as the image has it: the
+/// object, the lock and the unlock.
+static ALLOCATOR_LOCK_OBJECT: AtomicUsize = AtomicUsize::new(0);
+static ALLOCATOR_LOCK: AtomicUsize = AtomicUsize::new(0);
+static ALLOCATOR_UNLOCK: AtomicUsize = AtomicUsize::new(0);
+/// The allocator's capacity, watermark and two list heads, and whether the
+/// one-shot log of them has run.
+static RANGE_GLOBALS: [AtomicUsize; 4] = [const { AtomicUsize::new(0) }; 4];
+static RANGE_LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The slot ensure's arguments and result, and the lock's one argument.
+type SlotEnsureFn = unsafe extern "system" fn(usize, u32, usize) -> usize;
+type LockFn = unsafe extern "system" fn(usize);
+
+/// Says once what the allocator's globals hold: the node array's capacity,
+/// the free-range watermark and the two reserved list heads, and whether the
+/// heads are the init's adjacent top pair (values `capacity-2`/`capacity-1`,
+/// one apart, as the init at `+0x5BA9270` sets them — the globals themselves
+/// sit two bytes apart, `0x908f030`/`0x908f032`). That is what makes the
+/// free-node patch's `jbe` exactly the out-of-range half rather than a
+/// guess (issue #395, S2 §2.2).
+fn range_geometry_once() {
+    if RANGE_LOGGED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    // SAFETY: the title's four globals in its mapped image, read as the title
+    // writes them (a u32 and three u16); this is a diagnostic of values the
+    // allocator keeps for the run.
+    let (capacity, watermark, head_a, head_b) = unsafe {
+        (
+            (RANGE_GLOBALS[0].load(Ordering::Relaxed) as *const u32).read_volatile(),
+            (RANGE_GLOBALS[1].load(Ordering::Relaxed) as *const u16).read_volatile(),
+            (RANGE_GLOBALS[2].load(Ordering::Relaxed) as *const u16).read_volatile(),
+            (RANGE_GLOBALS[3].load(Ordering::Relaxed) as *const u16).read_volatile(),
+        )
+    };
+    tracing::info!(
+        capacity,
+        watermark,
+        head_a,
+        head_b,
+        "hook: range allocator's nodes, watermark, heads (heads adjacent, capacity-2/capacity-1: {})",
+        head_a.wrapping_add(1) == head_b
+    );
+}
+
+/// In place of `sub_140BC0380`: the slot's A and B sizes are read, the four
+/// free/alloc helpers are called and the tail call runs as one step under the
+/// allocator's own lock, so two workers cannot both pass the size test on one
+/// slot and overwrite a live node (issue #395: a list cycle a walker spins on,
+/// or a dangling -1 link whose merge writes 20 bytes times 0xFFFFFFFF past the
+/// array). The helpers take the same object and it is recursive (the lock at
+/// `+0x4B40` counts its owner's re-entries), so their own lock/unlock nest.
+unsafe extern "system" fn slot_ensure_locked(this: usize, size: u32, slot: usize) -> usize {
+    // SAFETY: all three are stored before the detour is placed and never change.
+    let (lock, unlock, original) = unsafe {
+        (
+            std::mem::transmute::<usize, LockFn>(ALLOCATOR_LOCK.load(Ordering::Relaxed)),
+            std::mem::transmute::<usize, LockFn>(ALLOCATOR_UNLOCK.load(Ordering::Relaxed)),
+            std::mem::transmute::<usize, SlotEnsureFn>(SLOT_ENSURE_ORIGINAL.load(Ordering::Acquire)),
+        )
+    };
+    let object = ALLOCATOR_LOCK_OBJECT.load(Ordering::Relaxed);
+    range_geometry_once();
+    // SAFETY: the allocator's own object and entry points, and the body as it
+    // was with its own arguments.
+    unsafe {
+        lock(object);
+        let out = original(this, size, slot);
+        unlock(object);
+        out
+    }
+}
+
+/// Wraps the title's 16-bit range allocator's slot ensure in the allocator's
+/// own lock and makes its free-node check reject the -1 link, in the image at
+/// `base`, if it is a build we have them for
+/// (`ocean_bay_game::hooks::RangeAllocator`). Without the first, two workers can
+/// both pass the slot size test and overwrite a live node: the free lists take
+/// a cycle (a walker spins for good) or a link becomes -1 (the merge scales it
+/// by the node's 20 bytes and writes far outside the array). Without the
+/// second, `is_free_node(-1)` is true and the "mint a node" path hands -1 to
+/// that merge. Call before the title runs.
+///
+/// Ported from the upstream range allocator
+/// (upstream PR #466, by vMohammad24, GPL-3.0-or-later; ported 2026-12-06):
+/// the same two fixes at the same three RVAs, with `ocean_bay_loader::detour`
+/// building the relay, the copy of the displaced prologue and the jump back,
+/// so no page is written executable and writable at once and no hand-written
+/// trampoline is needed.
+pub fn range_allocator(blake3_hex: &str, base: usize) {
+    const WITHOUT: &str = "#395's hang and its -1 crash are not fixed";
+    let Some(r) = ocean_bay_game::hooks::hooks(blake3_hex).and_then(|h| h.range_allocator.as_ref()) else {
+        tracing::warn!("hook: none for this build (range allocator): {WITHOUT}");
+        return;
+    };
+    for (slot, rva) in RANGE_GLOBALS.iter().zip([r.capacity, r.watermark, r.head_a, r.head_b]) {
+        slot.store(base + rva, Ordering::Relaxed);
+    }
+    ALLOCATOR_LOCK_OBJECT.store(base + r.lock_object, Ordering::Relaxed);
+    ALLOCATOR_LOCK.store(base + r.lock, Ordering::Relaxed);
+    ALLOCATOR_UNLOCK.store(base + r.unlock, Ordering::Relaxed);
+    let f = &r.slot_ensure;
+    // SAFETY: the table is for this exact image (its hash), mapped at `base`;
+    // the entry bytes are whole instructions with no rip-relative operand and
+    // no branch into them, and no title code runs yet.
+    match unsafe {
+        ocean_bay_loader::detour(
+            base + f.rva,
+            f.entry,
+            f.rip_relative,
+            slot_ensure_locked as *const () as usize,
+            &SLOT_ENSURE_ORIGINAL,
+        )
+    } {
+        Ok(()) => tracing::info!(
+            site = format_args!("{:#x}", f.rva),
+            "hook: range allocator's slot ensure runs under the allocator's lock (the race between workers is gone)"
+        ),
+        Err(e) => tracing::warn!(
+            "hook: range allocator's slot ensure at title+{:#x} not placed: {e}; {WITHOUT}",
+            f.rva
+        ),
+    }
+    let p = &r.is_free_node_head;
+    // SAFETY: as above; the patch replaces bytes it compares first with as many.
+    match unsafe { ocean_bay_loader::patch(base + p.rva, p.old, p.new) } {
+        Ok(()) => tracing::info!(
+            site = format_args!("{:#x}", p.rva),
+            "hook: range allocator's free-node check rejects the -1 link (the merge's wild write is unreachable from there)"
+        ),
+        Err(e) => tracing::warn!(
+            "hook: range allocator's free-node check at title+{:#x} not patched: {e}; {WITHOUT}",
+            p.rva
+        ),
+    }
+}
+
+#[cfg(test)]
+mod range_allocator_tests {
+    const RETAIL_BUILD: &str = "b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93";
+
+    fn range_allocator() -> ocean_bay_game::hooks::RangeAllocator {
+        ocean_bay_game::hooks::hooks(RETAIL_BUILD).and_then(|h| h.range_allocator).expect("the build's entry")
+    }
+
+    /// The free-node patch changes one byte of the check, `je` to `jbe`: same
+    /// length, same target, so the free set only ever narrows (issue #395).
+    #[test]
+    fn the_free_node_check_rejects_the_negative_index() {
+        let p = range_allocator().is_free_node_head;
+        assert_eq!(p.old.len(), p.new.len());
+        assert_eq!(p.old[7], 0x74, "je short");
+        assert_eq!(p.new[7], 0x76, "jbe short");
+        assert_eq!(&p.old[..7], &p.new[..7], "the compare is as it was");
+        assert_eq!(p.old[8], p.new[8], "the same target");
+        assert_eq!(p.old.iter().zip(p.new).filter(|(old, new)| old != new).count(), 1);
+    }
+
+    /// The slot ensure's prologue is whole instructions that fit a detour's
+    /// displacement (5 to 19 bytes) and hold no RIP-relative operand, so the
+    /// detour can move it to its copy (`ocean_bay_loader::detour`).
+    #[test]
+    fn the_slot_ensure_prologue_fits_a_detour() {
+        let f = range_allocator().slot_ensure;
+        assert_eq!(f.entry.len(), 15);
+        assert!((5..=19).contains(&f.entry.len()));
+        assert!(f.rip_relative.is_empty());
+    }
+
+    /// The allocator's globals sit where the init reads and writes them: the
+    /// capacity's dword, then the watermark and the two heads as u16s. The
+    /// globals sit two bytes apart (`+0x14`/`+0x16` from the capacity's
+    /// RVA); their VALUES are `capacity-2`/`capacity-1`, adjacent, which is
+    /// what `jbe` relies on.
+    #[test]
+    fn the_allocator_geometry_is_the_one_the_init_sets() {
+        let r = range_allocator();
+        assert_eq!(r.watermark, r.capacity + 0x12);
+        assert_eq!(r.head_a, r.capacity + 0x14);
+        assert_eq!(r.head_b, r.capacity + 0x16);
+        assert_eq!(r.head_b - r.head_a, 2);
+    }
 }
 
 /// The title's functions as they were, for the detours below, and where
@@ -1077,7 +1114,6 @@ extern "system" fn frame_token_posting(token: u64) -> u64 {
     let original: extern "system" fn(u64) -> u64 = unsafe { std::mem::transmute(POST_FRAME_TOKEN.load(Ordering::Acquire)) };
     ocean_bay_hle::reflex::frame_posted(token);
     ocean_bay_hle::dlss::render_frame_begins();
-    crate::hud_virtual::frame_begins();
     original(token)
 }
 
@@ -1687,37 +1723,12 @@ static FSR_RENDER_SIZE: AtomicUsize = AtomicUsize::new(0);
 /// The frame reset's callback that sets the sizes, as it was.
 static RESET_SIZES: AtomicUsize = AtomicUsize::new(0);
 
-/// The virtual HUD needs the frame boundary even when no external upscaler
-/// is available. Reuse an upscaler-installed hook if one already exists.
-pub fn frame_reset_for_hud(base: usize, mode: &ocean_bay_game::hooks::UpscalerMode) -> bool {
-    if POST_FRAME_TOKEN.load(Ordering::Acquire) == 0 {
-        tracing::warn!("HUD frame reset unavailable: render frame hook was not installed");
-        return false;
-    }
-    if RESET_SIZES.load(Ordering::Acquire) != 0 {
-        return true;
-    }
-    let f = &mode.reset_sizes;
-    // SAFETY: this verified build's function is patched before title threads start.
-    match unsafe { ocean_bay_loader::detour(base + f.rva, f.entry, f.rip_relative, reset_sizes as *const () as usize, &RESET_SIZES) } {
-        Ok(()) => {
-            ocean_bay_hle::dlss::reset_hooked(base + mode.reset_request);
-            true
-        }
-        Err(e) => {
-            tracing::warn!("HUD frame reset hook at title+{:#x} not placed: {e}", f.rva);
-            false
-        }
-    }
-}
-
 /// In place of `frame_reset_cb_output_render_size()`: what the settings ask
 /// of the upscaler is taken (`ocean_bay_gpu::dlss` `resetting`), then the function
 /// itself, which asks the upscaler's pick and render size, as does every
 /// callback of the reset after it.
 extern "system" fn reset_sizes() {
     ocean_bay_hle::dlss::resetting();
-    crate::hud_virtual::resetting();
     // SAFETY: what the detour stored before this could be reached: the
     // function as it was, which takes nothing and returns nothing.
     let original: extern "system" fn() = unsafe { std::mem::transmute(RESET_SIZES.load(Ordering::Acquire)) };
@@ -2136,92 +2147,6 @@ pub fn settings(blake3_hex: &str, base: usize) {
         }
     }
     ocean_bay_hle::settings::hooked(m, live);
-}
-
-/// The title's camera selector as it was, the accessor of the object that
-/// holds the view mode, and the mode's offset in it
-/// (`ocean_bay_game::hooks::FirstPerson`).
-static FIRST_PERSON_SELECT: AtomicUsize = AtomicUsize::new(0);
-static FIRST_PERSON_STATE: AtomicUsize = AtomicUsize::new(0);
-static FIRST_PERSON_MODE_AT: AtomicUsize = AtomicUsize::new(0);
-
-/// At the entry of the title's camera selector, on its camera thread: the
-/// view mode is held at first person or given back
-/// (`ocean_bay_hle::firstperson`).
-extern "C" fn first_person_selecting() {
-    // SAFETY: the title's own accessor, which takes no arguments, called on the camera thread
-    // as the title calls it.
-    let state = unsafe { std::mem::transmute::<usize, extern "C" fn() -> usize>(FIRST_PERSON_STATE.load(Ordering::Acquire)) }();
-    if state != 0 {
-        // SAFETY: the live object whose view mode the title's own test reads.
-        unsafe { ocean_bay_hle::firstperson::selecting((state + FIRST_PERSON_MODE_AT.load(Ordering::Acquire)) as *mut u32) };
-    }
-}
-
-/// In place of the camera selector, whose arguments are not known: the
-/// flags and every register a caller may pass something in are kept over
-/// [`first_person_selecting`] (called with its shadow space, the stack on
-/// 16 bytes), then the selector as it was runs with them.
-#[unsafe(naked)]
-extern "C" fn first_person_select() {
-    core::arch::naked_asm!(
-        "pushfq",
-        "push rax",
-        "push rcx",
-        "push rdx",
-        "push r8",
-        "push r9",
-        "push r10",
-        "push r11",
-        "sub rsp, 0x88",
-        "movups [rsp + 0x20], xmm0",
-        "movups [rsp + 0x30], xmm1",
-        "movups [rsp + 0x40], xmm2",
-        "movups [rsp + 0x50], xmm3",
-        "movups [rsp + 0x60], xmm4",
-        "movups [rsp + 0x70], xmm5",
-        "call {selecting}",
-        "movups xmm0, [rsp + 0x20]",
-        "movups xmm1, [rsp + 0x30]",
-        "movups xmm2, [rsp + 0x40]",
-        "movups xmm3, [rsp + 0x50]",
-        "movups xmm4, [rsp + 0x60]",
-        "movups xmm5, [rsp + 0x70]",
-        "add rsp, 0x88",
-        "pop r11",
-        "pop r10",
-        "pop r9",
-        "pop r8",
-        "pop rdx",
-        "pop rcx",
-        "pop rax",
-        "popfq",
-        "jmp qword ptr [rip + {original}]",
-        selecting = sym first_person_selecting,
-        original = sym FIRST_PERSON_SELECT,
-    )
-}
-
-/// Detours the title's camera selector in the image at `base`, if it is a
-/// build we have it for: the `first_person` option (the settings file, the
-/// menu's row, F7) then switches the title's first-person view. Call
-/// before the title runs.
-pub fn first_person(blake3_hex: &str, base: usize) {
-    let Some(p) = ocean_bay_game::hooks::hooks(blake3_hex).and_then(|h| h.first_person.as_ref()) else {
-        tracing::warn!("hook: none for this build (camera selector): the first-person option does nothing");
-        return;
-    };
-    FIRST_PERSON_STATE.store(base + p.view_state, Ordering::Release);
-    FIRST_PERSON_MODE_AT.store(p.view_mode_at, Ordering::Release);
-    let f = &p.select;
-    // SAFETY: the table is for this exact image (its hash), mapped at `base`, and no title
-    // code runs yet; the hook keeps the selector's registers and stack.
-    match unsafe {
-        ocean_bay_loader::detour(base + f.rva, f.entry, f.rip_relative, first_person_select as *const () as usize, &FIRST_PERSON_SELECT)
-    } {
-        Ok(()) => tracing::debug!("hook: the camera selector at title+{:#x} (first-person view, F7 or the menu)", f.rva),
-        Err(e) => tracing::warn!("hook: the camera selector at title+{:#x} not placed: {e}; the first-person option does nothing", f.rva),
-    }
 }
 
 /// Mip streaming's decisions as they were, for the diagnostics counts

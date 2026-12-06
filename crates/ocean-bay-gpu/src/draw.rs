@@ -343,7 +343,6 @@ fn every_rebound_stride_table_lives_until_the_list_is_released() {
 /// What one title list has set, and what its host list was last given.
 #[derive(Default)]
 pub(crate) struct State {
-    hud_radar_group: u8,
     pipeline: usize,
     /// View heap, sampler heap.
     heaps: [usize; 2],
@@ -893,10 +892,16 @@ impl State {
 /// fill is at another point of the list than the fill before. A single
 /// slot of the list's own is taken again for the same record, as at a walk
 /// again. A list no word of which changed keeps its place too.
+/// A persistent table's copy in a list that goes this many list resets unused is given back.
+const IDLE_RESETS: u8 = 16;
+
 #[derive(Default)]
 struct Built {
     /// It holds a list.
     made: bool,
+    /// List resets since this copy was last built (a persistent table's copy not used for
+    /// [`IDLE_RESETS`] resets is freed: each list kept every copy it ever made).
+    idle: u8,
     /// Where it stands: the part of the title's list, the host list
     /// ([`HostList::id`]), the state's serial in the order of lists
     /// ([`State::live`]), the view heap (`heap_key`), the persistent
@@ -2015,7 +2020,6 @@ impl State {
     pub(crate) fn clear(&mut self) {
         use crate::host::Reuse;
         let State {
-            hud_radar_group,
             pipeline,
             heaps,
             graphics,
@@ -2073,7 +2077,6 @@ impl State {
         for &(heap, first, n) in dynamic.iter() {
             crate::descriptor::release_dynamic(heap, first, n);
         }
-        *hud_radar_group = 0;
         *pipeline = 0;
         *heaps = [0; 2];
         graphics.reuse();
@@ -2117,7 +2120,14 @@ impl State {
         root_uav_slots.reuse();
         // (Kept with their vectors' room: a list reset forgets them.)
         table_slots.iter_mut().flatten().for_each(SlotTable::forget);
-        persistent.iter_mut().for_each(|b| b.made = false);
+        for b in persistent.iter_mut() {
+            b.made = false;
+            if b.idle < IDLE_RESETS {
+                b.idle += 1;
+            } else if b.words.capacity() != 0 {
+                **b = Built::default();
+            }
+        }
         singles.0 = 0;
         singles.1.reuse();
         list_views.reuse();
@@ -2434,6 +2444,10 @@ impl State {
         self.targets.clear();
         let mut rtvs = std::mem::take(&mut self.scratch.rtvs);
         rtvs.clear();
+        // DLSS Ray Reconstruction's G-buffer (`crate::gbuffer`): the colour
+        // formats with depth's (0: none) and the title's targets by slot.
+        let watch_gbuffer = crate::gbuffer::watching();
+        let mut gbuffer = ([0u32; 9], [0usize; 8]);
         for record in &self.target_views {
             let Some(texture) = crate::resource::host_resource(record.resource) else {
                 // A typed null view (or a target without a host copy) still
@@ -2453,6 +2467,13 @@ impl State {
             self.targets.push(record.resource as usize);
             #[cfg(feature = "diagnostics")]
             crate::capture::note_target(record.resource);
+            if watch_gbuffer && let Some(slot) = gbuffer.0.get_mut(rtvs.len()) {
+                *slot = record.desc().map(|d| d.Format).filter(|f| f.0 != 0).unwrap_or_else(|| {
+                    // SAFETY: a live texture.
+                    unsafe { texture.GetDesc() }.Format
+                }).0 as u32;
+                gbuffer.1[rtvs.len()] = record.resource as usize;
+            }
             rtvs.push(host.rtv(rtvs.len() as u32, Some(texture), record.desc().as_ref()));
         }
         self.depth = 0;
@@ -2465,6 +2486,10 @@ impl State {
             crate::capture::note_target(record.resource);
             Some(host.dsv(texture, record.depth_desc().as_ref()))
         });
+        if watch_gbuffer {
+            gbuffer.0[8] = u32::from(self.depth != 0);
+            crate::gbuffer::targets_bound(&gbuffer.0, &gbuffer.1);
+        }
         self.targets_key = self.targets.iter().fold(self.depth as u64, |key, &t| key.rotate_left(17) ^ t as u64) << 2 | 2;
         // SAFETY: an open list; the views were just made.
         unsafe {
@@ -2556,6 +2581,22 @@ impl State {
     /// pipeline, and the fixed-function state the title set is set again.
     pub(crate) fn after_foreign(&mut self, list: &HostList) {
         self.set_again(list);
+    }
+
+    /// After a draw recorded into `list`: where it was one of the title's
+    /// final composites, ocean-bay's picture pass on its first target
+    /// (`crate::postfx`), before the title draws anything more there.
+    fn after_composite(&mut self, list: &HostList) {
+        if !crate::postfx::on() {
+            return;
+        }
+        let composite = crate::pipeline::host_pipeline(self.pipeline as This)
+            .is_some_and(|p| p.stages.iter().any(|s| s.shader.composite));
+        let Some(record) = self.target_views.first().copied().filter(|_| composite) else { return };
+        let Some(target) = crate::resource::host_resource(record.resource) else { return };
+        if crate::postfx::record(list, target, record.desc()) {
+            self.after_foreign(list);
+        }
     }
 
     /// The host list has none of the state the title set: the pipeline, root
@@ -3889,6 +3930,9 @@ impl State {
                 "dispatch: dropped, no host pipeline"
             );
             DROPPED.fetch_add(1, Ordering::Relaxed);
+            if let Some(shaders) = crate::pipeline::refused(self.pipeline as This) {
+                crate::indirect::guard(&shaders);
+            }
             #[cfg(feature = "diagnostics")]
             {
                 crate::pipeline::note_drop(self.pipeline as This);
@@ -5331,6 +5375,7 @@ impl State {
             (built.part, built.list, built.live, built.heap, built.writes) =
                 (self.part, list.id(), self.live.serial(), heap_key, writes);
             (built.counts, built.count, built.layout, built.made) = (now, count, layout, true);
+            built.idle = 0;
             tablefill::add(if matches!(described, Described::Persistent(_)) { N::BuiltPersistent } else { N::BuiltTransient }, 1);
             tablefill::add(N::Entries, built.entries.len() as u64);
             tablefill::add(N::Bytes, built.bytes.len() as u64);
@@ -6059,29 +6104,6 @@ impl State {
         out
     }
 
-    /// With frame generation (`crate::hudless`), before a draw into one
-    /// colour target without depth: if the target is one the title
-    /// presents, the draw is told there, where the colour without the
-    /// interface is copied in front of the title's interface composite.
-    /// `triangle`: one triangle, one instance (the composite's shape).
-    /// Only copies and barriers are recorded; the target is moved back to
-    /// a render target by the draw's own preparation.
-    fn before_shown_target(&self, list: &HostList, triangle: bool) {
-        if self.depth != 0 {
-            return;
-        }
-        let &[target] = self.targets.as_slice() else {
-            return;
-        };
-        let Some(p) = crate::pipeline::host_pipeline(self.pipeline as This) else {
-            return;
-        };
-        if p.compute || p.mesh {
-            return;
-        }
-        crate::hudless::before_target_draw(list, target as This, p, triangle);
-    }
-
     pub(crate) fn draw(
         &mut self,
         list: &HostList,
@@ -6095,9 +6117,6 @@ impl State {
         }
         #[cfg(feature = "diagnostics")]
         self.trace("draw", vertices, first);
-        if crate::hudless::wanted() {
-            self.before_shown_target(list, vertices == 3 && instances == 1);
-        }
         let ready = self.prepare(list, false);
         // A pipeline with the rectangle geometry stage draws the title's
         // vertices as they are; any other gets its rectangles expanded.
@@ -6125,21 +6144,11 @@ impl State {
             #[cfg(feature = "diagnostics")]
             let recorded =
                 self.record_before(list, false, || format!("draw {count}x{instances} from {from} instance {first_instance}"));
-            let hud = self.hud_viewport();
-            let frontend = hud.or_else(|| if count == 3 && instances == 1 { self.native_frontend_viewport() } else { None });
-            if let Some(viewport) = hud { self.set_hud_scissors(list, viewport); }
-            if let Some(viewport) = frontend {
-                viewports(list, &[viewport]);
-            }
             // SAFETY: an open list with everything set.
             unsafe {
                 list.list
                     .DrawInstanced(count, instances, from, first_instance)
             };
-            if hud.is_some() { scissors(list, &self.scissors); }
-            if frontend.is_some() {
-                viewports(list, &self.viewports);
-            }
             #[cfg(feature = "diagnostics")]
             crate::passrec::after(list, recorded);
             #[cfg(feature = "diagnostics")]
@@ -6147,6 +6156,7 @@ impl State {
             #[cfg(feature = "diagnostics")]
             self.note_views(list, false, None);
             DRAWN.fetch_add(1, Ordering::Relaxed);
+            self.after_composite(list);
         }
         self.queried(list, ran);
         if !ran {
@@ -6179,111 +6189,6 @@ impl State {
     /// geometry stage rectangle pipelines get (`HostPipeline::rects`).
     fn completes_rects(&self) -> bool {
         crate::pipeline::host_pipeline(self.pipeline as This).is_some_and(|p| p.rects)
-    }
-
-    /// Draw the legacy frontend projection on its authored canvas (Darner / DexNom).
-    fn set_hud_scissors(&self, list: &HostList, viewport: D3D12_VIEWPORT) {
-        let rects: Vec<RECT> = self.scissors.iter().map(|r| RECT {
-            left: (viewport.TopLeftX + r.left as f32 * viewport.Width / 3840.0).floor() as i32,
-            right: (viewport.TopLeftX + r.right as f32 * viewport.Width / 3840.0).ceil() as i32,
-            top: (viewport.TopLeftY + r.top as f32 * viewport.Height / 2160.0).floor() as i32,
-            bottom: (viewport.TopLeftY + r.bottom as f32 * viewport.Height / 2160.0).ceil() as i32,
-        }).collect();
-        scissors(list, &rects);
-    }
-
-    fn hud_viewport(&mut self) -> Option<D3D12_VIEWPORT> {
-        if !crate::hud_layout::active() {
-            return None;
-        }
-        let &[target] = self.targets.as_slice() else { return None };
-        let resource = crate::resource::host_copy_made(target as This)?;
-        // SAFETY: the shared host copy remains live for this query.
-        let desc = unsafe { resource.texture.GetDesc() };
-        let [viewport] = self.viewports.as_slice() else { return None };
-        if (desc.Width, desc.Height, desc.Format.0) != (3840, 2160, 28)
-            || (viewport.TopLeftX, viewport.TopLeftY, viewport.Width, viewport.Height) != (0.0, 0.0, 3840.0, 2160.0)
-        {
-            return None;
-        }
-        let pipeline = crate::pipeline::host_pipeline(self.pipeline as This)?;
-        // A stencil quad begins the radar background group. Identify its
-        // geometry as well as its shader, since menus use the same shader.
-        if pipeline.stages.iter().any(|s| s.shader.hash == "2372f66e8b65736f") {
-            self.hud_radar_group = (|| {
-                let Root::Table(table) = self.roots_ref(false).first()? else { return None };
-                let View::Constant(address, 768) = crate::descriptor::view(*table)? else { return None };
-                let mut bytes = [0u8; 16];
-                if !crate::host::read_into(address as *const u8, &mut bytes) { return None; }
-                let x = f32::from_le_bytes(bytes[..4].try_into().ok()?);
-                let translation = f32::from_le_bytes(bytes[12..].try_into().ok()?);
-                Some((x - 0.3229167).abs() < 0.0001 && (translation + 0.97083336).abs() < 0.0001)
-            })().is_some_and(|matched| matched) as u8;
-        }
-        let minimap = (|| {
-            if !pipeline.stages.iter().any(|s| s.shader.hash == "67e814f3c3be6dac")
-                || !pipeline.stages.iter().any(|s| s.shader.hash == "46447d58f4954cd1")
-            {
-                return None;
-            }
-            let Root::Table(table) = self.roots_ref(false).first()? else { return None };
-            let View::Shader(source, _) = crate::descriptor::view(*table)? else { return None };
-            let source = crate::resource::host_copy_made(source as This)?;
-            // SAFETY: the shared host copy remains live for this query.
-            let source = unsafe { source.texture.GetDesc() };
-            // The isolated radar surface observed in the retail Series X capture.
-            Some((source.Width, source.Height, source.Format.0) == (994, 624, 87))
-        })().unwrap_or(false);
-        let radar_group = self.hud_radar_group != 0;
-        if minimap {
-            // The adjacent clock and mouse glyph are submitted after the
-            // radar texture, until the next stencil group starts.
-            self.hud_radar_group = 2;
-        }
-        crate::hud_layout::viewport(*viewport, minimap || radar_group)
-    }
-
-    fn native_frontend_viewport(&self) -> Option<D3D12_VIEWPORT> {
-        let &(width, height) = ocean_bay_core::NATIVE_OUTPUT.get()?;
-        if self.depth != 0 {
-            return None;
-        }
-        let [viewport] = self.viewports.as_slice() else {
-            return None;
-        };
-        if (viewport.TopLeftX, viewport.TopLeftY, viewport.Width, viewport.Height) != (0.0, 0.0, width as f32, height as f32) {
-            return None;
-        }
-        let pipeline = crate::pipeline::host_pipeline(self.pipeline as This)?;
-        if !pipeline.stages.iter().any(|stage| stage.shader.hash == "0602c2384acbb3b2")
-            || !pipeline.stages.iter().any(|stage| stage.shader.hash == "a78d088fa55aa495")
-        {
-            return None;
-        }
-        let Root::Table(table) = self.roots_ref(false).first()? else {
-            return None;
-        };
-        let View::Constant(address, 480) = crate::descriptor::view(table.checked_add(64)?)? else {
-            return None;
-        };
-        let mut matrix = [0u8; 64];
-        if !crate::host::read_into(address.checked_add(64)? as *const u8, &mut matrix) {
-            return None;
-        }
-        #[rustfmt::skip]
-        let legacy_projection: [f32; 16] = [
-            2.0 / 3840.0, 0.0, 0.0, 0.0,
-            0.0, -2.0 / 2160.0, 0.0, 0.0,
-            0.0, 0.0, -1.0, 0.0,
-            -1.0, 1.0, 0.0, 1.0,
-        ];
-        if !matrix.as_chunks::<4>().0.iter().zip(legacy_projection).all(|(word, expected)| f32::from_le_bytes(*word) == expected)
-        {
-            return None;
-        }
-        static FIRST: std::sync::Once = std::sync::Once::new();
-        FIRST.call_once(|| tracing::info!("the frontend's legacy 4K projection drawn on the 1440p target"));
-        Some(D3D12_VIEWPORT { Width: 3840.0, Height: 2160.0, ..*viewport })
     }
 
     /// Binds vertex buffers holding the rectangles of vertices `first..first
@@ -6397,9 +6302,6 @@ impl State {
         if lost {
             once!("rectangles: indexed ones not drawn");
         }
-        if crate::hudless::wanted() {
-            self.before_shown_target(list, false);
-        }
         let ran = !lost && self.prepare(list, true);
         if ran {
             #[cfg(feature = "diagnostics")]
@@ -6414,20 +6316,11 @@ impl State {
             let recorded = self.record_before(list, false, || {
                 format!("indexed {indices}x{instances} from {first} base {base} instance {first_instance}")
             });
-            let hud = self.hud_viewport();
-            if let Some(viewport) = hud {
-                self.set_hud_scissors(list, viewport);
-                viewports(list, &[viewport]);
-            }
             // SAFETY: an open list with everything set.
             unsafe {
                 list.list
                     .DrawIndexedInstanced(indices, instances, first, base, first_instance)
             };
-            if hud.is_some() {
-                scissors(list, &self.scissors);
-                viewports(list, &self.viewports);
-            }
             #[cfg(feature = "diagnostics")]
             crate::passrec::after(list, recorded);
             #[cfg(feature = "diagnostics")]
@@ -6435,6 +6328,7 @@ impl State {
             #[cfg(feature = "diagnostics")]
             self.note_views(list, false, None);
             DRAWN.fetch_add(1, Ordering::Relaxed);
+            self.after_composite(list);
         }
         self.queried(list, ran);
         if !ran {
@@ -6483,6 +6377,11 @@ impl State {
         let Some(p) = crate::pipeline::host_pipeline(self.pipeline as This) else {
             #[cfg(feature = "diagnostics")]
             crate::pipeline::note_drop(self.pipeline as This);
+            if kind == DISPATCH
+                && let Some(shaders) = crate::pipeline::refused(self.pipeline as This)
+            {
+                crate::indirect::guard(&shaders);
+            }
             return false;
         };
         // Indirect rectangles (the title's tiled lighting, 256
@@ -6570,9 +6469,15 @@ impl State {
             // apply to it. Records executed in parts are clamped: a clamp
             // binds a compute pipeline of its own and copies clamped active
             // records into a place of a scratch buffer.
-            let unclamped = parts.is_none();
+            // (After a refused program's dispatch was dropped, every record is clamped:
+            // `crate::indirect::guard`.)
+            let guarded = parts.is_none() && crate::indirect::guarded();
+            let unclamped = parts.is_none() && !guarded;
             let bounded = if parts.is_some() {
                 crate::indirect::bound_split(list, (&args.buffer, offset))
+            } else if guarded {
+                let count = counter.as_ref().map(|(s, at)| (&s.buffer, s.offset(*at)));
+                crate::indirect::bound(list, (&args.buffer, offset), count, (kind, stride, max))
             } else {
                 Some((args.buffer.clone(), offset))
             };

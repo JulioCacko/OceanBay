@@ -1,5 +1,10 @@
-//! `ocean-bay zip-logs`: bundles the latest logs and settings into a single `.zip`
-//! with the Windows username stripped out for safe bug reporting.
+//! `ocean-bay ziplogs`: bundles `play.log`, the other logs and the settings
+//! files into a single `.zip` with the Windows username stripped out, for
+//! bug reports. Saves are never included.
+//!
+//! Ported from gamingwithhomie's fork (`apps/ocean-bay/src/ziplogs.rs`,
+//! GPL-3.0-or-later, main at 459db13), with the paths of the GIMZZY package
+//! (`%LOCALAPPDATA%\ocean-bay`).
 
 use std::fs::{self, File};
 use std::io::Write;
@@ -101,45 +106,57 @@ fn write_zip(dest: &Path, entries: &[(String, Vec<u8>)]) -> Result<()> {
     Ok(())
 }
 
+/// The folder holding `logs\` and `data\`: beside `OCEAN_BAY_DATA_DIR` when the
+/// launcher set it, else `%LOCALAPPDATA%\ocean-bay`.
+fn home_dir() -> Option<PathBuf> {
+    if let Some(d) = std::env::var_os("OCEAN_BAY_DATA_DIR") {
+        return Path::new(&d).parent().map(Path::to_path_buf);
+    }
+    std::env::var_os("LOCALAPPDATA").map(|a| PathBuf::from(a).join("ocean-bay"))
+}
+
 pub fn run() -> Result<()> {
     let exe = std::env::current_exe().context("locating ocean-bay.exe")?;
     let bin_dir = exe.parent().unwrap_or_else(|| Path::new("."));
     let root = bin_dir.parent().unwrap_or(bin_dir);
+    let home = home_dir().unwrap_or_else(|| root.to_path_buf());
 
     let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
     let mut add_file = |zip_name: String, path: &Path| {
         if let Ok(text) = fs::read_to_string(path) {
-            let clean = sanitize_text(&text);
-            entries.push((zip_name, clean.into_bytes()));
+            entries.push((zip_name, sanitize_text(&text).into_bytes()));
         }
     };
 
-    // 1. logs\*.log beside ocean-bay
-    for dir in [root.join("logs"), bin_dir.join("logs")] {
-        if let Ok(rd) = fs::read_dir(&dir) {
+    // 1. logs\*.log (play.log among them)
+    let mut seen = std::collections::HashSet::new();
+    let log_dirs = [home.join("logs"), root.join("logs"), bin_dir.join("logs")];
+    for dir in &log_dirs {
+        if let Ok(rd) = fs::read_dir(dir) {
             for ent in rd.flatten() {
                 let p = ent.path();
                 if p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("log")) {
                     if let Some(name) = p.file_name().map(|n| n.to_string_lossy().into_owned()) {
-                        add_file(format!("logs/{name}"), &p);
+                        let zip_name = format!("logs/{name}");
+                        if seen.insert(zip_name.clone()) {
+                            add_file(zip_name, &p);
+                        }
                     }
                 }
             }
         }
     }
 
-    // 2. options.ini & controls.ini
-    for name in ["options.ini", "controls.ini"] {
-        let p = root.join(name);
+    // 2. options.ini, controls.ini and bindings.ini
+    for (dir, name) in [(root, "options.ini"), (root, "controls.ini"), (bin_dir, "bindings.ini"), (bin_dir, "controls.ini")] {
+        let p = dir.join(name);
         if p.is_file() {
             add_file(name.to_owned(), &p);
         }
     }
 
-    // 3. data\*\crashes.log & settings.ini
-    let data_dir = std::env::var_os("OCEAN_BAY_DATA_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| root.join("data"));
+    // 3. data\<title>\crashes.log and settings.ini only (never the saves)
+    let data_dir = std::env::var_os("OCEAN_BAY_DATA_DIR").map(PathBuf::from).unwrap_or_else(|| home.join("data"));
     if let Ok(rd) = fs::read_dir(&data_dir) {
         for ent in rd.flatten() {
             let sub = ent.path();
@@ -155,14 +172,9 @@ pub fn run() -> Result<()> {
         }
     }
 
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    let out_dir = if root.join("logs").is_dir() {
-        root.join("logs")
-    } else {
-        root.to_path_buf()
-    };
+    let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let out_dir = if home.join("logs").is_dir() { home.join("logs") } else { home.clone() };
+    fs::create_dir_all(&out_dir).ok();
     let zip_path = out_dir.join(format!("ocean-bay-logs-{stamp}.zip"));
     write_zip(&zip_path, &entries)?;
 

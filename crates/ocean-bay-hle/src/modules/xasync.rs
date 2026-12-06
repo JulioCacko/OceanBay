@@ -530,13 +530,29 @@ fn release(block: *mut AsyncBlock) {
     }
 }
 
+/// Logs each distinct async call the title begins, once: the proof of
+/// which service calls (achievements among them) it makes offline.
+fn note_identity(name: *const u8) {
+    static SEEN: std::sync::Mutex<std::collections::BTreeSet<String>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    if name.is_null() {
+        return;
+    }
+    // SAFETY: the caller's NUL-terminated name of the call.
+    let name = unsafe { std::ffi::CStr::from_ptr(name.cast()) }.to_string_lossy().into_owned();
+    if SEEN.lock().unwrap_or_else(|e| e.into_inner()).insert(name.clone()) {
+        tracing::info!(name, "async call begun");
+    }
+}
+
 pub fn XAsyncBegin(
     block: *mut AsyncBlock,
     context: *mut c_void,
     identity: *const c_void,
-    _identity_name: *const u8,
+    identity_name: *const u8,
     provider: Option<Provider>,
 ) -> HRESULT {
+    note_identity(identity_name);
     let Some(provider) = provider else {
         return E_INVALIDARG;
     };

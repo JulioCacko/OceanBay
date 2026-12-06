@@ -17,10 +17,12 @@
 //! reset asked for, which the render thread commits at its next frame
 //! boundary before it makes the renderer's resources again
 //! (`ocean_bay_game::settings::When::Reset`).
+//!
+//! An option the title takes only at its start (the output size) is given
+//! at the launch by its environment variable and is in neither the file nor
+//! the menu (`ocean_bay_game::settings::Setting::at_launch`).
 
-mod extra;
 mod file;
-mod look;
 mod menu;
 
 use std::path::{Path, PathBuf};
@@ -28,12 +30,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use ocean_bay_game::hooks::SettingsManager;
-use ocean_bay_game::settings::{BLOCK_SIZE, Kind, SETTINGS, Setting, Target, When, size, size_of};
+use ocean_bay_game::settings::{BLOCK_SIZE, Kind, Page, SETTINGS, Setting, Target, When, size, size_of};
 
-pub use menu::{
-    BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_PAGE, PREV_PAGE, RESET, RESET_ALL, RIGHT, TOGGLE, UP, from_pad, input,
-    input_with_keys, is_open,
-};
+pub use menu::{BACK, CONFIRM, DOWN, LEFT, NEXT_PAGE, PREV_PAGE, RIGHT, TOGGLE, UP, input};
 
 /// An option's value: one of its choices, or `None`, the title's own (the
 /// layer's, for one of the layer's options).
@@ -71,15 +70,6 @@ impl Opt {
     /// options does not go through the title's settings manager.
     fn when(&self, live: bool) -> When {
         match self.def.when {
-            _ if matches!(self.def.target, Target::HudPlacement | Target::HudScale)
-                && std::env::var("OCEAN_BAY_EXPERIMENTAL_VIRTUAL_HUD").as_deref() == Ok("1") =>
-            {
-                if ocean_bay_gpu::hud_layout::live() {
-                    When::Reset
-                } else {
-                    When::Start("the experimental HUD frame reset is unavailable")
-                }
-            }
             When::Now | When::Reset if !live && self.def.target.in_block() => {
                 When::Start("no hook of the condition of the settings manager's update")
             }
@@ -98,30 +88,6 @@ impl Opt {
                 Some(v) => format!("title ({})", self.number(v)),
                 None => "title".to_owned(),
             },
-        }
-    }
-
-    /// Display text for the F10 overlay menu (localised, unlike [`Self::text`]).
-    fn display_text(&self, pick: Pick) -> String {
-        match pick {
-            Some(i) => display_choice(self.def.target, self.def.choices[i].text),
-            None if let Some(ours) = self.def.target.layer_default() => {
-                let default_word = ocean_bay_core::i18n::text("menu.value.default");
-                let ours_label = match self.def.target {
-                    Target::Upscaler | Target::FrameGenerator => {
-                        ocean_bay_core::i18n::text("menu.default.dlss_or_fsr").to_owned()
-                    }
-                    _ => display_choice(self.def.target, ours),
-                };
-                format!("{default_word} ({ours_label})")
-            }
-            None => {
-                let title_word = ocean_bay_core::i18n::text("menu.value.title");
-                match self.title {
-                    Some(v) => format!("{title_word} ({})", self.number(v)),
-                    None => title_word.to_owned(),
-                }
-            }
         }
     }
 
@@ -156,19 +122,42 @@ static STATE: Mutex<Option<State>> = Mutex::new(None);
 /// A change waits for the manager's update: the one thing the update's
 /// hook reads while none does.
 static QUEUED: AtomicBool = AtomicBool::new(false);
-/// Whether the F10 settings menu overlay is currently open (lock-free read).
-static MENU_OPEN: AtomicBool = AtomicBool::new(false);
-
-pub(super) fn menu_open() -> bool {
-    MENU_OPEN.load(Ordering::Relaxed)
-}
-
-pub(super) fn set_menu_open(open: bool) {
-    MENU_OPEN.store(open, Ordering::Relaxed);
-}
 
 fn state() -> std::sync::MutexGuard<'static, Option<State>> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The output size this run gives the title (the environment's, else the
+/// file's), after [`load`]; `None` when the title keeps its saved one.
+pub fn output_size() -> Option<(u32, u32)> {
+    let state = state();
+    let opt = state.as_ref()?.opts.iter().find(|o| matches!(o.def.target, Target::OutputSize { .. }))?;
+    opt.written().map(size_of)
+}
+
+/// Whether the keyboard key caps replace the title's button prompts (F10 "Keyboard icons", `OCEAN_BAY_KEY_PROMPTS`),
+/// after [`load`]; off by default.
+pub fn key_prompts() -> bool {
+    let state = state();
+    state
+        .as_ref()
+        .and_then(|s| s.opts.iter().find(|o| matches!(o.def.target, Target::KeyPrompts)))
+        .and_then(|o| o.written())
+        == Some(1.0)
+}
+
+/// Whether the title lays its UI out on 3840x2160 (16:9) and scales it
+/// onto the output, as [`ui_layout`] has it: at every output but 4K, unless
+/// `OCEAN_BAY_LEGACY_UI=0`.
+pub fn legacy_ui() -> bool {
+    legacy_ui_at(output_size())
+}
+
+/// [`legacy_ui`] for an output of `output` (`None`: the title's own,
+/// 3840x2160). Takes no lock: [`applying`] holds the state's.
+fn legacy_ui_at(output: Option<(u32, u32)>) -> bool {
+    std::env::var("OCEAN_BAY_LEGACY_UI").as_deref().map(str::trim) != Ok("0")
+        && output.is_some_and(|(w, h)| w > 0 && h > 0 && (w, h) != (3840, 2160))
 }
 
 /// The choice of `s` whose text is `value` (any case) or whose number it
@@ -194,13 +183,7 @@ fn parse(s: &Setting, value: &str) -> Option<Pick> {
 /// The environment's value for `s`, if a variable fixes it.
 fn env(s: &Setting) -> Option<(String, f64)> {
     let var = s.env?;
-    let text = if matches!(s.target, Target::OutputSize { .. }) {
-        ["OCEAN_BAY_NATIVE_OUTPUT", "OCEAN_BAY_NATIVE_SIZE", var]
-            .into_iter()
-            .find_map(|name| std::env::var(name).ok())?
-    } else {
-        std::env::var(var).ok()?
-    };
+    let text = std::env::var(var).ok()?;
     let value = match s.target {
         Target::UpscalerScale => text
             .trim()
@@ -220,8 +203,7 @@ fn env(s: &Setting) -> Option<(String, f64)> {
             "0" if s.target == Target::Upscaler => Some(0.0),
             "1" => Some(1.0),
             "2" => Some(2.0),
-            "3" => Some(3.0),
-            "4" if s.target == Target::FrameGenerator => Some(4.0),
+            "3" if s.target == Target::FrameGenerator => Some(3.0),
             t => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(t)).map(|c| c.value),
         },
         // A strength from 0 to 1, or off.
@@ -234,7 +216,7 @@ fn env(s: &Setting) -> Option<(String, f64)> {
             t => t.parse::<f64>().ok().filter(|v| (-2.0..=2.0).contains(v)),
         },
         // One of the option's own values, by its text.
-        Target::HudPlacement | Target::HudScale | Target::Reflex => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(text.trim())).map(|c| c.value),
+        Target::Reflex | Target::Fullscreen | Target::MfgUnlocker | Target::VehicleCamera | Target::KeyPrompts | Target::RayTracing | Target::Graphics => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(text.trim())).map(|c| c.value),
         // The same, or the variable's numbers: 0 none, 1 or 2 one picture
         // to each frame, 3 two, 4 three.
         Target::FrameGeneration => match text.trim() {
@@ -246,29 +228,13 @@ fn env(s: &Setting) -> Option<(String, f64)> {
         },
         // One of the title's sizes, by its text (`2560x1440`).
         Target::OutputSize { .. } => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(text.trim())).map(|c| c.value),
-        // The levels down, 0 to 2 (0 or 1 for a switch), or one of the
-        // option's own values.
-        Target::TextureDetail | Target::FirstPerson => match text.trim() {
+        // The levels down, 0 to 2, or one of the option's own values.
+        Target::TextureDetail => match text.trim() {
             "0" => Some(0.0),
             "1" => Some(1.0),
-            "2" if s.target == Target::TextureDetail => Some(2.0),
+            "2" => Some(2.0),
             t => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(t)).map(|c| c.value),
         },
-        Target::NvapiCvv => match text.trim().to_ascii_lowercase().as_str() {
-            "0" | "off" | "false" | "no" => Some(0.0),
-            "1" | "on" | "true" | "yes" => Some(1.0),
-            _ => None,
-        },
-        Target::Language => {
-            let trimmed = text.trim();
-            if trimmed.eq_ignore_ascii_case("auto") || trimmed.eq_ignore_ascii_case("system") {
-                Some(-1.0)
-            } else {
-                ocean_bay_core::i18n::language_tag(trimmed)
-                    .and_then(|tag| s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(tag)))
-                    .map(|c| c.value)
-            }
-        }
     };
     match value {
         Some(v) => Some((text.trim().to_owned(), v)),
@@ -284,6 +250,10 @@ fn env(s: &Setting) -> Option<(String, f64)> {
 fn ours(target: Target, value: Option<f64>) {
     use ocean_bay_gpu::reflex::{self, Mode};
     match target {
+        Target::Fullscreen => ocean_bay_gpu::ask_fullscreen(value == Some(1.0)),
+        Target::MfgUnlocker => ocean_bay_gpu::dlss::allow_mfg_unlocker(value != Some(0.0)),
+        Target::RayTracing => RT_MODE.store(value.map_or(2, |v| v as u8), std::sync::atomic::Ordering::Relaxed),
+        Target::Graphics => GFX_ULTRA.store(value == Some(1.0), std::sync::atomic::Ordering::Relaxed),
         Target::Reflex => reflex::set(match value {
             Some(0.0) => Mode::Off,
             Some(2.0) => Mode::Boost,
@@ -295,51 +265,13 @@ fn ours(target: Target, value: Option<f64>) {
         Target::Upscaler => ocean_bay_gpu::dlss::ask_upscaler(value.map(|v| v as u32)),
         Target::UpscalerScale => ocean_bay_gpu::dlss::ask_scale(value.unwrap_or(0.5)),
         Target::Sharpening => ocean_bay_gpu::sharpen::ask(value.unwrap_or(0.0)),
+        Target::KeyPrompts => {}
+        Target::VehicleCamera => crate::vehicle::set_auto_center_mode(crate::vehicle::AutoCenterMode::from_u8(value.map_or(1, |v| v as u8))),
         Target::Exposure => ocean_bay_gpu::planes::ask_exposure(value.unwrap_or(0.0)),
-        Target::HudPlacement => ocean_bay_gpu::hud_layout::ask_placement(value.unwrap_or(0.0)),
-        Target::HudScale => ocean_bay_gpu::hud_layout::ask_scale(value.unwrap_or(1.0)),
         Target::FrameGenerator => ocean_bay_gpu::dlssfg::ask_generator(value.map(|v| v as u32)),
         Target::TextureDetail => ocean_bay_gpu::cardmem::ask_texture_drop(value.unwrap_or(0.0) as u32),
-        Target::NvapiCvv => ocean_bay_gpu::nvapi::ask(value.is_some_and(|v| v >= 0.5)),
-        Target::FirstPerson => crate::firstperson::set(value == Some(1.0)),
-        Target::Language => {
-            const LANG_TAGS: [&str; 9] =
-                ["en", "de", "fr", "pl", "tr", "zh-CN", "zh-TW", "es", "pt-BR"];
-            let tag = match value {
-                Some(v) if v >= 0.0 => LANG_TAGS.get(v as usize).copied(),
-                _ => None,
-            };
-            ocean_bay_core::i18n::set_language(tag);
-        }
         Target::Field { .. } | Target::OutputSize { .. } => {}
     }
-}
-
-fn display_choice(target: Target, text: &str) -> String {
-    if target == Target::Language {
-        return ocean_bay_core::i18n::language_name(text).unwrap_or(text).to_owned();
-    }
-    let key = match text {
-        "off" => Some("menu.choice.off"),
-        "on" => Some("menu.choice.on"),
-        "low" => Some("menu.choice.low"),
-        "medium" => Some("menu.choice.medium"),
-        "high" => Some("menu.choice.high"),
-        "ultra" => Some("menu.choice.ultra"),
-        "native" => Some("menu.choice.native"),
-        "ultra quality" => Some("menu.choice.ultra_quality"),
-        "quality" => Some("menu.choice.quality"),
-        "balanced" => Some("menu.choice.balanced"),
-        "performance" => Some("menu.choice.performance"),
-        "ultra performance" => Some("menu.choice.ultra_performance"),
-        "boost" => Some("menu.choice.boost"),
-        "full" => Some("menu.choice.full"),
-        "1 level down" => Some("menu.choice.1_level_down"),
-        "2 levels down" => Some("menu.choice.2_levels_down"),
-        "auto" => Some("menu.choice.auto"),
-        _ => None,
-    };
-    key.map_or_else(|| text.to_owned(), |k| ocean_bay_core::i18n::text(k).to_owned())
 }
 
 /// How one of the layer's own options stands, where it can say: a line
@@ -347,58 +279,16 @@ fn display_choice(target: Target, text: &str) -> String {
 fn ours_status(target: Target) -> String {
     match target {
         Target::Reflex => ocean_bay_gpu::reflex::status(),
+        Target::Fullscreen | Target::VehicleCamera | Target::KeyPrompts | Target::RayTracing | Target::Graphics => String::new(),
+        Target::MfgUnlocker => ocean_bay_gpu::dlss::mfg_unlocker_status(),
         Target::FrameGeneration => ocean_bay_gpu::dlssfg::status(),
         Target::Upscaler | Target::UpscalerScale => ocean_bay_gpu::dlss::status(),
         Target::Sharpening => ocean_bay_gpu::sharpen::status(),
         Target::Exposure => ocean_bay_gpu::planes::exposure_status(),
-        Target::HudPlacement | Target::HudScale => String::new(),
         Target::FrameGenerator => ocean_bay_gpu::dlssfg::status(),
         Target::TextureDetail => ocean_bay_gpu::cardmem::texture_drop_status(),
-        Target::NvapiCvv => ocean_bay_gpu::nvapi::status(),
-        Target::Language | Target::FirstPerson | Target::Field { .. } | Target::OutputSize { .. } => String::new(),
+        Target::Field { .. } | Target::OutputSize { .. } => String::new(),
     }
-}
-
-pub use extra::{set_by_menu, shader_heap_is};
-
-/// The menu's own file beside the settings file (`menu::menu_file`).
-fn menu_path(settings: &Path) -> PathBuf {
-    settings.with_file_name("menu_style.ini")
-}
-
-/// The menu's own file as key and value.
-fn menu_values(settings: &Path) -> std::collections::BTreeMap<String, String> {
-    let text = std::fs::read_to_string(menu_path(settings)).unwrap_or_default();
-    text.lines()
-        .filter_map(|l| {
-            let (k, v) = l.split_once('=')?;
-            Some((k.trim().to_owned(), v.trim().to_owned()))
-        })
-        .filter(|(k, v)| !k.is_empty() && !v.is_empty())
-        .collect()
-}
-
-/// A value of the menu's own file beside `settings`.
-pub fn menu_value(settings: &Path, key: &str) -> Option<String> {
-    menu_values(settings).remove(key)
-}
-
-/// The console chosen in the settings menu for the next start: true for
-/// Series S, false for Series X, none if not chosen.
-pub fn chosen_console(settings: &Path) -> Option<bool> {
-    match menu_value(settings, "console")?.as_str() {
-        "series-s" => Some(true),
-        "series-x" => Some(false),
-        _ => None,
-    }
-}
-
-static CONSOLE_FROM_COMMAND_LINE: AtomicBool = AtomicBool::new(false);
-
-/// Whether the command line chose the console (the menu's choice is then
-/// not used).
-pub fn console_from_command_line(given: bool) {
-    CONSOLE_FROM_COMMAND_LINE.store(given, Ordering::Relaxed);
 }
 
 /// Writes the file's text, through a new file put in its place.
@@ -411,26 +301,6 @@ fn save(path: &Path, text: &str) -> std::io::Result<()> {
 /// Reads the settings file at `path`, writing it with its defaults first
 /// if there is none, and says in the log what it changes. Call before the
 /// title runs.
-/// Returns the explicitly requested output resolution `(width, height)` from
-/// `OCEAN_BAY_RESOLUTION` or `settings.ini`, or `None` when left at default.
-pub fn requested_resolution() -> Option<(u32, u32)> {
-    let guard = state();
-    let s = guard.as_ref()?;
-    for o in &s.opts {
-        if matches!(o.def.target, Target::OutputSize { .. }) {
-            let val = o
-                .env
-                .as_ref()
-                .map(|(_, v)| *v)
-                .or_else(|| o.running.map(|i| o.def.choices[i].value));
-            if let Some(v) = val {
-                return Some(size_of(v));
-            }
-        }
-    }
-    None
-}
-
 pub fn load(path: PathBuf) {
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
@@ -484,6 +354,19 @@ pub fn load(path: PathBuf) {
             );
             continue;
         };
+        if o.def.at_launch() {
+            // Not read from the file; `default` there asks for nothing.
+            if !e.value.eq_ignore_ascii_case("default") {
+                tracing::warn!(
+                    "settings: {} line {}: {} is given at the launch ({}), not in this file; ignored",
+                    path.display(),
+                    e.line,
+                    e.key,
+                    o.def.env.unwrap_or_default()
+                );
+            }
+            continue;
+        }
         match parse(o.def, e.value) {
             Some(pick) => o.wanted = pick,
             None => tracing::warn!(
@@ -498,9 +381,7 @@ pub fn load(path: PathBuf) {
     }
     for o in &mut opts {
         o.running = o.wanted;
-        if o.def.target != Target::Language || o.written().is_some() {
-            ours(o.def.target, o.written());
-        }
+        ours(o.def.target, o.written());
     }
     let set: Vec<String> = opts
         .iter()
@@ -524,7 +405,7 @@ pub fn load(path: PathBuf) {
             format!(
                 "{} of {} options set: {}",
                 set.len(),
-                opts.len(),
+                opts.iter().filter(|o| !o.def.at_launch()).count(),
                 set.join(", ")
             )
         },
@@ -535,14 +416,9 @@ pub fn load(path: PathBuf) {
         }
     );
     for o in opts.iter().filter(|o| matches!(o.def.target, Target::OutputSize { .. })) {
-        if let Some(value) = o.written() {
-            let (width, height) = size_of(value);
-            ocean_bay_gpu::set_present_size(width, height);
-        }
-        let given = match (&o.env, o.running) {
-            (Some((_, v)), _) => format!("{} from {}", o.number(*v), o.def.env.unwrap_or_default()),
-            (None, Some(i)) => format!("{} from {}", o.def.choices[i].text, path.display()),
-            (None, None) => "the title's own, its saved setting".to_owned(),
+        let given = match &o.env {
+            Some((_, v)) => format!("{} from {}", o.number(*v), o.def.env.unwrap_or_default()),
+            None => "the title's own, its saved setting".to_owned(),
         };
         println!("resolution     the title's output size this run: {given}");
     }
@@ -706,15 +582,17 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
             | Target::Reflex
             | Target::Upscaler
             | Target::Sharpening
-            | Target::HudPlacement
-            | Target::HudScale
+           
             | Target::Exposure
             | Target::FrameGeneration
             | Target::FrameGenerator
             | Target::TextureDetail
-            | Target::NvapiCvv
-            | Target::FirstPerson
-            | Target::Language => None,
+            | Target::Fullscreen
+            | Target::RayTracing
+            | Target::Graphics
+            | Target::MfgUnlocker
+            | Target::VehicleCamera
+            | Target::KeyPrompts => None,
         }
     }
 }
@@ -733,35 +611,22 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
                 let (w, h) = size_of(v);
                 write(block, width_at, Kind::U32, f64::from(w));
                 write(block, height_at, Kind::U32, f64::from(h));
-                // When rendering below 4K (e.g. 2560x1440 or 1920x1080 on Series X), enable
-                // the title's legacy 4K UI layout flag (+0x638) and size (+0x63C/+0x640) so
-                // HUD/menus scale properly and match the patched UI memory pool (Issues #7, #14).
-                if (w, h) != (3840, 2160) {
-                    write(block, 0x638, Kind::Bool, 1.0);
-                    let legacy = if std::env::var("OCEAN_BAY_EXPERIMENTAL_VIRTUAL_HUD").as_deref() == Ok("1") {
-                        ocean_bay_gpu::hud_layout::active_virtual_size()
-                            .or_else(|| ocean_bay_gpu::hud_layout::selected_virtual_size((w, h)))
-                            .unwrap_or((3840, 2160))
-                    } else {
-                        (3840, 2160)
-                    };
-                    write(block, 0x63C, Kind::U32, f64::from(legacy.0));
-                    write(block, 0x640, Kind::U32, f64::from(legacy.1));
-                }
             }
             Target::UpscalerScale
             | Target::Reflex
             | Target::Upscaler
             | Target::Sharpening
-            | Target::HudPlacement
-            | Target::HudScale
+           
             | Target::Exposure
             | Target::FrameGeneration
             | Target::FrameGenerator
             | Target::TextureDetail
-            | Target::NvapiCvv
-            | Target::FirstPerson
-            | Target::Language => {}
+            | Target::Fullscreen
+            | Target::RayTracing
+            | Target::Graphics
+            | Target::MfgUnlocker
+            | Target::VehicleCamera
+            | Target::KeyPrompts => {}
         }
     }
 }
@@ -784,7 +649,7 @@ pub unsafe fn applying(block: *mut u8) {
         let Some(was) = (unsafe { get(block, o.def.target) }) else {
             continue;
         };
-        match o.written() {
+        match floor(o.def.key, ultra(o.def).or_else(|| o.written()), was) {
             None => o.title = Some(was),
             Some(v) => {
                 if first {
@@ -808,6 +673,8 @@ pub unsafe fn applying(block: *mut u8) {
             }
         }
     }
+    // SAFETY: the caller's block, writable.
+    unsafe { ui_layout(block, first) };
     if first {
         println!(
             "settings       the title's first settings apply: {}",
@@ -817,6 +684,123 @@ pub unsafe fn applying(block: *mut u8) {
                 format!("ours put in: {}", ours.join(", "))
             }
         );
+    }
+}
+
+/// Ray tracing mode (0 off, 1 reduced, 2 full) and whether graphics are held at ultra: the F10 options.
+static RT_MODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(2);
+static GFX_ULTRA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// GIMZZY `graphics = ultra` (options.ini, `OCEAN_BAY_GRAPHICS=ultra`): every one of the title's quality
+/// settings that has an ultra level, and its ray-traced switches, is held at its highest, whatever the
+/// file or the menu says. Costs frame rate; upscaler, frame rate and resolution are left alone.
+fn ultra(def: &Setting) -> Option<f64> {
+    if !GFX_ULTRA.load(std::sync::atomic::Ordering::Relaxed) || def.page != Page::Untested {
+        return None;
+    }
+    let top = def.choices.last()?;
+    (top.text == "ultra" || (def.key.starts_with("rt_") && top.text == "on")).then_some(top.value)
+}
+
+/// What `key` is written as: `written` (ours, or `None` to leave the title's `title`), raised
+/// to a floor for the settings that have one. Ray-traced sun shadows run at Medium (1) at
+/// least: at Low they left 16 x 16 tile staircases on people and surfaces that grew over a
+/// run (players' report; LA2..SB2, 2026-12-05); Medium (SB4) and High (SB3) did not.
+fn floor(key: &str, written: Option<f64>, title: f64) -> Option<f64> {
+    const RT_SUN_SHADOWS_MIN: f64 = 1.0;
+    // GIMZZY ray tracing (F10, `ray_tracing`, OCEAN_BAY_RAY_TRACING): reduced turns the title's ray-traced
+    // shadows off, off turns every one of its ray-traced switches off.
+    match RT_MODE.load(std::sync::atomic::Ordering::Relaxed) {
+        0 if key.starts_with("rt_") => return Some(0.0),
+        1 if key.starts_with("rt_") && key.ends_with("_shadows") => return Some(0.0),
+        _ => {}
+    }
+    if key == "rt_directional_shadows" && written.unwrap_or(title) < RT_SUN_SHADOWS_MIN {
+        return Some(RT_SUN_SHADOWS_MIN);
+    }
+    written
+}
+
+#[cfg(test)]
+mod floor_tests {
+    use super::floor;
+
+    #[test]
+    fn rt_sun_shadows_never_below_medium() {
+        assert_eq!(floor("rt_directional_shadows", None, 0.0), Some(1.0));
+        assert_eq!(floor("rt_directional_shadows", None, 1.0), None);
+        assert_eq!(floor("rt_directional_shadows", None, 2.0), None);
+        assert_eq!(floor("rt_directional_shadows", Some(0.0), 3.0), Some(1.0));
+        assert_eq!(floor("rt_directional_shadows", Some(3.0), 0.0), Some(3.0));
+        assert_eq!(floor("rt_local_shadows", None, 0.0), None);
+    }
+}
+
+/// The output size this run's first settings apply made current: the size
+/// the title makes its targets at, once (`(0, 0)` before it).
+static RUN_OUTPUT: std::sync::Mutex<(u32, u32)> = std::sync::Mutex::new((0, 0));
+
+/// Called once with the run's output size at the first settings apply,
+/// before the title makes its back buffers ([`on_output`]).
+static ON_OUTPUT: std::sync::OnceLock<Box<dyn Fn(u32, u32) + Send + Sync>> = std::sync::OnceLock::new();
+
+/// `f` is called once with the run's output size, at the title's first
+/// settings apply: the size whichever way it was chosen (the environment,
+/// or the title's own saved one), for what must be sized from it
+/// before the title makes its back buffers (`apps/ocean-bay` hooks'
+/// `backbuffer_budget`).
+pub fn on_output(f: impl Fn(u32, u32) + Send + Sync + 'static) {
+    let _ = ON_OUTPUT.set(Box::new(f));
+}
+
+/// Retail b99f876b: the UI plane (the video settings' `uiOverlay` +0x638 and
+/// `uiResolution` +0x63C, +0x640). With it on, the title makes a second set
+/// of back buffers at that size, draws its interface into it and hands both
+/// planes over (`ocean_bay_gpu` planes stretches each over the window). With an
+/// output other than 4K it is on at 4K, as the back-buffer budget sized for
+/// that output expects (`apps/ocean-bay` hooks' `backbuffer_budget`); at 4K it is
+/// off, as the stock budget expects (a flag the title saved from a run at
+/// another size would otherwise stay on). The size is the run's, from its
+/// first apply: the title makes its back buffers once.
+///
+/// # Safety
+/// `block` must be the title's settings block, writable.
+unsafe fn ui_layout(block: *mut u8, first: bool) {
+    let Some((width_at, height_at)) = SETTINGS.iter().find_map(|d| match d.target {
+        Target::OutputSize { width_at, height_at } => Some((width_at, height_at)),
+        _ => None,
+    }) else {
+        return;
+    };
+    let mut run = RUN_OUTPUT.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: inside the block (the table), by the caller.
+    unsafe {
+        if first {
+            *run = (read(block, width_at, Kind::U32) as u32, read(block, height_at, Kind::U32) as u32);
+            println!(
+                "ui layout      output {}x{}; the title's UI plane as it came: on {}, {}x{}",
+                run.0,
+                run.1,
+                read(block, 0x638, Kind::Bool),
+                read(block, 0x63C, Kind::U32),
+                read(block, 0x640, Kind::U32)
+            );
+            if let Some(f) = ON_OUTPUT.get() {
+                f(run.0, run.1);
+            }
+        }
+        match *run {
+            (0, _) | (_, 0) => {}
+            (3840, 2160) => write(block, 0x638, Kind::Bool, 0.0),
+            // `OCEAN_BAY_LEGACY_UI=0`: the UI laid out at the output's own shape
+            // (stretched where it is not 16:9), the title's way.
+            _ if std::env::var("OCEAN_BAY_LEGACY_UI").as_deref() == Ok("0") => write(block, 0x638, Kind::Bool, 0.0),
+            _ => {
+                write(block, 0x638, Kind::Bool, 1.0);
+                write(block, 0x63C, Kind::U32, 3840.0);
+                write(block, 0x640, Kind::U32, 2160.0);
+            }
+        }
     }
 }
 
@@ -928,3 +912,9 @@ fn thread() -> String {
     let id = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
     format!("thread {id}")
 }
+
+
+
+
+
+

@@ -61,6 +61,7 @@ pub fn sources() -> &'static [&'static str] {
         include_str!("emit/halves.rs"),
         include_str!("emit/host.rs"),
         include_str!("emit/intersect.rs"),
+        include_str!("emit/levers.rs"),
         include_str!("emit/lower.rs"),
         include_str!("emit/made.rs"),
         include_str!("emit/mod.rs"),
@@ -90,8 +91,20 @@ pub fn sources() -> &'static [&'static str] {
 /// The switches the translation of a shader reads (`OCEAN_BAY_...`): part of
 /// what a kept translation was made with.
 pub const SWITCHES: &[&str] = &[
+    "OCEAN_BAY_BARRIER_UAV",
+    "OCEAN_BAY_BFE_NATIVE",
+    "OCEAN_BAY_BVH_FENCES",
+    "OCEAN_BAY_COLOUR_GUARD",
+    "OCEAN_BAY_JOIN_EDGES",
+    "OCEAN_BAY_LEGACY_FINITE",
+    "OCEAN_BAY_LEGACY_NEUTRAL",
+    "OCEAN_BAY_LOOP_EXIT",
     "OCEAN_BAY_LOOP_REPORT",
+    "OCEAN_BAY_MAD64_CARRY_DWORDS",
     "OCEAN_BAY_MESH_EDGE_FLAGS",
+    "OCEAN_BAY_MINMAX_NONZERO",
+    "OCEAN_BAY_MOVREL_WATERFALL",
     "OCEAN_BAY_SHADER_LOOP_LIMIT",
     "OCEAN_BAY_SHADER_OPT",
+    "OCEAN_BAY_TILE_BALANCE_CAP",
 ];

@@ -293,15 +293,19 @@ pub(crate) fn probe_view_limit() {
             };
             made.is_ok()
         };
-        let missing_wide_variants = crate::shader_replace::missing_wide_variants();
-        let views = if missing_wide_variants == 0 && fits(UNCAPPED_VIEWS) {
+        // The replacement shaders (`crate::shader_replace`) are built with
+        // this heap's slots (null slot 999,999); on a card that takes the
+        // larger heap (AMD) they read other slots: black textures and RT
+        // lighting (homie amd-test 88f695029). `OCEAN_BAY_VIEW_HEAP=uncapped`
+        // asks for the larger heap where the card takes it.
+        let uncapped = std::env::var("OCEAN_BAY_VIEW_HEAP").is_ok_and(|v| v.trim().eq_ignore_ascii_case("uncapped"));
+        let views = if uncapped && fits(UNCAPPED_VIEWS) {
             UNCAPPED_VIEWS
         } else {
             PORTABLE_VIEWS
         };
         tracing::info!(
             views,
-            missing_wide_variants,
             "host view heaps: hold {views} views, view indices are clamped to the null slot at the end from the first \
              shader on"
         );
