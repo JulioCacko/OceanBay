@@ -639,9 +639,17 @@ fn said(call: &'static str, result: i32) {
     }
 }
 
+/// The Reflex mode last asked of [`reflex_mode`].
+static REFLEX_ASKED: AtomicU32 = AtomicU32::new(0);
+
 /// Reflex's mode through Streamline: 0 off, 1 low latency, 2 with boost.
-/// False if Streamline refused it.
+/// False if Streamline refused it. While DLSS-G is on, off is given as low
+/// latency: DLSS-G presents nothing with Reflex off
+/// (`eDLSSGStatusFailReflexNotDetectedAtRuntime` on every present, seen in
+/// players' logs with `reflex = off`).
 pub(crate) fn reflex_mode(mode: u32) -> bool {
+    REFLEX_ASKED.store(mode, Relaxed);
+    let mode = reflex_with_dlssg(mode, GIVEN.load(Relaxed) >= 9);
     let Some(api) = api() else { return false };
     let options = ReflexOptions {
         base: Base::new(Guid(0xf03af81a, 0x6d0b, 0x4902, [0xa6, 0x51, 0xc4, 0x96, 0x5e, 0x21, 0x54, 0x34]), 1),
@@ -655,6 +663,12 @@ pub(crate) fn reflex_mode(mode: u32) -> bool {
     let result = unsafe { (api.reflex_set_options)(&options) };
     said("slReflexSetOptions", result);
     result == 0
+}
+
+/// The Reflex mode to give for the one asked: low latency at least while
+/// DLSS-G is on.
+fn reflex_with_dlssg(asked: u32, dlssg_on: bool) -> u32 {
+    if dlssg_on { asked.max(1) } else { asked }
 }
 
 /// Reflex's sleep before the simulation of frame `frame`.
@@ -791,6 +805,13 @@ pub(crate) fn dlssg(on: bool, count: u32) -> bool {
     if result == 0 {
         GIVEN.store(key, Relaxed);
         tracing::debug!(on, count, "Streamline: DLSS-G options given");
+        // Reflex asked off: on with DLSS-G, off again without it.
+        if REFLEX_ASKED.load(Relaxed) == 0 {
+            reflex_mode(0);
+            if on {
+                tracing::info!("Reflex: low latency while DLSS frame generation is on (it needs Reflex), though off is asked");
+            }
+        }
     }
     result == 0
 }
