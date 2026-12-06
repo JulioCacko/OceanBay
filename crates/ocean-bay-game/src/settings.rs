@@ -48,10 +48,6 @@ pub enum Target {
     FrameGenerator,
     /// GIMZZY: whether MFG Unlocker (someone else's mod) is loaded: 0 off, 1 on.
     MfgUnlocker,
-    /// GIMZZY: the vehicle camera's auto-centre (`ocean_bay_hle::vehicle`): 0 on (the title's own), 1 auto, 2 off.
-    VehicleCamera,
-    /// GIMZZY: the button prompts drawn as keyboard key caps (`ocean_bay_game::prompts`): 0 off, 1 on; read at start.
-    KeyPrompts,
     /// GIMZZY: the title's ray-traced shadows and lighting: 0 off, 1 reduced (shadows off), 2 full.
     RayTracing,
     /// GIMZZY: every quality setting of the title at its highest: 0 default, 1 ultra.
@@ -61,6 +57,12 @@ pub enum Target {
     /// The levels below the title's choice every streamed texture is asked
     /// for (`ocean_bay_gpu::cardmem` `ask_texture_drop`): 0 to 2.
     TextureDetail,
+    /// The title's first-person view (`ocean_bay_hle::firstperson`): 0 off,
+    /// 1 on.
+    FirstPerson,
+    /// Display language for the layer's menu, overlay and advisor
+    /// (`ocean_bay_core::i18n`): index into its choices, or `None` for auto.
+    Language,
     /// A size, two u32 fields of the title's settings block: the width at
     /// `width_at`, the height at `height_at`. Its choices' values are
     /// [`size`]'s.
@@ -80,9 +82,9 @@ impl Target {
             Target::Exposure => Some("0.0 EV"),
             Target::Reflex => Some("on"),
             Target::Fullscreen => Some("off"),
+            Target::Language => Some("auto"),
+            Target::FirstPerson => Some("off"),
             Target::MfgUnlocker => Some("on"),
-            Target::VehicleCamera => Some("auto"),
-            Target::KeyPrompts => Some("off"),
             Target::RayTracing => Some("full"),
             Target::Graphics => Some("default"),
             Target::FrameGeneration => Some("off"),
@@ -107,9 +109,9 @@ impl Target {
             | Target::Fullscreen
             | Target::RayTracing
             | Target::Graphics
-            | Target::VehicleCamera
-            | Target::KeyPrompts
-            | Target::MfgUnlocker => false,
+            | Target::MfgUnlocker
+            | Target::FirstPerson
+            | Target::Language => false,
         }
     }
 }
@@ -250,6 +252,26 @@ const fn untested(
 /// fields (the layer's swap chain is not an HDR one).
 pub const SETTINGS: &[Setting] = &[
     Setting {
+        key: "language",
+        page: Page::Picture,
+        label: "Language",
+        about: "Display language for the menu, performance overlay and advisor. Takes effect immediately.",
+        target: Target::Language,
+        choices: &[
+            c("en", 0.0),
+            c("de", 1.0),
+            c("fr", 2.0),
+            c("pl", 3.0),
+            c("tr", 4.0),
+            c("zh-CN", 5.0),
+            c("zh-TW", 6.0),
+            c("es", 7.0),
+            c("pt-BR", 8.0),
+        ],
+        when: When::Now,
+        env: Some("OCEAN_BAY_LANGUAGE"),
+    },
+    Setting {
         key: "resolution",
         page: Page::Picture,
         label: "Resolution",
@@ -384,26 +406,6 @@ pub const SETTINGS: &[Setting] = &[
         env: Some("OCEAN_BAY_MFG_UNLOCKER_SETTING"),
     },
     Setting {
-        key: "keyboard_prompts",
-        page: Page::Picture,
-        label: "Keyboard icons",
-        about: "The game's button prompts drawn as keyboard key caps, the keys your bindings use. Off by default (the game's own Xbox prompts). Takes effect at the next start.",
-        target: Target::KeyPrompts,
-        choices: &[c("off", 0.0), c("on", 1.0)],
-        when: When::Start("the prompt icons are drawn into the title's icon movie once, as it loads"),
-        env: Some("OCEAN_BAY_KEY_PROMPTS"),
-    },
-    Setting {
-        key: "vehicle_camera",
-        page: Page::Picture,
-        label: "Driving camera",
-        about: "The camera in a vehicle: auto stays where you put it for 1.5 s after you move the mouse, then centres smoothly; off never re-centres; on is the title's own. Build 1.0.2.1 only.",
-        target: Target::VehicleCamera,
-        choices: &[c("on", 0.0), c("auto", 1.0), c("off", 2.0)],
-        when: When::Now,
-        env: Some("OCEAN_BAY_VEHICLE_AUTO_CENTER"),
-    },
-    Setting {
         key: "ray_tracing",
         page: Page::Picture,
         label: "Ray tracing",
@@ -422,6 +424,16 @@ pub const SETTINGS: &[Setting] = &[
         choices: &[c("default", 0.0), c("ultra", 1.0)],
         when: When::Reset,
         env: Some("OCEAN_BAY_GRAPHICS"),
+    },
+    Setting {
+        key: "first_person",
+        page: Page::Picture,
+        label: "First-person view",
+        about: "The view from the character's eyes, on foot and driving (the title has it, no control of its reaches it). F7 switches it too. Game build 1.0.2.1 only.",
+        target: Target::FirstPerson,
+        choices: SWITCH,
+        when: When::Now,
+        env: Some("OCEAN_BAY_FIRST_PERSON"),
     },
     Setting {
         key: "reflex",

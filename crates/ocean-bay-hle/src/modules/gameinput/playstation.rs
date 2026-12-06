@@ -833,6 +833,42 @@ pub(super) fn in_path(path: &str) -> Option<Sony> {
     Sony::of(vendor, product)
 }
 
+/// XInput does not identify the corresponding physical HID device. Prefer
+/// it in automatic mode. If both sources are requested, retain the slot of
+/// every connected HID pad unless that slot has been claimed by XInput.
+pub(super) fn slots(
+    mode: Mode,
+    mut xinput: [Option<PadState>; super::PADS],
+    assigned: &mut [Option<u64>; super::PADS],
+    hid: impl FnOnce() -> Vec<(u64, PadState)>,
+) -> [Option<PadState>; super::PADS] {
+    if mode == Mode::Off || mode == Mode::Auto && xinput.iter().any(Option::is_some) {
+        assigned.fill(None);
+        return xinput;
+    }
+    let pads = hid();
+    for (slot, owner) in xinput.iter_mut().zip(assigned.iter_mut()) {
+        if slot.is_none()
+            && let Some((_, state)) = pads.iter().find(|(id, _)| Some(*id) == *owner)
+        {
+            *slot = Some(*state);
+        } else {
+            *owner = None;
+        }
+    }
+    for (id, state) in pads {
+        if assigned.contains(&Some(id)) {
+            continue;
+        }
+        let Some(slot) = xinput.iter().position(Option::is_none) else {
+            break;
+        };
+        xinput[slot] = Some(state);
+        assigned[slot] = Some(id);
+    }
+    xinput
+}
+
 #[cfg(windows)]
 mod host {
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -1444,6 +1480,70 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn automatic_input_prefers_the_remapper_in_any_slot_and_falls_back_to_hid() {
+        let physical = PadState {
+            buttons: A,
+            ..PadState::default()
+        };
+        let remapped = PadState {
+            buttons: Y,
+            ..PadState::default()
+        };
+        let mut assigned = [None; super::super::PADS];
+        let none = [None; super::super::PADS];
+        let xinput = [None, None, Some(remapped), None];
+
+        assert_eq!(
+            slots(Mode::Auto, none, &mut assigned, || vec![(1, physical)])[0],
+            Some(physical)
+        );
+        assert_eq!(
+            slots(Mode::Auto, xinput, &mut assigned, || panic!(
+                "HID not needed"
+            )),
+            xinput
+        );
+        assert_eq!(
+            slots(Mode::Off, none, &mut assigned, || panic!("HID disabled")),
+            none
+        );
+        assert_eq!(
+            slots(Mode::Auto, none, &mut assigned, || vec![(2, physical)])[0],
+            Some(physical)
+        );
+    }
+
+    #[test]
+    fn a_surviving_hid_pad_keeps_its_slot_through_disconnect_and_reconnect() {
+        let a = PadState {
+            buttons: A,
+            ..PadState::default()
+        };
+        let b = PadState {
+            buttons: B,
+            ..PadState::default()
+        };
+        let x = PadState {
+            buttons: X,
+            ..PadState::default()
+        };
+        let xinput = [None, Some(x), None, None];
+        let mut assigned = [None; super::super::PADS];
+        assert_eq!(
+            slots(Mode::Both, xinput, &mut assigned, || vec![(7, a), (8, b)]),
+            [Some(a), Some(x), Some(b), None]
+        );
+        assert_eq!(
+            slots(Mode::Both, xinput, &mut assigned, || vec![(8, b)]),
+            [None, Some(x), Some(b), None]
+        );
+        assert_eq!(
+            slots(Mode::Both, xinput, &mut assigned, || vec![(8, b), (9, a)]),
+            [Some(a), Some(x), Some(b), None]
+        );
+    }
 
     #[test]
     fn the_pairing_report_holds_the_address() {

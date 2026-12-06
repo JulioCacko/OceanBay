@@ -420,6 +420,49 @@ pub(crate) fn centred(plane: [u32; 2], size: [u32; 2]) -> bool {
 /// viewport, scissor and topology and puts none of them back. False if
 /// nothing was drawn.
 #[allow(clippy::too_many_arguments)]
+/// Computes an aspect-preserving viewport inside `buf` (`[buf_w, buf_h]`) for a window
+/// client size `win` (`[win_w, win_h]`) so DWM's stretch onto 16:10 (`1920x1200`),
+/// 21:9 (`3440x1440`), or 32:9 (`5120x1440`) monitors produces unstretched square pixels
+/// with black letterbox/pillarbox bars (Issue #22). Returns `None` when the aspect ratio
+/// already matches within 1% (all 16:9 monitors) or when `OCEAN_BAY_STRETCH=1` is set.
+fn aspect_viewport_for(buf: [u32; 2], win: [u32; 2]) -> Option<D3D12_VIEWPORT> {
+    if buf[0] == 0 || buf[1] == 0 || win[0] == 0 || win[1] == 0 {
+        return None;
+    }
+    let buf_ar = buf[0] as f32 / buf[1] as f32;
+    let win_ar = win[0] as f32 / win[1] as f32;
+    if (win_ar - buf_ar).abs() / buf_ar < 0.01 {
+        return None;
+    }
+    let (bw, bh) = (buf[0] as f32, buf[1] as f32);
+    let (x, y, w, h) = if win_ar < buf_ar {
+        // Taller monitor (e.g. 1920x1200 16:10): letterbox top & bottom.
+        let h = bh * (win_ar / buf_ar);
+        (0.0, (bh - h) * 0.5, bw, h)
+    } else {
+        // Wider monitor (e.g. 3440x1440 21:9, 5120x1440 32:9): pillarbox left & right.
+        let w = bw * (buf_ar / win_ar);
+        ((bw - w) * 0.5, 0.0, w, bh)
+    };
+    Some(D3D12_VIEWPORT {
+        TopLeftX: x,
+        TopLeftY: y,
+        Width: w,
+        Height: h,
+        MinDepth: 0.0,
+        MaxDepth: 1.0,
+    })
+}
+
+pub(crate) fn aspect_viewport(buf: [u32; 2]) -> Option<D3D12_VIEWPORT> {
+    static STRETCH: OnceLock<bool> = OnceLock::new();
+    if *STRETCH.get_or_init(|| std::env::var("OCEAN_BAY_STRETCH").is_ok_and(|v| v.trim() == "1")) {
+        return None;
+    }
+    let win = crate::host::shown_client_size()?;
+    aspect_viewport_for(buf, win)
+}
+
 pub(crate) fn record(
     host: &crate::host::Host,
     list: &ID3D12GraphicsCommandList,

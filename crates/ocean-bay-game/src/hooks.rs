@@ -1309,6 +1309,7 @@ pub struct Hooks {
     pub video_planes: Option<VideoPlanes>,
     pub heap_events: Option<HeapEvents>,
     pub rain_height_range: Option<RainHeightRange>,
+    pub first_person: Option<FirstPerson>,
     pub speech: Option<Speech>,
     pub audio_mix_unlock: Option<AudioMixUnlock>,
     /// Offsets in the image of `mov r8d, 10h` (`41 B8 10 00 00 00`), the
@@ -2002,6 +2003,12 @@ const HOOKS: &[Hooks] = &[Hooks {
         draw_record_at: 0x60,
         draw_record: 92,
     }),
+    first_person: Some(FirstPerson {
+        // push r15, r14, rsi, rdi, rbx.
+        select: Function { rva: 0x83_17A0, entry: &[0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53], rip_relative: &[] },
+        view_state: 0x507_3C20,
+        view_mode_at: 0x98,
+    }),
     rain_height_range: Some(RainHeightRange {
         // push rsi, rdi; sub rsp, 38h.
         prepare: Function { rva: 0x200_E050, entry: &[0x56, 0x57, 0x48, 0x83, 0xEC, 0x38], rip_relative: &[] },
@@ -2062,4 +2069,38 @@ mod tests {
             .expect("the build's entry");
         assert_eq!(p.patched(), Some([0x0F, 0x84, 0x32, 0x05, 0x00, 0x00]));
     }
+}
+
+/// The title's first-person view, which no control of its reaches
+/// (`ocean_bay_hle::firstperson`). Seen working in this build on foot and in a
+/// car (2026-12-04, under another layer, from the same hook). What did not
+/// work there: asking for the camera's hash at the camera switch
+/// (title+0x1DBBD50) or holding the director's phone flags (+0xBEB to
+/// +0xBEE) leaves the camera at the hips; the class
+/// `camFirstPersonOrFreeCam` (factory title+0x3236360) ships no metadata.
+///
+/// Its field of view stays the title's (issue #490): the hook holds a view
+/// mode and reaches nothing of the camera picked. The one field of view
+/// the layer knows is the drawn frame's in [`Viewports`] (`perspective`),
+/// a copy the title has made by then: nothing is known to make a
+/// projection from it, and a value there other than the upscaler
+/// dispatch's has frame generation leave the frame out
+/// (`ocean_bay_gpu::dlssfg` `View::of`). Not found yet: where the picked camera,
+/// or its metadata, holds the field of view its frame is made from, on the
+/// camera thread; and whether on foot and at the wheel it is the same
+/// field (`ocean_bay_hle::vehicle` `seat` tells the two apart, while one of its
+/// own options is on). Written there, the record and the dispatch follow
+/// by the title's own path.
+#[derive(Debug, Clone, Copy)]
+pub struct FirstPerson {
+    /// The camera selector, on the title's camera thread: it picks the
+    /// first-person camera (metadata hash 0xE7F48565, the one the phone
+    /// uses in a car) when the title's own test (title+0xB79480) finds the
+    /// view mode 2. Its arguments are not known: the hook keeps every
+    /// register.
+    pub select: Function,
+    /// Offset in the image of the accessor (no arguments) of the object
+    /// that holds the view mode, a u32 at `view_mode_at` in it.
+    pub view_state: usize,
+    pub view_mode_at: usize,
 }

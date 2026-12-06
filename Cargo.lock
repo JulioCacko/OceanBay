@@ -377,6 +377,7 @@ name = "ocean-bay-hle"
 version = "0.2.0"
 dependencies = [
  "blake3",
+ "ocean-bay-core",
  "ocean-bay-formats",
  "ocean-bay-game",
  "ocean-bay-gpu",

@@ -22,7 +22,9 @@
 //! at the launch by its environment variable and is in neither the file nor
 //! the menu (`ocean_bay_game::settings::Setting::at_launch`).
 
+mod extra;
 mod file;
+mod look;
 mod menu;
 
 use std::path::{Path, PathBuf};
@@ -32,7 +34,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use ocean_bay_game::hooks::SettingsManager;
 use ocean_bay_game::settings::{BLOCK_SIZE, Kind, Page, SETTINGS, Setting, Target, When, size, size_of};
 
-pub use menu::{BACK, CONFIRM, DOWN, LEFT, NEXT_PAGE, PREV_PAGE, RIGHT, TOGGLE, UP, input};
+pub use menu::{
+    BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_PAGE, PREV_PAGE, RESET, RESET_ALL, RIGHT, TOGGLE, UP, from_pad, input,
+    input_with_keys, is_open,
+};
 
 /// An option's value: one of its choices, or `None`, the title's own (the
 /// layer's, for one of the layer's options).
@@ -94,6 +99,33 @@ impl Opt {
         }
     }
 
+    /// Display text for the F10 overlay menu (localised, unlike [`Self::text`]).
+    fn display_text(&self, pick: Pick) -> String {
+        match pick {
+            Some(i) => display_choice(self.def.target, self.def.choices[i].text),
+            None if let Some(ours) = self.def.target.layer_default() => {
+                let default_word = ocean_bay_core::i18n::text("menu.value.default");
+                let ours_label = match self.def.target {
+                    Target::Upscaler | Target::FrameGenerator => {
+                        ocean_bay_core::i18n::text("menu.default.dlss_or_fsr").to_owned()
+                    }
+                    _ => display_choice(self.def.target, ours),
+                };
+                format!("{default_word} ({ours_label})")
+            }
+            None if self.def.key == "taa" && ocean_bay_gpu::dlss::external_active() && !keep_game_taa() => {
+                format!("{} (0)", ocean_bay_core::i18n::text("menu.value.default"))
+            }
+            None => {
+                let title_word = ocean_bay_core::i18n::text("menu.value.title");
+                match self.title {
+                    Some(v) => format!("{title_word} ({})", self.number(v)),
+                    None => title_word.to_owned(),
+                }
+            }
+        }
+    }
+
     /// A number as its choice's text if one has it.
     fn number(&self, v: f64) -> String {
         if let Some(c) = self.def.choices.iter().find(|c| (c.value - v).abs() < 1e-4) {
@@ -126,6 +158,13 @@ static STATE: Mutex<Option<State>> = Mutex::new(None);
 /// hook reads while none does.
 static QUEUED: AtomicBool = AtomicBool::new(false);
 
+/// Whether the F10 settings menu overlay is currently open (lock-free read).
+static MENU_OPEN: AtomicBool = AtomicBool::new(false);
+
+pub(super) fn menu_open() -> bool {
+    MENU_OPEN.load(Ordering::Relaxed)
+}
+
 /// Opt-in (`OCEAN_BAY_KEEP_GAME_TAA=1`) to keep the title's own TAA pass enabled
 /// when DLSS or FSR is active instead of bypassing it.
 fn keep_game_taa() -> bool {
@@ -156,6 +195,10 @@ fn effective_block_value(
     None
 }
 
+pub(super) fn set_menu_open(open: bool) {
+    MENU_OPEN.store(open, Ordering::Relaxed);
+}
+
 fn state() -> std::sync::MutexGuard<'static, Option<State>> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -166,17 +209,6 @@ pub fn output_size() -> Option<(u32, u32)> {
     let state = state();
     let opt = state.as_ref()?.opts.iter().find(|o| matches!(o.def.target, Target::OutputSize { .. }))?;
     opt.written().map(size_of)
-}
-
-/// Whether the keyboard key caps replace the title's button prompts (F10 "Keyboard icons", `OCEAN_BAY_KEY_PROMPTS`),
-/// after [`load`]; off by default.
-pub fn key_prompts() -> bool {
-    let state = state();
-    state
-        .as_ref()
-        .and_then(|s| s.opts.iter().find(|o| matches!(o.def.target, Target::KeyPrompts)))
-        .and_then(|o| o.written())
-        == Some(1.0)
 }
 
 /// Whether the title lays its UI out on 3840x2160 (16:9) and scales it
@@ -272,7 +304,7 @@ fn env(s: &Setting) -> Option<(String, f64)> {
             t => t.parse::<f64>().ok().filter(|v| (-2.0..=2.0).contains(v)),
         },
         // One of the option's own values, by its text.
-        Target::Reflex | Target::Fullscreen | Target::MfgUnlocker | Target::VehicleCamera | Target::KeyPrompts | Target::RayTracing | Target::Graphics => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(text.trim())).map(|c| c.value),
+        Target::Reflex | Target::Fullscreen | Target::MfgUnlocker | Target::RayTracing | Target::Graphics => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(text.trim())).map(|c| c.value),
         // The same, or the variable's numbers: 0 none, 1 or 2 one picture
         // to each frame, 3 two, 4 three, 5 four, 6 five.
         Target::FrameGeneration => match text.trim() {
@@ -289,13 +321,24 @@ fn env(s: &Setting) -> Option<(String, f64)> {
             let key = output_size_alias(&text);
             s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(key)).map(|c| c.value)
         }
-        // The levels down, 0 to 2, or one of the option's own values.
-        Target::TextureDetail => match text.trim() {
+        // The levels down, 0 to 2 (0 or 1 for a switch), or one of the
+        // option's own values.
+        Target::TextureDetail | Target::FirstPerson => match text.trim() {
             "0" => Some(0.0),
             "1" => Some(1.0),
-            "2" => Some(2.0),
+            "2" if s.target == Target::TextureDetail => Some(2.0),
             t => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(t)).map(|c| c.value),
         },
+        Target::Language => {
+            let trimmed = text.trim();
+            if trimmed.eq_ignore_ascii_case("auto") || trimmed.eq_ignore_ascii_case("system") {
+                Some(-1.0)
+            } else {
+                ocean_bay_core::i18n::language_tag(trimmed)
+                    .and_then(|tag| s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(tag)))
+                    .map(|c| c.value)
+            }
+        }
     };
     match value {
         Some(v) => Some((text.trim().to_owned(), v)),
@@ -326,13 +369,48 @@ fn ours(target: Target, value: Option<f64>) {
         Target::Upscaler => ocean_bay_gpu::dlss::ask_upscaler(value.map(|v| v as u32)),
         Target::UpscalerScale => ocean_bay_gpu::dlss::ask_scale(value.unwrap_or(0.5)),
         Target::Sharpening => ocean_bay_gpu::sharpen::ask(value.unwrap_or(0.0)),
-        Target::KeyPrompts => {}
-        Target::VehicleCamera => crate::vehicle::set_auto_center_mode(crate::vehicle::AutoCenterMode::from_u8(value.map_or(1, |v| v as u8))),
         Target::Exposure => ocean_bay_gpu::planes::ask_exposure(value.unwrap_or(0.0)),
         Target::FrameGenerator => ocean_bay_gpu::dlssfg::ask_generator(value.map(|v| v as u32)),
         Target::TextureDetail => ocean_bay_gpu::cardmem::ask_texture_drop(value.unwrap_or(0.0) as u32),
+        Target::FirstPerson => crate::firstperson::set(value == Some(1.0)),
+        Target::Language => {
+            const LANG_TAGS: [&str; 9] =
+                ["en", "de", "fr", "pl", "tr", "zh-CN", "zh-TW", "es", "pt-BR"];
+            let tag = match value {
+                Some(v) if v >= 0.0 => LANG_TAGS.get(v as usize).copied(),
+                _ => None,
+            };
+            ocean_bay_core::i18n::set_language(tag);
+        }
         Target::Field { .. } | Target::OutputSize { .. } => {}
     }
+}
+
+fn display_choice(target: Target, text: &str) -> String {
+    if target == Target::Language {
+        return ocean_bay_core::i18n::language_name(text).unwrap_or(text).to_owned();
+    }
+    let key = match text {
+        "off" => Some("menu.choice.off"),
+        "on" => Some("menu.choice.on"),
+        "low" => Some("menu.choice.low"),
+        "medium" => Some("menu.choice.medium"),
+        "high" => Some("menu.choice.high"),
+        "ultra" => Some("menu.choice.ultra"),
+        "native" => Some("menu.choice.native"),
+        "ultra quality" => Some("menu.choice.ultra_quality"),
+        "quality" => Some("menu.choice.quality"),
+        "balanced" => Some("menu.choice.balanced"),
+        "performance" => Some("menu.choice.performance"),
+        "ultra performance" => Some("menu.choice.ultra_performance"),
+        "boost" => Some("menu.choice.boost"),
+        "full" => Some("menu.choice.full"),
+        "1 level down" => Some("menu.choice.1_level_down"),
+        "2 levels down" => Some("menu.choice.2_levels_down"),
+        "auto" => Some("menu.choice.auto"),
+        _ => None,
+    };
+    key.map_or_else(|| text.to_owned(), |k| ocean_bay_core::i18n::text(k).to_owned())
 }
 
 /// How one of the layer's own options stands, where it can say: a line
@@ -340,7 +418,7 @@ fn ours(target: Target, value: Option<f64>) {
 fn ours_status(target: Target) -> String {
     match target {
         Target::Reflex => ocean_bay_gpu::reflex::status(),
-        Target::Fullscreen | Target::VehicleCamera | Target::KeyPrompts | Target::RayTracing | Target::Graphics => String::new(),
+        Target::Fullscreen | Target::RayTracing | Target::Graphics => String::new(),
         Target::MfgUnlocker => ocean_bay_gpu::dlss::mfg_unlocker_status(),
         Target::FrameGeneration => ocean_bay_gpu::dlssfg::status(),
         Target::Upscaler | Target::UpscalerScale => ocean_bay_gpu::dlss::status(),
@@ -348,8 +426,32 @@ fn ours_status(target: Target) -> String {
         Target::Exposure => ocean_bay_gpu::planes::exposure_status(),
         Target::FrameGenerator => ocean_bay_gpu::dlssfg::status(),
         Target::TextureDetail => ocean_bay_gpu::cardmem::texture_drop_status(),
-        Target::Field { .. } | Target::OutputSize { .. } => String::new(),
+        Target::Language | Target::FirstPerson | Target::Field { .. } | Target::OutputSize { .. } => String::new(),
     }
+}
+
+pub use extra::{set_by_menu, shader_heap_is};
+
+/// The menu's own file beside the settings file (`menu::menu_file`).
+fn menu_path(settings: &Path) -> PathBuf {
+    settings.with_file_name("menu_style.ini")
+}
+
+/// The menu's own file as key and value.
+fn menu_values(settings: &Path) -> std::collections::BTreeMap<String, String> {
+    let text = std::fs::read_to_string(menu_path(settings)).unwrap_or_default();
+    text.lines()
+        .filter_map(|l| {
+            let (k, v) = l.split_once('=')?;
+            Some((k.trim().to_owned(), v.trim().to_owned()))
+        })
+        .filter(|(k, v)| !k.is_empty() && !v.is_empty())
+        .collect()
+}
+
+/// A value of the menu's own file beside `settings`.
+pub fn menu_value(settings: &Path, key: &str) -> Option<String> {
+    menu_values(settings).remove(key)
 }
 
 /// The settings file's keys that are the layer's own and no option of the
@@ -400,6 +502,24 @@ mod layer_tests {
             assert_eq!(layer_value_in(&text, key).as_deref(), Some("default"), "{key}");
         }
     }
+}
+
+/// The console chosen in the settings menu for the next start: true for
+/// Series S, false for Series X, none if not chosen.
+pub fn chosen_console(settings: &Path) -> Option<bool> {
+    match menu_value(settings, "console")?.as_str() {
+        "series-s" => Some(true),
+        "series-x" => Some(false),
+        _ => None,
+    }
+}
+
+static CONSOLE_FROM_COMMAND_LINE: AtomicBool = AtomicBool::new(false);
+
+/// Whether the command line chose the console (the menu's choice is then
+/// not used).
+pub fn console_from_command_line(given: bool) {
+    CONSOLE_FROM_COMMAND_LINE.store(given, Ordering::Relaxed);
 }
 
 /// Sets each `(key, value)` of `pairs` in `text` (the file's defaults for
@@ -564,7 +684,9 @@ pub fn load(path: PathBuf) {
     }
     for o in &mut opts {
         o.running = o.wanted;
-        ours(o.def.target, o.written());
+        if o.def.target != Target::Language || o.written().is_some() {
+            ours(o.def.target, o.written());
+        }
     }
     let set: Vec<String> = opts
         .iter()
@@ -774,8 +896,9 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
             | Target::RayTracing
             | Target::Graphics
             | Target::MfgUnlocker
-            | Target::VehicleCamera
-            | Target::KeyPrompts => None,
+            | Target::FirstPerson
+            | Target::Language
+            => None,
         }
     }
 }
@@ -808,8 +931,9 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
             | Target::RayTracing
             | Target::Graphics
             | Target::MfgUnlocker
-            | Target::VehicleCamera
-            | Target::KeyPrompts => {}
+            | Target::FirstPerson
+            | Target::Language
+            => {}
         }
     }
 }
