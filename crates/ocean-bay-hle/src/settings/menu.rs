@@ -31,7 +31,7 @@ const REPEAT_EVERY: Duration = Duration::from_millis(90);
 const COLUMNS: u16 = 76;
 
 /// GIMZZY: shown at the foot of the F10 menu. Bump with each release.
-const GIMZZY_VERSION: &str = "OceanBay v0.2.0 (based on GIMZZY larp)";
+const GIMZZY_VERSION: &str = "OceanBay v0.2.0";
 /// Options shown at once; the list scrolls past them.
 const VISIBLE: usize = 14;
 const LABEL_AT: u16 = 2;
