@@ -37,6 +37,7 @@ memchr = "2.8.3"
 # x86-64 instruction decoding, for the loader's search of title code (MIT).
 iced-x86 = { version = "1.22.0", default-features = false, features = ["std", "decoder", "instr_info"] }
 # SIMD-accelerated pure-Rust zlib/deflate (Zlib license, runtime AVX2/SSE4.2 dispatch).
+tempfile = "3.27.0"
 zlib-rs = { version = "0.6.8", default-features = false, features = ["std"] }
 walkdir = "2.5.1"
 # Opus decoding for the console's audio decoder (BSD-3-Clause, pure Rust).

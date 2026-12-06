@@ -82,6 +82,10 @@ pub fn run(
         storage.display(),
         title.storage_bytes >> 20
     );
+    // A staged save import, before the title opens its saves.
+    if let Some(line) = ocean_bay_hle::save_share::start(&cfg.data_dir.join(format!("{:08X}", title.id)), title_dir) {
+        println!("save           {line}");
+    }
     // The console's fixed drives: the package as `G:`, temporary files `T:`.
     ocean_bay_hle::modules::files::mount_at('G', title_dir);
     let temp = cfg.data_subdir(&format!("{:08X}/temp", title.id))?;

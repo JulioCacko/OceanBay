@@ -36,6 +36,7 @@ pub mod vehicle;
 mod registry;
 pub mod rainrange;
 pub mod runtime;
+pub mod save_share;
 pub mod settings;
 
 pub use host::HostPolicy;

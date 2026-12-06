@@ -402,6 +402,74 @@ mod layer_tests {
     }
 }
 
+/// Sets each `(key, value)` of `pairs` in `text` (the file's defaults for
+/// an empty one), keeping every other line. An unknown key, or a value its
+/// option does not take, is refused and nothing is changed.
+fn set_in(text: &str, pairs: &[(String, String)]) -> Result<String, String> {
+    let text = if text.trim().is_empty() { file::default_text() } else { text.to_owned() };
+    let mut file = file::File::parse(&text);
+    for (key, value) in pairs {
+        let setting = SETTINGS.iter().find(|s| s.key == key).ok_or_else(|| format!("{key}: no such option"))?;
+        if parse(setting, value).is_none() {
+            let takes: Vec<&str> = setting.choices.iter().map(|c| c.text).collect();
+            return Err(format!("{key}: {value} is not one of default, {}", takes.join(", ")));
+        }
+        file.set(key, value, setting.page);
+    }
+    Ok(file.text())
+}
+
+/// [`set_in`] on the settings file at `path` (what starts the game sets its
+/// choices with it: `ocean-bay settings set`). A missing file is written
+/// with its defaults first.
+pub fn set_in_file(path: &Path, pairs: &[(String, String)]) -> Result<(), String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    let new = set_in(&text, pairs)?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    save(path, &new).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+#[cfg(test)]
+mod set_tests {
+    use super::set_in;
+
+    fn pair(key: &str, value: &str) -> Vec<(String, String)> {
+        vec![(key.to_owned(), value.to_owned())]
+    }
+
+    #[test]
+    fn a_set_value_replaces_its_line_and_keeps_the_comments() {
+        let text = "; mine
+[picture]
+fullscreen = default ; a note
+";
+        let new = set_in(text, &pair("fullscreen", "on")).unwrap();
+        assert!(new.starts_with("; mine
+[picture]
+"), "{new}");
+        assert!(new.contains("fullscreen = on"), "{new}");
+        assert!(!new.contains("fullscreen = default"), "{new}");
+    }
+
+    #[test]
+    fn an_empty_file_gets_the_defaults_with_the_value() {
+        let new = set_in("", &pair("fullscreen", "on")).unwrap();
+        assert!(new.contains("fullscreen = on") && new.contains("[picture]"), "{new}");
+    }
+
+    #[test]
+    fn an_unknown_key_or_value_is_refused() {
+        assert!(set_in("", &pair("no_such_option", "1")).is_err());
+        assert!(set_in("", &pair("fullscreen", "sideways")).is_err());
+    }
+}
+
 /// Writes the file's text, through a new file put in its place.
 fn save(path: &Path, text: &str) -> std::io::Result<()> {
     let new = path.with_extension("ini.new");
