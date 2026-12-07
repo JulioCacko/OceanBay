@@ -883,7 +883,11 @@ impl State {
             // stand-in is gone, so a title waiting on "its" pad (at its
             // start screen) never heard the keyboard.
             let keys = self.taps[slot].poll(typed, capture && pad.is_some(), now);
-            let pad = pad.map(|p| with_keys(p, &keys));
+            let pad = pad.map(|p| {
+                let mut p = with_keys(p, &keys);
+                crate::benchfly::pad_hold(&mut p.buttons, &mut p.left_y, A); // OCEAN_BAY_DRIVE_BENCH's presses (off: one load)
+                p
+            });
             self.update(devices, slot, pad.map(Value::Pad), now, &mut events);
         }
         self.update(devices, KEYBOARD, Some(Value::Keys(keys)), now, &mut events);
