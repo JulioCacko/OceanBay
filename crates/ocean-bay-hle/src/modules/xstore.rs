@@ -141,18 +141,45 @@ extern "system" fn license_for_package_async(
     let ours = text(package).is_some_and(|p| p == xpackage::identifier());
     license_for(ours, block)
 }
-/// The user owns no durables: their licences are not valid.
+/// What `OCEAN_BAY_OWNED` names: ids separated by commas, upper case, blanks dropped.
+fn parse_owned(text: &str) -> Vec<String> {
+    text.split(',').map(|s| s.trim().to_ascii_uppercase()).filter(|s| !s.is_empty()).collect()
+}
+
+/// The store ids of add-ons the user owns on their console account
+/// (`OCEAN_BAY_OWNED`: ids separated by commas, as the store names them).
+/// Not set: none. Only durables named here get a valid licence; nothing is
+/// granted by pattern or to every id asked, and the program names no id itself.
+fn owned_ids() -> &'static [String] {
+    static OWNED: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    OWNED.get_or_init(|| {
+        let ids = parse_owned(&std::env::var("OCEAN_BAY_OWNED").unwrap_or_default());
+        if !ids.is_empty() {
+            tracing::info!(owned = ?ids, "store: add-ons the user owns (OCEAN_BAY_OWNED)");
+        }
+        ids
+    })
+}
+
+/// A durable's licence is valid if the user owns it ([`owned_ids`]). Every
+/// id asked is said once, with the answer, so the ids a title asks for can
+/// be read from the log.
 extern "system" fn license_for_durables_async(
     _: This,
     _: Handle,
     store_id: *const c_char,
     block: *mut AsyncBlock,
 ) -> HRESULT {
-    tracing::debug!(
-        store_id = text(store_id).unwrap_or_default(),
-        "store: durable not owned"
-    );
-    license_for(false, block)
+    let id = text(store_id).unwrap_or_default();
+    let owned = owned_ids().iter().any(|o| o.eq_ignore_ascii_case(&id));
+    static SAID: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
+    if !said.iter().any(|s| s.eq_ignore_ascii_case(&id)) {
+        said.push(id.to_string());
+        tracing::info!(store_id = %id, owned, "store: durable licence asked");
+    }
+    drop(said);
+    license_for(owned, block)
 }
 extern "system" fn license_result(_: This, block: *mut AsyncBlock, out: *mut Handle) -> HRESULT {
     xasync::result(block, (&raw const LICENSE_CALL).cast(), out)
@@ -410,3 +437,14 @@ static VTABLE: Methods<76> = Methods([
     missing::<74> as *const (),              // 0x250
     product_page_ui_async as *const (),      // 0x258
 ]);
+
+#[cfg(test)]
+mod owned_tests {
+    use super::parse_owned;
+
+    #[test]
+    fn owned_ids_are_trimmed_upper_case_and_empty_by_default() {
+        assert!(parse_owned("").is_empty());
+        assert_eq!(parse_owned(" abc123 ,, Def456,"), ["ABC123", "DEF456"]);
+    }
+}

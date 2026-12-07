@@ -1,2 +1,3 @@
 target/
 /microsoft.direct3d.d3d12.*
+launcher/launcher.ini

@@ -28,8 +28,9 @@ struct Fence {
     /// address.
     value: AtomicU64,
     flags: u32,
-    /// Events to set once the value reaches theirs (handles as integers).
-    waiters: Mutex<Vec<(u64, usize)>>,
+    /// Events to set once the value reaches theirs (handles as integers),
+    /// and when each was asked for.
+    waiters: Mutex<Vec<(u64, usize, std::time::Instant)>>,
 }
 
 fn fence<'a>(this: This) -> &'a Fence {
@@ -86,6 +87,7 @@ extern "system" fn set_event_on_completion(this: This, value: u64, event: *mut c
     if fence.value.load(Ordering::Acquire) >= value {
         if !event.is_null() {
             set_event(event as usize);
+            crate::framewaits::fence_event(0);
         }
         return S_OK;
     }
@@ -107,7 +109,7 @@ extern "system" fn set_event_on_completion(this: This, value: u64, event: *mut c
         tracing::warn!(value, "fence: a blocking wait (no event) is not implemented; refused");
         return E_NOTIMPL;
     }
-    waiters.push((value, event as usize));
+    waiters.push((value, event as usize, std::time::Instant::now()));
     #[cfg(feature = "diagnostics")]
     crate::copystat::fence_asked(event as usize);
     S_OK
@@ -118,10 +120,11 @@ pub(crate) fn set(this: This, value: u64) {
     let mut waiters = fence.waiters.lock().unwrap_or_else(|e| e.into_inner());
     fence.value.store(value, Ordering::Release);
     crate::framewaits::reached(this as usize, value);
-    waiters.retain(|&(wanted, event)| {
+    waiters.retain(|&(wanted, event, asked)| {
         let reached = wanted <= value;
         if reached {
             set_event(event);
+            crate::framewaits::fence_event(asked.elapsed().as_micros() as u64);
             #[cfg(feature = "diagnostics")]
             crate::copystat::fence_set(event);
         }

@@ -1,55 +1,55 @@
--	Just Like Paradise
--	Paradise Lost
--	T**s Ass Drug Money
--	Vice City Baby!
--	Top Of The World Ma
--	You Gotta Know When to Get Off
--	Trust
--	Break the Bank
--	Family Matters
--	DWNFALL
--	Hi-Jacked
--	Snow Storm
--	A Long Road
--	Cunning Stunts
--	Master of None
--	The Shootist
--	Top Fun
--	Earn Cash Not Kudos
--	Baited My Tackle
--	Stick Fiddler
--	Road to Rehabilitation
--	This Was No Boat Accident
--	The Lone Rider
--	Strangers & Freaks
--	Supply & Demand
--	Spin On This!
--	Positive Mental Attitude
--	Fair Game
--	Don't Touch My Deck
--	You WAiNKer!
--	One Last Thing
--	Hot Together
--	Retail Therapy
--	Whip It Good
--	Gunslinger
--	Catch Me If You Can
--	Challenging Tank
--	Sneakthief
--	Maximum Withdrawal
--	A Classic Blitz Play
--	The Goodtime State
--	Pest Control
-1	In The Beginning…
--	Capital Offense
--	Let's Go Bowling
--	Personal Best
--	Actions Speak Louder
--	Bad Luck I Guess
--	The Truth Is Out There
--	Ten Pin
--	Dime on the Dollar
--	Treat Yo Self
--	Little Boxes
--	On the Spot
--	Vice Got a Price!
+-	Just Like Paradise	Complete Gone Fishing	Bronze	
+-	Paradise Lost	Complete Chapter 1	Bronze	
+-	T**s Ass Drug Money	Complete Chapter 2	Bronze	
+-	Vice City Baby!	Complete Chapter 3	Bronze	
+-	Top Of The World Ma	Complete Chapter 4	Bronze	
+-	You Gotta Know When to Get Off	Complete the final mission	Gold	
+-	Trust	Complete Breakfast Run	Bronze	
+-	Break the Bank	Complete The Cartel Heist	Bronze	
+-	Family Matters	Complete Child's Play	Bronze	
+-	DWNFALL	Complete Headliners	Bronze	
+-	Hi-Jacked	Complete VCIA Takedown	Bronze	
+-	Snow Storm	Complete Operation Savage Glory	Bronze	
+-	A Long Road	Attain 100% Completion	Gold	100G
+-	Cunning Stunts	Complete 250 Stunts	Silver	40G
+-	Master of None	Try each type of activity once.	Bronze	20G
+-	The Shootist	Earn a gold medal in all Shooting Range challenges	Silver	40G
+-	Top Fun	Win a Top Fun Drone Race at every location	Bronze	15G
+-	Earn Cash Not Kudos	Win 20 different races	Bronze	20G
+-	Baited My Tackle	Beat Cal in a fishing challenge	Bronze	10G
+-	Stick Fiddler	Complete an Arcade Game	Bronze	10G
+-	Road to Rehabilitation	Complete the final mission for Andy	Bronze	
+-	This Was No Boat Accident	Complete the final mission for Kenton	Bronze	
+-	The Lone Rider	Complete the final mission for Billy	Bronze	
+-	Strangers & Freaks	Complete 8 mission strands for strangers across the state of Leonida	Silver	30G
+-	Supply & Demand	Complete the final mission for Randy	Bronze	
+-	Spin On This!	Complete the final mission for Tyrone	Bronze	
+-	Positive Mental Attitude	Meditate at every spot across Leonida	Bronze	10G
+-	Fair Game	Hunt a unique animal for Bret	Bronze	
+-	Don't Touch My Deck	Complete 3 Collectible Card sets	Silver	30G
+-	You WAiNKer!	WAiNK it at 100 locations	Silver	30G
+-	One Last Thing	Complete 50 Challenges	Bronze	5G
+-	Hot Together	Lose a 4 star Wanted Level with your partner and escape the heat	Bronze	20G
+-	Retail Therapy	Rob 3 shops back-to-back with your partner before losing your Wanted Level	Bronze	20G
+-	Whip It Good	Discover 100 Vehicles	Bronze	30G
+-	Gunslinger	Take down 5 enemies in a single use of Combat Focus	Bronze	10G
+-	Catch Me If You Can	Make an unscheduled departure at VCIA		
+-	Challenging Tank	Kinda hot in these Rhinos		
+-	Sneakthief	Rob a jewelry story without being detected	Bronze	10G
+-	Maximum Withdrawal	Rob 5 bank vaults and escape	Silver	40G
+-	A Classic Blitz Play	Rob an Armored Truck and escape	Bronze	10G
+-	The Goodtime State	Explore all of Leonida	Bronze	20G
+-	Pest Control	Rob an Illegal Operation belonging to each gang	Bronze	20G
+1	In The Beginning…	Enjoy a cocktail with a view on Ocean Beach		
+-	Capital Offense	Smash your way out of a vehicle showroom in classic style		
+-	Let's Go Bowling	Follow-through at the Kolt & Associates' bowling alley		
+-	Personal Best	A partnership with mass appeal		
+-	Actions Speak Louder	Choices made (for better or worse)		
+-	Bad Luck I Guess	Second time's the charm		
+-	The Truth Is Out There	What the hell just happened?		
+-	Ten Pin	Bowl 'em over with a melee drive-by		
+-	Dime on the Dollar	Earn $250,000 laundering Marked Bills through your contacts	Bronze	20G
+-	Treat Yo Self	Spend $100,000 across all shops	Bronze	15G
+-	Little Boxes	Purchase all garage properties	Bronze	15G
+-	On the Spot	Register 10 vehicles to the Scooter Bros app	Bronze	15G
+-	Vice Got a Price!	Congratulations! You're a Leonida Legend.	Platinum	0G

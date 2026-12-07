@@ -22,12 +22,20 @@ use std::time::Duration;
 
 use ocean_bay_gpu::overlay::{self, Band, Panel, Row, Span, Tone};
 
-/// The achievements' names, a line each in the order the title lists them:
-/// the service's id (`-` while no unlock has shown which it is), a tab, the
-/// name.
+/// The achievements, a line each in the order the title lists them, its
+/// fields between tabs: the service's id (`-` while no unlock has shown which
+/// it is), the name, the title's description of it, the tier (Bronze to
+/// Platinum; empty where not known) and the gamerscore (`15G`; empty where
+/// not known).
 const TABLE: &str = include_str!("../../../assets/achievements/achievements.txt");
 
-/// How long a toast stays.
+/// The achievements' pictures, in the table's order: each [`ICON`] pixels a
+/// side, RGB, rows top to bottom.
+const ICONS: &[u8] = include_bytes!("../../../assets/achievements/icons.rgb");
+const ICON: usize = 64;
+
+/// How long a toast stays, the time it takes to leave
+/// ([`overlay::toast_leaves`]) included.
 const TOAST: Duration = Duration::from_secs(5);
 
 /// An achievement's percentage and when it was unlocked (0: not yet).
@@ -43,7 +51,33 @@ static STATE: OnceLock<Mutex<State>> = OnceLock::new();
 
 /// The name of the achievement the service calls `id`, if the table has it.
 pub fn name(id: &str) -> Option<&'static str> {
-    TABLE.lines().filter_map(|l| l.split_once('\t')).find(|(i, _)| *i == id).map(|(_, name)| name)
+    row(id).map(|r| r.name)
+}
+
+/// A line of the table: its place in it, and its fields.
+struct Listed {
+    at: usize,
+    name: &'static str,
+    about: &'static str,
+    score: &'static str,
+}
+
+/// The table's line for the achievement the service calls `id`.
+fn row(id: &str) -> Option<Listed> {
+    if id == "-" {
+        return None;
+    }
+    TABLE.lines().enumerate().find_map(|(at, line)| {
+        let mut fields = line.split('\t');
+        (fields.next()? == id).then_some(())?;
+        Some(Listed { at, name: fields.next()?, about: fields.next().unwrap_or(""), score: fields.nth(1).unwrap_or("") })
+    })
+}
+
+/// The picture of the table's line `at`.
+fn icon(at: usize) -> Option<Vec<[u8; 3]>> {
+    let bytes = ICONS.get(at * ICON * ICON * 3..(at + 1) * ICON * ICON * 3)?;
+    Some(bytes.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect())
 }
 
 /// Reads `file`'s lines; one that does not parse is skipped.
@@ -107,19 +141,37 @@ fn apply(known: &mut BTreeMap<String, Progress>, updates: &[(String, u8)], now: 
     (changed, unlocked)
 }
 
-/// The toast for an unlock: a heading and the achievement's name (its id
-/// when the table does not have it yet).
+/// The toast for an unlock: the achievement's picture with a heading (and
+/// the gamerscore) and its name beside it, and the title's description of it
+/// below. An id the table does not have yet: the heading and the id alone.
 fn toast(id: &str) -> Panel {
-    let title = name(id).map_or_else(|| format!("Achievement {id}"), str::to_owned);
-    let span = |text: String, tone| Span { column: 0, text, tone };
-    Panel {
-        columns: 30,
-        rows: vec![
-            Row { band: Band::Plain, spans: vec![span("Achievement unlocked".into(), Tone::Now)] },
-            Row { band: Band::Plain, spans: vec![span(title, Tone::Heading)] },
-        ],
+    let span = |column, text: String, tone| Span { column, text, tone };
+    let Some(listed) = row(id) else {
+        return Panel {
+            columns: 30,
+            rows: vec![
+                Row { band: Band::Plain, spans: vec![span(0, "Achievement unlocked".into(), Tone::Now)] },
+                Row { band: Band::Plain, spans: vec![span(0, format!("Achievement {id}"), Tone::Heading)] },
+            ],
+        }
+        .fit(30);
+    };
+    let heading = if listed.score.is_empty() {
+        "Achievement unlocked".to_owned()
+    } else {
+        format!("Achievement unlocked  {}", listed.score)
+    };
+    // The text of the picture's row begins a gap past the picture (a column is 12 pixels).
+    let beside = (ICON / 12 + 2) as u16;
+    let lines = vec![span(beside, heading, Tone::Now), span(beside, listed.name.to_owned(), Tone::Heading)];
+    let mut rows = match icon(listed.at) {
+        Some(pixels) => vec![Row { band: Band::Image { width: ICON as u16, height: ICON as u16, pixels }, spans: lines }],
+        None => lines.into_iter().map(|s| Row { band: Band::Plain, spans: vec![Span { column: 0, ..s }] }).collect(),
+    };
+    if !listed.about.is_empty() {
+        rows.push(Row { band: Band::Plain, spans: vec![span(0, listed.about.to_owned(), Tone::Text)] });
     }
-    .fit(30)
+    Panel { columns: 30, rows }.fit(30)
 }
 
 /// Starts keeping the achievements in `path` (read now if it is there) and
@@ -134,8 +186,12 @@ pub fn start(path: PathBuf) {
     }
     let spawned = std::thread::Builder::new().name("ocean-bay-toast".into()).spawn(move || {
         for id in queue {
+            // It slides in from the top, stays, and slides back out before it is taken away.
             overlay::show_toast(toast(&id));
-            std::thread::sleep(TOAST);
+            let leaves = Duration::from_secs_f32(overlay::TOAST_OUT);
+            std::thread::sleep(TOAST - leaves);
+            overlay::toast_leaves();
+            std::thread::sleep(leaves);
             overlay::hide_toast();
         }
     });
@@ -182,6 +238,13 @@ mod tests {
         assert_eq!(ids.len(), known);
         assert_eq!(name("1"), Some("In The Beginning…"));
         assert_eq!(name("999"), None);
+        assert_eq!(name("-"), None, "a line with no id yet answers no id");
+        // Every line has its description, and a picture of the size the toast draws.
+        assert!(TABLE.lines().all(|l| l.split('\t').nth(2).is_some_and(|about| !about.is_empty())));
+        assert_eq!(ICONS.len(), 55 * ICON * ICON * 3);
+        let listed = row("1").unwrap();
+        assert_eq!(listed.about, "Enjoy a cocktail with a view on Ocean Beach");
+        assert!(matches!(toast("1").rows[0].band, Band::Image { width: 64, height: 64, .. }));
     }
 
     #[test]

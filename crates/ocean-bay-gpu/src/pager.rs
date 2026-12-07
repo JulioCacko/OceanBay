@@ -129,6 +129,20 @@ static TITLE: OnceLock<Title> = OnceLock::new();
 /// The pool budget the launch asked for, in bytes; 0 for the title's own
 /// ([`install`], [`lower_budget`]).
 static ASKED: AtomicU64 = AtomicU64::new(0);
+/// The title's own pool budget where [`lower_budget`] lowered it, else 0:
+/// the most the lowered one is raised back to ([`grown`]).
+static TITLE_BUDGET: AtomicU64 = AtomicU64::new(0);
+/// The pool budget is raised in steps of this where the card has the room,
+/// one a second at most: the title fills what it is given before its fit
+/// thins anything (7 Dec: raised at every refusal, the pool went from 1787
+/// to over 3072 MB in the 8 s of a load, and the card 600 MB over its budget).
+const GROW_STEP: u64 = 64 << 20;
+const GROW_EVERY_MS: u64 = 1000;
+/// Room the card keeps under its target after a raise: its use follows the
+/// pool late and by more than the pool grew (7 Dec: the pool raised by 768 MB
+/// with 397, 309 and 124 MB of room left, the card's use rose by 1200 MB over
+/// the next minute and passed its budget).
+const GROW_ROOM: u64 = 512 << 20;
 /// Whether a storage read the layer serves, not finished, writes `[at, at +
 /// len)` (`ocean_bay_hle` dstorage `destination_in_flight`).
 static IN_FLIGHT: OnceLock<fn(usize, usize) -> bool> = OnceLock::new();
@@ -185,6 +199,21 @@ fn auto_stream_budget(asked: u64, process_budget: u64, physical: u64) -> u64 {
         return 0;
     }
     (process_budget.min(physical) / 3) & !0xFFFF
+}
+
+/// The pool budget `budget`, lowered from the title's `most`, raised for a
+/// hand-out of `need` bytes over the `used`: by whole [`GROW_STEP`]s where
+/// the card has `room` for them and [`GROW_ROOM`] beside, else by the
+/// hand-out alone; never over the title's own. `None`: not lowered, at the
+/// title's own, or no room on the card (the hand-out is refused, as the
+/// title's pager would).
+fn grown(budget: u64, used: u64, need: u64, most: u64, room: u64) -> Option<u64> {
+    let least = (used.checked_add(need)?.checked_add(0xFFFF)?) & !0xFFFF;
+    if least > most || least <= budget {
+        return None;
+    }
+    let stepped = least.div_ceil(GROW_STEP).saturating_mul(GROW_STEP).min(most);
+    [stepped, least].into_iter().find(|raised| (raised - budget).saturating_add(GROW_ROOM) <= room)
 }
 
 /// The budget the launch asked for (`ocean-bay run --stream-budget`) takes
@@ -245,6 +274,7 @@ fn lower_budget() {
     }
     // SAFETY: the title's pool budget, as above.
     unsafe { (t.budget as *mut u64).write_volatile(asked) };
+    TITLE_BUDGET.store(own, Relaxed);
     let mb = |i: usize| categories.iter().map(|c| format!("{:.1}", c[i] as f64 / 1048576.0)).collect::<Vec<_>>().join(", ");
     tracing::info!(
         "streamed memory: the title's pool budget lowered from {} MB to {} MB ({}), its category budgets from {} MB to {} MB",
@@ -322,6 +352,41 @@ impl Locked {
     fn budget(&self) -> u64 {
         // SAFETY: as above.
         unsafe { (self.0.budget as *const u64).read_volatile() }
+    }
+    /// Whether a hand-out of `need` bytes fits under the pool budget, which
+    /// is raised for it where it was lowered and the card has the room
+    /// ([`grown`]). The title ends itself when its pool is full (7 Dec: a
+    /// breakpoint in the city at a pool of 1739 MB, all of it used, with
+    /// 840 MB of the card's budget free).
+    fn fits(&self, need: u64) -> bool {
+        let (used, budget) = (self.used(), self.budget());
+        if used.wrapping_add(need) <= budget {
+            return true;
+        }
+        static LAST: AtomicU64 = AtomicU64::new(0);
+        static START: OnceLock<std::time::Instant> = OnceLock::new();
+        let now = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u64 + GROW_EVERY_MS;
+        if now < LAST.load(Relaxed) + GROW_EVERY_MS {
+            return false;
+        }
+        let room = crate::cardmem::figures().map_or(0, |f| f.target().saturating_sub(f.used));
+        let Some(raised) = grown(budget, used, need, TITLE_BUDGET.load(Relaxed), room) else {
+            return false;
+        };
+        LAST.store(now, Relaxed);
+        // SAFETY: the title's pool budget, eight bytes in its image; read
+        // under the lock this holds.
+        unsafe { (self.0.budget as *mut u64).write_volatile(raised) };
+        static SAID: AtomicU64 = AtomicU64::new(0);
+        if raised >= SAID.load(Relaxed) + (256 << 20) {
+            SAID.store(raised, Relaxed);
+            tracing::info!(
+                "streamed memory: the pool budget raised to {} MB for what the title streams (the card has {} MB under its target)",
+                raised >> 20,
+                room >> 20
+            );
+        }
+        true
     }
     fn starve(&self) {
         // SAFETY: the title's flag, a byte in its image.
@@ -466,6 +531,25 @@ struct State {
     counted: u64,
 }
 
+/// Settles resting blocks in place, keeping the vector's allocation for later waits.
+fn settle_resting(
+    resting: &mut Vec<(u32, usize, u32)>,
+    mut written: impl FnMut(u32, usize) -> bool,
+    mut release: impl FnMut(u32, usize, u32),
+) {
+    let mut i = 0;
+    while i < resting.len() {
+        let (page, order, committed) = resting[i];
+        if written(page, order) {
+            i += 1;
+        } else {
+            // Resting ranges are independent; their order does not affect release.
+            resting.swap_remove(i);
+            release(page, order, committed);
+        }
+    }
+}
+
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
 fn state() -> std::sync::MutexGuard<'static, Option<State>> {
@@ -501,9 +585,13 @@ impl State {
     /// `page`. Asks the scheduler's destination index with the allocator's
     /// lock held: counted, with its time.
     fn written(&self, page: u32, order: usize) -> bool {
+        Self::written_at(self.base, page, order)
+    }
+
+    fn written_at(base: usize, page: u32, order: usize) -> bool {
         let Some(f) = IN_FLIGHT.get() else { return false };
         let started = std::time::Instant::now();
-        let written = f(self.address(page), PAGE << order);
+        let written = f(base + page as usize * PAGE, PAGE << order);
         add(IN_FLIGHT_ASKS, 1);
         add(IN_FLIGHT_NS, started.elapsed().as_nanos() as u64);
         written
@@ -524,18 +612,16 @@ impl State {
 
     /// The resting blocks whose reads are done go back to the free ones.
     fn settle(&mut self) {
-        if self.resting.is_empty() {
-            return;
-        }
-        let resting = std::mem::take(&mut self.resting);
-        for (page, order, committed) in resting {
-            if self.written(page, order) {
-                self.resting.push((page, order, committed));
-            } else {
-                self.decommit(page, committed);
-                self.buddy.give(page, order);
-            }
-        }
+        let base = self.base;
+        let (resting, buddy) = (&mut self.resting, &mut self.buddy);
+        settle_resting(
+            resting,
+            |page, order| Self::written_at(base, page, order),
+            |page, order, committed| {
+                Self::decommit_at(base, page, committed);
+                buddy.give(page, order);
+            },
+        );
     }
 
     /// Commits `pages` pages from `page`, which a hand-out takes from the
@@ -567,10 +653,14 @@ impl State {
     /// committed and counted, a later hand-out's commit finds them so, and
     /// the count of committed bytes runs high by them from then on.
     fn decommit(&self, page: u32, pages: u32) {
+        Self::decommit_at(self.base, page, pages);
+    }
+
+    fn decommit_at(base: usize, page: u32, pages: u32) {
         use windows_sys::Win32::System::Memory::{MEM_DECOMMIT, VirtualFree};
         let _zone = ocean_bay_tracy::zone_fine!("streamed: arena pages decommitted");
         let started = std::time::Instant::now();
-        let (at, len) = (self.address(page), pages as usize * PAGE);
+        let (at, len) = (base + page as usize * PAGE, pages as usize * PAGE);
         // SAFETY: pages of the arena's reservation that nothing is handed
         // out in and no storage read writes (`give`, `settle`).
         let done = unsafe { VirtualFree(at as *mut _, len, MEM_DECOMMIT) } != 0;
@@ -671,7 +761,7 @@ impl State {
                 return Some(self.address(page) + slot as usize * SLOT);
             }
         }
-        if t.used() == t.budget() {
+        if !t.fits(PAGE as u64) {
             add(REFUSED_BUDGET, 1);
             return None;
         }
@@ -794,7 +884,7 @@ pub unsafe fn alloc_map(map: *mut u8) -> bool {
         }
     }
     let total = blocks.wrapping_add(u64::from(slots.wrapping_add(0xFFFF) & 0xFFFF_0000));
-    if t.used().wrapping_add(total) > t.budget() {
+    if !t.fits(total) {
         t.starve();
         add(REFUSED_BUDGET, 1);
         return false;
@@ -1078,6 +1168,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_pool_budget_grows_only_where_the_card_has_room_and_never_over_the_titles() {
+        const MIB: u64 = 1 << 20;
+        // Room for a step: a whole step over the use.
+        assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 840 * MIB), Some(1792 * MIB));
+        // Room for the hand-out only: just it, in 64 KiB.
+        assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 514 * MIB), Some(1740 * MIB));
+        // No room beside what the card keeps, not lowered (most 0), or at the title's own: refused.
+        assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 400 * MIB), None);
+        assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 0), None);
+        assert_eq!(grown(6236 * MIB, 6236 * MIB, MIB, 0, 840 * MIB), None);
+        assert_eq!(grown(6236 * MIB, 6236 * MIB, MIB, 6236 * MIB, 840 * MIB), None);
+        // The last step stops at the title's own.
+        assert_eq!(grown(6230 * MIB, 6230 * MIB, MIB, 6236 * MIB, 840 * MIB), Some(6236 * MIB));
+    }
+
+    #[test]
     fn auto_stream_budget_only_lowers_small_cards_without_an_asked_budget() {
         const MIB: u64 = 1 << 20;
         // An asked-for budget always stands, whatever the card.
@@ -1097,5 +1203,38 @@ mod tests {
         assert_eq!(auto_stream_budget(0, 16 << 30, 16 << 30), 0);
         assert_eq!(auto_stream_budget(0, 0, 0), 0);
         assert_eq!(auto_stream_budget(0, 8 << 30, 0), 0);
+    }
+
+    #[test]
+    fn settling_resting_entries_reuses_capacity_while_reads_remain_in_flight() {
+        let mut resting = Vec::with_capacity(8);
+        resting.extend([(1u32, 0usize, 1u32), (2, 0, 1), (3, 0, 1), (4, 0, 1)]);
+        let capacity = resting.capacity();
+        let mut released = [0u32; 2];
+        let mut released_count = 0;
+
+        settle_resting(
+            &mut resting,
+            |page, _| page % 2 == 0,
+            |page, _, _| {
+                released[released_count] = page;
+                released_count += 1;
+            },
+        );
+
+        released.sort_unstable();
+        assert_eq!(released, [1, 3]);
+        assert_eq!(resting.len(), 2);
+        assert!(resting.iter().all(|(page, _, _)| page % 2 == 0));
+        assert_eq!(resting.capacity(), capacity);
+
+        for _ in 0..32 {
+            settle_resting(
+                &mut resting,
+                |_, _| true,
+                |_, _, _| panic!("in-flight entries must remain"),
+            );
+            assert_eq!(resting.capacity(), capacity);
+        }
     }
 }

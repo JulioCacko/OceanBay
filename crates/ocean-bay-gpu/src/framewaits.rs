@@ -54,7 +54,7 @@ pub(crate) enum Call {
     EventWait,
 }
 
-const CALLS: usize = 6;
+const CALLS: usize = 7;
 const NAMES: [&str; CALLS] = [
     "ExecuteCommandLists",
     "a queue's Signal",
@@ -62,7 +62,19 @@ const NAMES: [&str; CALLS] = [
     "the present",
     "polls of a frame event",
     "blocking waits for a frame event",
+    "a fence's event, from asked to set",
 ];
+
+/// An event the title asked of a fence (`SetEventOnCompletion`) was set
+/// `us` microseconds after the asking (0: the value was there already).
+pub(crate) fn fence_event(us: u64) {
+    if crate::cardzones::times() {
+        let sum = &IN[CALLS - 1];
+        sum[0].fetch_add(1, Relaxed);
+        sum[1].fetch_add(us, Relaxed);
+        sum[2].fetch_max(us, Relaxed);
+    }
+}
 
 /// Something the title's threads do in a frame, placed in the frame by
 /// when it happens ([`happened`]).
@@ -90,6 +102,12 @@ static PRESENT_AT: AtomicU64 = AtomicU64::new(0);
 fn now() -> u64 {
     static FIRST: OnceLock<Instant> = OnceLock::new();
     FIRST.get_or_init(Instant::now).elapsed().as_nanos() as u64
+}
+
+/// Milliseconds since the title's last present began (`OCEAN_BAY_CARD_TIMES`; without it, since
+/// the first look at the clock).
+pub(crate) fn since_present_ms() -> u64 {
+    now().saturating_sub(PRESENT_AT.load(Relaxed)) / 1_000_000
 }
 
 /// `what` happens now.
@@ -314,6 +332,7 @@ fn sleeps(frames: f64) {
 /// report, `frames` being the frames of that time.
 pub(crate) fn report(frames: f64) {
     sleeps(frames);
+    crate::submitzones::report(frames);
     // A frame's count in each millisecond, as far as the last that has one.
     let by_ms = |what: Then, decimals: usize| {
         let mut counts: Vec<u64> = AFTER_PRESENT[what as usize].iter().map(|c| c.swap(0, Relaxed)).collect();

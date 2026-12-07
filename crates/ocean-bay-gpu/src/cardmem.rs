@@ -162,10 +162,15 @@ fn look() -> (Option<Figures>, u64) {
         return (l.figures, l.heaps);
     }
     let asked = ASKED.load(Relaxed);
-    l.figures = crate::host::host().and_then(|h| h.video_memory()).map(|[system, used, ..]| Figures {
-        budget: if asked == 0 { system } else { system.min(asked) },
-        system,
-        used,
+    l.figures = crate::host::host().and_then(|h| Some((h, h.video_memory()?))).map(|(h, [system, used, ..])| {
+        static RESERVED: std::sync::Once = std::sync::Once::new();
+        RESERVED.call_once(|| match h.reserve_video_memory() {
+            Some(bytes) => tracing::info!("card memory: {} MB reserved with the system for this process", bytes >> 20),
+            None => tracing::warn!("card memory: the system took no reservation; its budget may fall while the window is behind another"),
+        });
+        // What the other programs leave of the card (`crate::cardshare`).
+        let shared = crate::cardshare::shared(system, used, h.adapter_memory(), h.adapter_luid());
+        Figures { budget: if asked == 0 { shared } else { shared.min(asked) }, system, used }
     });
     l.heaps = crate::texheap::bytes().map_or(0, |[heaps, _]| heaps);
     PLACED_SINCE.store(0, Relaxed);

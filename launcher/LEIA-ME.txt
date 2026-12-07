@@ -1,0 +1,30 @@
+OceanBay - como instalar e jogar
+==============================
+
+O OceanBay roda o jogo de Xbox Series no Windows, usando a SUA cópia do jogo
+(a pasta que tem o game_scarlett_master.exe). O jogo não vem junto.
+
+1. Dê dois cliques em  install-deps.cmd
+   Ele baixa o FSR (da AMD) e, numa placa NVIDIA, o DLSS (da NVIDIA), e
+   confere se os arquivos são os originais. Quando aparecer "Done.", aperte
+   uma tecla. Só precisa fazer isso uma vez. (Opcional: sem eles o jogo usa
+   o anti-aliasing dele mesmo.)
+
+2. Dê dois cliques em  OceanBay.cmd
+   Na página "Jogo", clique em "Procurar..." e escolha a pasta da sua cópia
+   do jogo. No painel "Status", todas as bolinhas devem ficar verdes.
+
+3. Aperte  JOGAR
+
+   A primeira abertura demora alguns minutos: o OceanBay traduz os shaders do
+   jogo para a sua placa de vídeo (há um contador no topo da janela do jogo).
+   Isso só acontece uma vez; os pipelines são criados depois em segundo
+   plano, enquanto você joga.
+
+Se o Windows mostrar "O Windows protegeu o computador": clique em
+"Mais informações" e depois em "Executar assim mesmo".
+
+No jogo: F10 abre o menu do OceanBay, F9 mostra o desempenho.
+Os seus saves ficam na pasta data\ daqui.
+
+Guia completo: README.pt-BR.md do repositório (https://github.com/JulioCacko/OceanBay)
