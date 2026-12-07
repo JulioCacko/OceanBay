@@ -429,6 +429,14 @@ pub(super) fn current_lowering() -> Lowering {
 /// another form with it and stays as it was.
 pub(super) const STRIPPED_GONE: &[u64] = include!("by_hash/stripped_gone.rs");
 
+/// Clean-up passes held to these bits for these programs (`by_hash/opt_passes.rs`). (GIMZZY V4.)
+const OPT_PASSES: &[(u64, u32)] = include!("by_hash/opt_passes.rs");
+
+/// The clean-up passes [`OPT_PASSES`] holds the program with hash `h` to, if any.
+pub(super) fn opt_passes_of(h: u64) -> Option<u32> {
+    OPT_PASSES.iter().find(|e| e.0 == h).map(|e| e.1)
+}
+
 /// Programs of [`STRIPPED_GONE`] whose stripped forms also leave out the cautious half of the
 /// stall guard (`ir::loops_open`): the tiled shadow programs, which keep skips to it and fall
 /// to the approximate local-waves form with them (5 each in the first three). Their marks already end every loop
@@ -570,6 +578,12 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     }
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
+    // [`OPT_PASSES`] (tag 9)
+    if let Some(passes) = opt_passes_of(h) {
+        f.u64(9);
+        f.u32(passes);
+        any = true;
+    }
     if any { *f.0.finalize().as_bytes() } else { NO_RULES }
 }
 
@@ -655,7 +669,8 @@ mod tests {
     /// depend on the order.
     #[test]
     fn tables_name_each_program_once() {
-        let tables: [(&str, Vec<u64>); 12] = [
+        let tables: [(&str, Vec<u64>); 13] = [
+            ("OPT_PASSES", OPT_PASSES.iter().map(|e| e.0).collect()),
             ("TABLE", TABLE.iter().map(|e| e.0).collect()),
             ("WHOLE", WHOLE.iter().map(|e| e.0).collect()),
             ("OWN_BARRIERS", OWN_BARRIERS.iter().map(|e| e.0).collect()),

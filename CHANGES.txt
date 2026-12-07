@@ -172,3 +172,14 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   (the decoder's identity changed).
 - Crash memory dump (crash_dump.rs): a minidump beside the crash log, written by a parked
   thread, the newest 3 kept. OCEAN_BAY_CRASH_DUMP=small (default, about 250 MB) | full | 0.
+- Translator (all translations are made again once):
+  USER_ZERO: every user-data read adds a dword the host sets to 0 to its row, so NVIDIA's
+  driver cannot return stale root constants in pixel programs of mesh-shader pipelines
+  (objects drawn black or flashing; upstream #433, #2811). OCEAN_BAY_USER_ZERO=0 leaves it out.
+  Rules by hash: the deferred lighting pass (f0c91b4d2578f5bf), the 64-lane ray-traced local
+  shadow trace pass (eb9a057a81d18c42) and the tile classification of the constant-cost
+  shadows (2620618869072a85) are taken wave-wide; the six tiled shadow programs
+  (CS_ShadowRenderTiled*) leave the lane-pair form for the stripped one they were already
+  listed under, as V4 has them; the deferred lighting pass runs without clean-up passes
+  (by_hash\opt_passes.rs). The rest of V4's translator changes were already here, in
+  upstream's newer form.
