@@ -88,8 +88,10 @@ const ROUTE: [[f32; 3]; 6] = [
 ];
 /// How far above the route's start the warp puts the player.
 const WARP_UP: f32 = 1.5;
+/// A warp that left the player within this of its target counts as made.
+const NEAR: f32 = 400.0;
 /// How often the warp to the start is asked before the run stops.
-const WARP_TRIES: u32 = 6;
+const WARP_TRIES: u32 = 30;
 
 /// The protections that allow a write (and so a read).
 const WRITABLE: u32 = PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
@@ -926,6 +928,10 @@ fn warp(target: [f32; 3], heading: f32) -> Result<String, String> {
         None => "unknown",
         Some(w) if across(w, target) <= KEPT => "kept",
         Some(w) if across(w, from) <= KEPT => "snapped",
+        // The title's opening still moves the player along the road here
+        // (7 Dec: 20 to 220 m from the start at each of 10 tries): near
+        // enough, the fly sets the place itself at every step.
+        Some(w) if across(w, target) <= NEAR => "near",
         Some(_) => "elsewhere",
     };
     let line = format!(
@@ -937,7 +943,7 @@ fn warp(target: [f32; 3], heading: f32) -> Result<String, String> {
         ran.frame,
         ran.waited.as_secs_f64() * 1000.0,
     );
-    if word == "kept" { Ok(line) } else { Err(line) }
+    if word == "kept" || word == "near" { Ok(line) } else { Err(line) }
 }
 
 // ---- the fly ----

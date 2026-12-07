@@ -314,6 +314,7 @@ fn sleeps(frames: f64) {
 /// report, `frames` being the frames of that time.
 pub(crate) fn report(frames: f64) {
     sleeps(frames);
+    crate::submitzones::report(frames);
     // A frame's count in each millisecond, as far as the last that has one.
     let by_ms = |what: Then, decimals: usize| {
         let mut counts: Vec<u64> = AFTER_PRESENT[what as usize].iter().map(|c| c.swap(0, Relaxed)).collect();

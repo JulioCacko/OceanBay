@@ -267,6 +267,29 @@ fn feed() -> std::sync::MutexGuard<'static, Feed> {
     FEED.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// The feed's lock for an announcement ([`written`]): tried in a spin for a
+/// short while before the thread is parked for it. The title's recording
+/// threads announce 5,000 to 7,800 ranges a frame between them and hold the
+/// lock for about a microsecond each; parked, a thread pays two system
+/// calls for it (7 Dec, the city: 14 ms a frame in the wake and the wait,
+/// 8 ms in the contended lock, with no thread at its limit).
+fn feed_soon() -> std::sync::MutexGuard<'static, Feed> {
+    const SPIN: std::time::Duration = std::time::Duration::from_micros(50);
+    let mut began = None;
+    loop {
+        for _ in 0..64 {
+            match FEED.try_lock() {
+                Ok(feed) => return feed,
+                Err(std::sync::TryLockError::Poisoned(e)) => return e.into_inner(),
+                Err(std::sync::TryLockError::WouldBlock) => std::hint::spin_loop(),
+            }
+        }
+        if began.get_or_insert_with(std::time::Instant::now).elapsed() >= SPIN {
+            return feed();
+        }
+    }
+}
+
 pub(crate) fn trim_uploads(finished: u64, now: u64) {
     let released = match FEED.try_lock() {
         Ok(mut feed) => feed.staging.trim(finished, now),
@@ -508,7 +531,7 @@ pub fn written(address: usize, len: usize, event: Event) {
     // Whether this announcement is counted among those refused in part.
     let mut refused = false;
     loop {
-        let mut feed = feed();
+        let mut feed = feed_soon();
         let held = std::time::Instant::now();
         let Some(heap) = &feed.heap else {
             drop(feed);

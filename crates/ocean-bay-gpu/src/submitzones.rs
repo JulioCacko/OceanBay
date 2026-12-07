@@ -12,11 +12,13 @@
 //! began.
 //! A reader of the trace finds the frames by "the title's present".
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::time::Instant;
 use ocean_bay_tracy::Zone;
 
 /// A place or stage that has a zone.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(crate) enum Place {
     // `Host::submit`, stage by stage.
     /// Waiting for the submission lock.
@@ -73,7 +75,7 @@ pub(crate) enum Place {
 }
 
 /// A wait or host call inside a place ([`within`]).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(crate) enum Kind {
     /// Waiting for flights to land, or for the card.
     Landings,
@@ -87,6 +89,56 @@ pub(crate) enum Kind {
 thread_local! {
     /// The zone of the stage this thread is in.
     static STAGE: RefCell<Option<Zone>> = const { RefCell::new(None) };
+    /// The stage this thread is in and since when (`OCEAN_BAY_CARD_TIMES`).
+    static TIMED: Cell<Option<(usize, Instant)>> = const { Cell::new(None) };
+}
+
+/// Places and kinds counted: more than [`Place`] has, with [`Kind`]'s after.
+const COUNTED: usize = 32;
+const KINDS: usize = 28;
+/// Nanoseconds and entries by place (its own time, without the places
+/// entered inside it) and by kind (inside its place's), since the last
+/// [`report`] (`OCEAN_BAY_CARD_TIMES`).
+static SPENT: [[AtomicU64; 2]; COUNTED] = [const { [const { AtomicU64::new(0) }; 2] }; COUNTED];
+
+/// The stage this thread was in ends now; `next` begins. The one ended.
+fn timed(next: Option<usize>) -> Option<usize> {
+    let now = Instant::now();
+    let was = TIMED.with(|t| t.replace(next.map(|at| (at, now))));
+    if let Some(at) = next {
+        SPENT[at][1].fetch_add(1, Relaxed);
+    }
+    was.map(|(at, since)| {
+        SPENT[at][0].fetch_add((now - since).as_nanos() as u64, Relaxed);
+        at
+    })
+}
+
+/// A line of the submit path's time by stage, per frame, since the last.
+pub(crate) fn report(frames: f64) {
+    const PLACES: [Place; 26] = {
+        use Place::*;
+        [
+            Lock, Plan, Blocked, Sweep, Begin, AskOnce, Steps, Preludes, Flush, Snapshots, PiecesSend, TextureSend, SmallSend,
+            CardBefore, Execute, After, Sync, Queue, Join, Most, Land, Release, Present, Signal, Wait, FrameWait,
+        ]
+    };
+    const KIND: [Kind; 3] = [Kind::Landings, Kind::Lock, Kind::Host];
+    let line = |at: usize, name: String| {
+        let [ns, n] = SPENT[at].each_ref().map(|c| c.swap(0, Relaxed));
+        (ns > 0).then(|| (ns, format!("{name} {:.2} ({:.1})", ns as f64 / 1e6 / frames, n as f64 / frames)))
+    };
+    let mut places: Vec<(u64, String)> = PLACES.iter().filter_map(|p| line(*p as usize, format!("{p:?}"))).collect();
+    places.sort_by(|a, b| b.0.cmp(&a.0));
+    let kinds: Vec<String> = KIND.iter().filter_map(|k| line(KINDS + *k as usize, format!("{k:?}"))).map(|l| l.1).collect();
+    if !places.is_empty() {
+        tracing::info!(
+            "the submit path by stage (OCEAN_BAY_CARD_TIMES), per frame over {frames:.0} frames, as ms of its own (entries a frame): {}; \
+             inside those, by kind: {}",
+            places.into_iter().map(|l| l.1).collect::<Vec<_>>().join("; "),
+            kinds.join("; "),
+        );
+    }
 }
 
 fn of(place: Place) -> Zone {
@@ -129,30 +181,37 @@ fn of(place: Place) -> Zone {
 pub(crate) struct Opened {
     zone: Option<Zone>,
     outer: Option<Zone>,
+    /// Timed (`OCEAN_BAY_CARD_TIMES`), and the stage it interrupts.
+    timed: Option<Option<usize>>,
 }
 
 /// In `place` until the guard goes.
 pub(crate) fn enter(place: Place) -> Opened {
+    let timed = crate::cardzones::times().then(|| timed(Some(place as usize)));
     if !ocean_bay_tracy::ON {
-        return Opened { zone: None, outer: None };
+        return Opened { zone: None, outer: None, timed };
     }
     let zone = of(place);
     let outer = STAGE.with(|s| s.take());
-    Opened { zone: Some(zone), outer }
+    Opened { zone: Some(zone), outer, timed }
 }
 
 /// `Host::submit` until the guard goes: its first stage is the lock.
 pub(crate) fn submission() -> Opened {
+    let timed = crate::cardzones::times().then(|| timed(Some(Place::Lock as usize)));
     if !ocean_bay_tracy::ON {
-        return Opened { zone: None, outer: None };
+        return Opened { zone: None, outer: None, timed };
     }
     let zone = ocean_bay_tracy::zone!("submission");
     let outer = STAGE.with(|s| s.replace(Some(of(Place::Lock))));
-    Opened { zone: Some(zone), outer }
+    Opened { zone: Some(zone), outer, timed }
 }
 
 impl Drop for Opened {
     fn drop(&mut self) {
+        if let Some(outer) = self.timed {
+            timed(outer);
+        }
         if !ocean_bay_tracy::ON {
             return;
         }
@@ -167,6 +226,9 @@ impl Drop for Opened {
 
 /// The next stage of a submission (or the next part of a place).
 pub(crate) fn to(place: Place) {
+    if crate::cardzones::times() {
+        timed(Some(place as usize));
+    }
     if !ocean_bay_tracy::ON {
         return;
     }
@@ -176,16 +238,34 @@ pub(crate) fn to(place: Place) {
 }
 
 /// A wait or host call, a zone until it goes.
-pub(crate) fn within(kind: Kind) -> Zone {
+pub(crate) fn within(kind: Kind) -> Within {
     use ocean_bay_tracy::location as at;
+    let since = crate::cardzones::times().then(|| (KINDS + kind as usize, Instant::now()));
     if !ocean_bay_tracy::connected() {
-        return Zone::off();
+        return Within { _zone: Zone::off(), since };
     }
-    Zone::at(match kind {
+    let zone = Zone::at(match kind {
         Kind::Landings => at!("wait: landings or the card"),
         Kind::Lock => at!("wait: the submission lock"),
         Kind::Host => at!("host call"),
-    })
+    });
+    Within { _zone: zone, since }
+}
+
+/// A wait or host call until it goes ([`within`]).
+#[must_use]
+pub(crate) struct Within {
+    _zone: Zone,
+    since: Option<(usize, Instant)>,
+}
+
+impl Drop for Within {
+    fn drop(&mut self) {
+        if let Some((at, since)) = self.since {
+            SPENT[at][0].fetch_add(since.elapsed().as_nanos() as u64, Relaxed);
+            SPENT[at][1].fetch_add(1, Relaxed);
+        }
+    }
 }
 
 /// `f`, a host call of the layer's own ([`Kind::Host`]).

@@ -24,12 +24,12 @@
 
 /// Names without the `OCEAN_BAY_` prefix, and the value each gets when unset.
 /// A row is added with the code that reads it.
-const DEFAULTS: &[(&str, &str)] = &[];
+const DEFAULTS: &[(&str, &str)] = &[("PRESENT_SIZE", "output"), ("SEND_AS_PREPARED", "1")];
 
 /// Names whose parser takes `0` or `off` as off with a warning: a user's
 /// `0`/`off` is removed so the switch is unset, which each parser takes as
 /// off without one.
-const QUIET_OFF: &[&str] = &[];
+const QUIET_OFF: &[&str] = &["PRESENT_SIZE", "SEND_AS_PREPARED"];
 
 /// What [`apply`] did, said by [`say`] once the logger is up.
 pub struct Applied {
