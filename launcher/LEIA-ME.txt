@@ -27,4 +27,4 @@ Se o Windows mostrar "O Windows protegeu o computador": clique em
 No jogo: F10 abre o menu do OceanBay, F9 mostra o desempenho.
 Os seus saves ficam na pasta data\ daqui.
 
-Guia completo: README.pt-BR.md do repositório (https://github.com/JulioCacko/OceanBay)
+Guia completo: README.md do repositório (https://github.com/JulioCacko/OceanBay)
