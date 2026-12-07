@@ -12,3 +12,8 @@ NVIDIA, AMD, Microsoft and SDL files in bin\ are under their own licenses, not t
 - Clancy (https://github.com/ka1qux/clancy-larp, GPL-3.0-or-later): the launcher (launcher\launcher.ps1,
   OceanBay.cmd), the dependency fetcher (launcher\install-deps.ps1) and the packager (tools\package.ps1),
   changed here for this layer's commands and settings, and given the look of the menu over the game.
+- sov87's weather fix (https://github.com/sov87/larp-weather-fix, commit 4a675df, GPL-3.0-or-later),
+  through GIMZZY V4.0.0: the weather and season fixes (apps\ocean-bay\src\weather.rs), off unless
+  OCEAN_BAY_WEATHER_FIX=1.
+- readmet3xt-lab/foxhound (Texbirds' commit 2262afb, GPL-3.0), through DropItLikeItsHot e4d8ad75c and
+  GIMZZY V4.0.0: the BCPack AVX2 lanes (crates\ocean-bay-formats\srccpackvx2.rs).

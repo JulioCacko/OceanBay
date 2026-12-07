@@ -36,6 +36,10 @@ pub mod modules;
 pub mod mousehook;
 pub mod mapmouse;
 pub mod firstperson;
+/// `OCEAN_BAY_GRAPH_NODES=report`: which node a long task-graph join waited for. (GIMZZY V4.)
+pub mod graphnodes;
+/// `OCEAN_BAY_JOIN_WAKE=report|1|all`: sleeping job workers woken at a main-thread join. (GIMZZY V4.)
+mod joinwake;
 pub mod vehicle;
 pub mod inputnames;
 mod registry;
