@@ -154,22 +154,28 @@ static LOOK: Mutex<Look> = Mutex::new(Look { frame: 0, at: None, figures: None, 
 
 /// The figures of this frame and the streamed textures' heaps' bytes at the
 /// look that gave them; the system is asked at the first call of a frame
-/// (and after [`HELD`] where none begins). `None`: the system reports none.
+/// (and after [`HELD`] where none begins). `None`: the system reports none,
+/// or no host is made yet (the frame line's telemetry asks too, and must
+/// not make one).
 fn look() -> (Option<Figures>, u64) {
+    // Before the look is kept: a later caller with a host gets its own.
+    let Some(host) = crate::host::host_if_initialized() else {
+        return (None, 0);
+    };
     let frame = crate::frame::current();
     let mut l = LOOK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if l.at.is_some_and(|at| l.frame == frame && at.elapsed() < HELD) {
         return (l.figures, l.heaps);
     }
     let asked = ASKED.load(Relaxed);
-    l.figures = crate::host::host().and_then(|h| Some((h, h.video_memory()?))).map(|(h, [system, used, ..])| {
+    l.figures = host.video_memory().map(|[system, used, ..]| {
         static RESERVED: std::sync::Once = std::sync::Once::new();
-        RESERVED.call_once(|| match h.reserve_video_memory() {
+        RESERVED.call_once(|| match host.reserve_video_memory() {
             Some(bytes) => tracing::info!("card memory: {} MB reserved with the system for this process", bytes >> 20),
             None => tracing::warn!("card memory: the system took no reservation; its budget may fall while the window is behind another"),
         });
         // What the other programs leave of the card (`crate::cardshare`).
-        let shared = crate::cardshare::shared(system, used, h.adapter_memory(), h.adapter_luid());
+        let shared = crate::cardshare::shared(system, used, host.adapter_memory(), host.adapter_luid());
         Figures { budget: if asked == 0 { shared } else { shared.min(asked) }, system, used }
     });
     l.heaps = crate::texheap::bytes().map_or(0, |[heaps, _]| heaps);
