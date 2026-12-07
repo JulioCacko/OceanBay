@@ -973,11 +973,11 @@ pub(crate) fn flush() {
     say("the end of a precompile");
 }
 
-/// At the end (`end_title`): waits up to 2 s for the
+/// At the end (`end_title`): waits up to `drain` for the
 /// writer's queue to be written, then says the counts.
-pub(crate) fn end() {
+pub(crate) fn end(drain: Duration) {
     let began = Instant::now();
-    while COUNTS.queue.load(Relaxed) > 0 && began.elapsed() < Duration::from_secs(2) {
+    while COUNTS.queue.load(Relaxed) > 0 && began.elapsed() < drain {
         std::thread::sleep(Duration::from_millis(10));
     }
     say("the end");

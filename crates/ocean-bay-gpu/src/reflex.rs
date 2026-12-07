@@ -140,6 +140,10 @@ static API: OnceLock<Result<Api, String>> = OnceLock::new();
 /// first), and whether the driver has the mode on.
 static WANTED: AtomicU8 = AtomicU8::new(Mode::On as u8);
 static GIVEN: AtomicU8 = AtomicU8::new(NONE);
+/// GIMZZY V4, Reflex's frame limiter: the title's frame-rate cap asked for (f64 bits, 0 none), and
+/// the limit last given (microseconds a shown frame, 0 none).
+static CAP: AtomicU64 = AtomicU64::new(0);
+static LIMIT_GIVEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 const NONE: u8 = u8::MAX;
 
@@ -148,10 +152,50 @@ pub fn set(mode: Mode) {
     WANTED.store(mode as u8, Relaxed);
 }
 
+/// `OCEAN_BAY_REFLEX_LIMIT=1` (on, true, yes): the title's frames are paced by Reflex's frame limiter
+/// at the title's frame-rate cap ([`set_frame_cap`]), as NVIDIA asks for frame generation (its
+/// DLSS-G guide: other limiters "may not work or may produce unexpected results"); the title's
+/// own cap stays. Off unless set.
+fn limit_asked() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("OCEAN_BAY_REFLEX_LIMIT")
+            .is_ok_and(|v| ["1", "on", "true", "yes"].iter().any(|w| v.trim().eq_ignore_ascii_case(w)))
+    })
+}
+
+/// Microseconds a frame for a cap of `fps` frames a second; 0 (no limit) for none.
+fn limit_of(fps: f64) -> u32 {
+    if fps.is_finite() && fps >= 1.0 { (1_000_000.0 / fps).round() as u32 } else { 0 }
+}
+
+/// The title's frame-rate cap as its settings stand (at each apply): with
+/// `OCEAN_BAY_REFLEX_LIMIT`, Reflex's frame limiter at it from the next frame. 0: no cap.
+pub fn set_frame_cap(fps: f64) {
+    if limit_asked() {
+        CAP.store(if fps.is_finite() && fps > 0.0 { fps.to_bits() } else { 0 }, Relaxed);
+    }
+}
+
+/// The limit to give: the cap's frame time, divided by the frames shown to each of the title's
+/// where Streamline's DLSS frame generation shows them (its limiter counts the generated ones too).
+fn wanted_limit() -> u32 {
+    match CAP.load(Relaxed) {
+        0 => 0,
+        cap => limit_of(f64::from_bits(cap) * f64::from(shown_each())),
+    }
+}
+
+/// The frames shown to each of the title's that Reflex's limiter counts.
+fn shown_each() -> u32 {
+    let dlss = crate::streamline::active() && crate::dlssfg::running() == Some(crate::dlssfg::Generator::Dlss);
+    if dlss { crate::dlssfg::generated_each() + 1 } else { 1 }
+}
+
 /// For the settings menu: how the mode stands now.
 pub fn status() -> String {
     let wanted = WANTED.load(Relaxed);
-    if GIVEN.load(Relaxed) != wanted {
+    if GIVEN.load(Relaxed) != wanted || LIMIT_GIVEN.load(Relaxed) != wanted_limit() {
         return "Given to the driver at the title's next frame.".to_owned();
     }
     match API.get() {
@@ -174,7 +218,7 @@ enum Backend {
 /// to the driver first.
 fn api() -> Option<Backend> {
     let wanted = WANTED.load(Relaxed);
-    if GIVEN.load(Relaxed) != wanted {
+    if GIVEN.load(Relaxed) != wanted || LIMIT_GIVEN.load(Relaxed) != wanted_limit() {
         give(wanted);
     }
     if !ACTIVE.load(Relaxed) {
@@ -199,14 +243,18 @@ pub(crate) fn presenting_frame() -> u64 {
 fn give(wanted: u8) {
     static GIVING: Mutex<()> = Mutex::new(());
     let _one = GIVING.lock().unwrap_or_else(PoisonError::into_inner);
-    if GIVEN.load(Relaxed) == wanted {
+    let limit = wanted_limit();
+    if GIVEN.load(Relaxed) == wanted && LIMIT_GIVEN.load(Relaxed) == limit {
         return;
+    }
+    if LIMIT_GIVEN.swap(limit, Relaxed) != limit {
+        tracing::info!(frame_limit_us = limit, shown_each = shown_each(), "Reflex: frame limiter (OCEAN_BAY_REFLEX_LIMIT)");
     }
     let on = wanted != Mode::Off as u8;
     if crate::streamline::active() {
         // Through Streamline, whose markers DLSS-G needs whatever the mode:
         // they are given with the mode off too.
-        let given = crate::streamline::reflex_mode(u32::from(wanted));
+        let given = crate::streamline::reflex_mode(u32::from(wanted), limit);
         if given {
             tracing::info!(
                 mode = ?[Mode::Off, Mode::On, Mode::Boost][usize::from(wanted.min(2))],
@@ -235,7 +283,7 @@ fn give(wanted: u8) {
                 version: version::<SleepMode>(),
                 low_latency: u8::from(on),
                 boost: u8::from(boost),
-                minimum_interval_us: 0,
+                minimum_interval_us: limit,
                 use_markers: 1,
                 use_min_queue_time: 0,
                 reserved: [0; 30],
