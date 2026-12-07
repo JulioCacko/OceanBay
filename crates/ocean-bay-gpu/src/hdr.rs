@@ -22,8 +22,31 @@ static HDR_ACTIVE: AtomicBool = AtomicBool::new(false);
 pub fn hdr_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        std::env::var_os("OCEAN_BAY_HDR").is_some_and(|v| v == "1")
+        std::env::var("OCEAN_BAY_HDR").is_ok_and(|v| asked_on(&v))
     })
+}
+
+/// Whether a `OCEAN_BAY_HDR` value asks for HDR10: `1`, the spaces around it
+/// left out (a cmd line's `set OCEAN_BAY_HDR=1 && ...` leaves `1 `, which kept
+/// HDR off with nothing said), as `OCEAN_BAY_HDR_PAPER_WHITE` is read.
+fn asked_on(value: &str) -> bool {
+    value.trim() == "1"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::asked_on;
+
+    #[test]
+    fn hdr_is_asked_for_by_1_with_spaces_around_it() {
+        // `set OCEAN_BAY_HDR=1 && ocean-bay.exe ...` in cmd leaves `1 `.
+        for v in ["1", "1 ", " 1", "\t1\r\n"] {
+            assert!(asked_on(v), "{v:?} asks for HDR");
+        }
+        for v in ["", "0", " 0 ", "10", "on"] {
+            assert!(!asked_on(v), "{v:?} does not");
+        }
+    }
 }
 
 /// Whether the swap chain is currently presenting in HDR10 (PQ / BT.2020).
