@@ -148,3 +148,10 @@ tools.
   sweep behind running work every second is taken under Wine only.
   NOT TESTED: nothing of this was run on Linux or on an AMD card by this project.
   tools\package.ps1 -Linux adds linux\ and LINUX.md and writes a zip Linux tools read.
+
+AFTER 0.2.0-pre.3
+- Launcher, in a package: at the folder's first start the save, the settings and the shader
+  and pipeline caches left in %LOCALAPPDATA%\ocean-bay (by a clone's launcher or another
+  build) are copied into the package's data\ and cache\. Copy only, a file the folder
+  already has is kept, once per folder (imported.txt). The caches are left out when the
+  drive lacks their size and 2 GB more.

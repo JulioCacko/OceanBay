@@ -704,8 +704,37 @@ function Get-Environment($s, $layer, [bool]$filesWritten) {
     return $e
 }
 
+# A package keeps its data in its own folder, which starts empty. At its first start, what a
+# clone's launcher or another build left in %LOCALAPPDATA%\ocean-bay comes in: the save, the
+# settings, the shader and pipeline caches. Copy only; a file this folder already has is left
+# as it is. Once per folder (imported.txt says what was taken).
+# shortcut: the copy runs before the game starts with no progress shown; give it a window if
+# people report the wait on slow drives.
+function Import-OldHome($layer) {
+    $old = Join-Path $env:LOCALAPPDATA 'ocean-bay'
+    $done = Join-Path $layer.Home 'imported.txt'
+    if ($layer.Home -eq $old -or (Test-Path -LiteralPath $done) -or -not (Test-Path -LiteralPath (Join-Path $old 'data'))) { return }
+    $took = @()
+    foreach ($d in 'data', 'cache') {
+        $from = Join-Path $old $d
+        if (-not (Test-Path -LiteralPath $from)) { continue }
+        # (The caches can be several GB: left out when the drive lacks their size and 2 GB more.)
+        if ($d -eq 'cache' -and (Get-Item -LiteralPath $layer.Home).PSDrive.Free -lt ((Get-FolderMb $from) + 2048) * 1MB) {
+            $took += "${d}: not copied, the drive lacks the room"
+            continue
+        }
+        if ($DryRun) { "import: $from -> $(Join-Path $layer.Home $d)"; continue }
+        robocopy $from (Join-Path $layer.Home $d) /E /XC /XN /XO /MT:16 /R:1 /W:1 /NFL /NDL /NP /NJH /NJS | Out-Null
+        $took += "${d}: from $from"
+    }
+    if (-not $DryRun) {
+        Set-Content -LiteralPath $done -Encoding UTF8 -Value (@("Copied in on $(Get-Date -Format s), only the files this folder lacked:") + $took)
+    }
+}
+
 function Start-Layer($s, $layer) {
     foreach ($d in 'data', 'cache', 'logs') { New-Item -ItemType Directory -Force (Join-Path $layer.Home $d) | Out-Null }
+    Import-OldHome $layer
     Get-ChildItem Env:OCEAN_BAY_* | ForEach-Object { Remove-Item "Env:$($_.Name)" }
     $id = Get-TitleId $s.game_dir
     $c = Get-MenuChoices $s $layer

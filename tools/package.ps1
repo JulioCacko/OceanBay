@@ -107,7 +107,9 @@ If Windows says "Windows protected your PC": click "More info", then
 "Run anyway".
 
 In the game: F10 opens OceanBay's menu, F9 shows the performance panel.
-Your saves stay in the data\ folder here.
+Your saves stay in the data\ folder here. At the first start, the save and the
+caches of an OceanBay that kept them in %LOCALAPPDATA%\ocean-bay are copied in
+(imported.txt says what was taken; the originals stay where they are).
 
 Full guide: README.md of the repository (https://github.com/JulioCacko/OceanBay)
 '@
