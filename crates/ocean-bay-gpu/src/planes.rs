@@ -25,7 +25,7 @@
 //! Not read in the title: the blend its own one-plane path uses for the
 //! same picture.
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use windows::Win32::Foundation::RECT;
@@ -148,15 +148,50 @@ float4 texel_place(Corner c) {
 }
 float4 texel(Corner c) : SV_Target {
     float4 col = texel_place(c);
-    // flags & 2: SDR UI plane over HDR10 PQ back buffer
+    // flags & 4 (GIMZZY V4): speckle filter, never on a blended plane: lone bright or dark pixels,
+    // against the 8 around them, and specks two or three pixels wide, against the ring two pixels out.
+    if ((flags & 4u) != 0u) {
+        uint w, h;
+        plane.GetDimensions(w, h);
+        // A texel of the plane, in the screen's uv (the plane is stretched over its place).
+        float2 px = (place.zw - place.xy) / float2(max(w, 1u), max(h, 1u));
+        float3 luma = float3(0.299, 0.587, 0.114);
+        float3 mx = 0, mn = 1e9, sum = 0;
+        [unroll] for (int i = 0; i < 9; i++) {
+            if (i == 4) continue;
+            float3 t = at_plane(c.uv + float2(i % 3 - 1, i / 3 - 1) * px).rgb;
+            mx = max(mx, t);
+            mn = min(mn, t);
+            sum += t;
+        }
+        float lc = dot(col.rgb, luma);
+        float ln = dot(mn, luma);
+        if (lc > dot(mx, luma) * 1.8 + 0.12) col.rgb = mx;
+        else if (lc < ln * 0.35 && ln > 0.08) col.rgb = sum / 8.0;
+        else {
+            float3 rmx = 0, rsum = 0;
+            [unroll] for (int j = 0; j < 25; j++) {
+                int dx = j % 5 - 2, dy = j / 5 - 2;
+                if (max(abs(dx), abs(dy)) != 2) continue;
+                float3 t = at_plane(c.uv + float2(dx, dy) * px).rgb;
+                rmx = max(rmx, t);
+                rsum += t;
+            }
+            if (lc > dot(rmx, luma) * 1.6 + 0.10) col.rgb = rsum / 16.0;
+        }
+    }
+    // flags & 2: SDR UI plane over HDR10 PQ back buffer (un-premultiply before sRGB->PQ, then re-premultiply)
     if ((flags & 2u) != 0u) {
-        float3 lin709 = pow(saturate(col.rgb), 2.2);
+        float alpha = saturate(col.a);
+        float3 straight = col.rgb / max(alpha, 1e-4);
+        float3 lin709 = pow(saturate(straight), 2.2);
         float3 lin2020 = float3(
             0.6274039 * lin709.r + 0.3292830 * lin709.g + 0.0433131 * lin709.b,
             0.0690973 * lin709.r + 0.9195404 * lin709.g + 0.0113623 * lin709.b,
             0.0163914 * lin709.r + 0.0880133 * lin709.g + 0.8955953 * lin709.b
         );
-        col.rgb = linear_to_pq(lin2020 * paper_white_nits);
+        col.rgb = linear_to_pq(lin2020 * paper_white_nits) * alpha;
+        col.a = alpha;
         return col;
     }
     if (exposure_mul != 1.0) {
@@ -184,9 +219,21 @@ pub fn exposure_ev() -> f32 {
     f32::from_bits(EXPOSURE_EV.load(Ordering::Relaxed))
 }
 
-/// Whether a non-zero exposure offset is currently active.
+/// GIMZZY V4: the speckle filter, for a settings menu (off unless asked for).
+static SPECKLE: AtomicBool = AtomicBool::new(false);
+
+/// Turns the speckle filter (lone bright or dark pixels cleaned) on or off.
+pub fn ask_speckle(on: bool) {
+    SPECKLE.store(on, Ordering::Relaxed);
+}
+
+fn speckle_active() -> bool {
+    SPECKLE.load(Ordering::Relaxed)
+}
+
+/// Whether the first plane must be drawn, not copied: an exposure offset or the speckle filter.
 pub(crate) fn exposure_active() -> bool {
-    exposure_ev().abs() > 1e-4
+    exposure_ev().abs() > 1e-4 || speckle_active()
 }
 
 /// Status string for the F10 settings menu.
@@ -501,7 +548,7 @@ pub(crate) fn record(
     let exposure_mul = if blend { 1.0f32 } else { exposure_ev().exp2() };
     constants[5] = exposure_mul.to_bits();
     constants[6] = crate::hdr::paper_white().to_bits();
-    constants[7] = if hdr && blend { 2 } else if hdr { 1 } else { 0 };
+    constants[7] = (if hdr && blend { 2 } else if hdr { 1 } else { 0 }) | if !blend && speckle_active() { 4 } else { 0 };
     let (below, below_viewed) = under.unwrap_or((plane, viewed));
     let target = host.rtv(0, Some(back), None);
     // SAFETY: an open list; slots of our heap; live resources and objects
@@ -535,6 +582,14 @@ pub(crate) fn record(
 #[cfg(test)]
 mod tests {
     use super::place;
+
+    /// The pass's shaders compile (as at the first present with planes).
+    #[test]
+    fn shaders_compile() {
+        use windows::core::s;
+        crate::host::compile(super::SOURCE, s!("corner"), s!("vs_5_1")).expect("the corner shader compiles");
+        crate::host::compile(super::SOURCE, s!("texel"), s!("ps_5_1")).expect("the plane shader compiles");
+    }
 
     #[test]
     fn a_16_9_interface_is_centred_in_21_9() {
