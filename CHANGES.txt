@@ -200,3 +200,19 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   in the hle crate that is not ported yet. Not taken: OCEAN_BAY_ROWS_KEEP (OceanBay has
   upstream's row_prefix, which it is a port of), the compute list gate, V4's 16 kept answers a
   thread (4 stay). cargo test -p ocean-bay-gpu passes; NOT yet seen in play.
+- DLSS, HDR10 and the planes pass (crates\ocean-bay-gpu):
+  dlss.rs: no NaN or infinity reaches NGX (sanitize_jitter, sanitize_mv_scale,
+  sanitize_scalars: a bad jitter is 0, a bad motion vector scale or pre-exposure 1, a bad frame
+  time 16.667 ms; one NaN spread as pink and white blobs).
+  hdr.rs: the display asked is the first one in HDR on any card, not card 0's first output
+  (pick_output); HDR10 static metadata on the swap chain (BT.2020, D65, the display's own
+  peak); pq_encode / pq_word with the ST 2084 table tests; DARNER_HDR, DARNER_HDR_PAPER_WHITE
+  and DARNER_HDR_MAX_NITS read where the OCEAN_BAY_ ones are not set.
+  overlay.rs: a panel copied (not blended) into a ten-bit HDR10 back buffer is written in PQ at
+  paper white, not as plain codes (white at 10,000 nits); the float format through a table.
+  fsrfg.rs: FSR frame generation is told PQ, 0 to 10,000 nits, on an HDR10 swap chain.
+  planes.rs: the interface plane is un-premultiplied before sRGB -> PQ and weighted again; a
+  speckle filter on the scene plane (lone bright or dark pixels and specks two or three
+  pixels wide), planes::ask_speckle, off unless a menu asks; a test compiles the pass's shaders.
+  Not taken: dlssfg's color_buffers_hdr, which V4 defines and tests but never calls.
+  NOT yet seen in play.
