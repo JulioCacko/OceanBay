@@ -608,6 +608,8 @@ mod tests {
                         ud[u.index as usize] = match (u.root, u.slot) {
                             (RootType::Constants, 0) => case[u.dword as usize],
                             (RootType::Table, _) => 0,
+                            // The dword every user-data read adds to its row (`USER_ZERO`).
+                            (RootType::Other(crate::emit::USER_ZERO), _) => 0,
                             other => return Err(format!("unexpected user data {other:?}")),
                         };
                     }

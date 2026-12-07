@@ -2939,6 +2939,10 @@ impl State {
         if kind == USER_GROUP_BASE {
             return 0;
         }
+        // Added to the row of every other user-data read (`USER_ZERO`).
+        if kind == ocean_bay_shader::emit::USER_ZERO {
+            return 0;
+        }
         // The pixels of the quad the draw enables ([`State::quad_pipeline`]).
         if kind == USER_QUAD_MASK {
             return self.quad_bits;

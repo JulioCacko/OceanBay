@@ -588,6 +588,8 @@ mod gpu {
                     ud[u.index as usize] = match (u.root, u.slot) {
                         (RootType::Constants, 0) => case[u.dword as usize],
                         (RootType::Table, 1) | (RootType::ResourceHeap, 2) => 0,
+                        // The dword every user-data read adds to its row (`USER_ZERO`).
+                        (RootType::Other(crate::emit::USER_ZERO), _) => 0,
                         other => return Err(format!("unexpected user data {other:?}")),
                     };
                 }
@@ -1315,6 +1317,8 @@ mod gpu {
             for u in &shader.user_data {
                 ud[u.index as usize] = match (u.root, u.slot) {
                     (RootType::Constants, 0) | (RootType::Table, 1) => 0,
+                    // The dword every user-data read adds to its row (`USER_ZERO`).
+                    (RootType::Other(crate::emit::USER_ZERO), _) => 0,
                     other => return Err(format!("unexpected user data {other:?}")),
                 };
             }
