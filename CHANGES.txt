@@ -91,3 +91,20 @@ NOT TESTED
 - This build has been run at the menu only: long sessions, 4K and ultrawide in play,
   the driving camera, the F2 mouse cut, RTX 20/30 frame generation, the audio fix
   and the leak fix have not been checked in play. No FPS or crackle numbers.
+
+OCEANBAY 0.2.0-pre.2 (2026-12-07)
+Changes made in OceanBay on top of the above.
+- Launcher (launcher\OceanBay.cmd): a window to pick the game folder and the options and to
+  start the game. From Clancy's launcher, changed for this layer's commands, settings.ini keys
+  and variables, and given the look of the menu over the game: tabs across the top, flat rows,
+  the picked row's help in a panel on the right. Added here: an Achievements page (the 55 with
+  their pictures and descriptions, what is unlocked, rows that arrive in turn and a bar that
+  fills), export and import of the save, and -PlayNow (start at once with the saved settings).
+- Packager (tools\package.ps1, with -Zip) and dependency fetcher (launcher\install-deps.ps1):
+  from Clancy, changed for this layer; Agility SDK 1.621.0.
+- Achievements: the table carries each one's description, tier and gamerscore. The toast shows
+  the picture, the name and the description, and slides in from the top and back out.
+- Settings: the upscaler mode "native" is back (it is in upstream v1.2.1; lost in the merge).
+- Diagnostic: OCEAN_BAY_LIST_TIMES=1 (time by command list). Built, not yet run.
+NOT TESTED: the toast's picture and slide in play (unit tests only); the packaged folder on
+another PC; the launcher's save export and import.
