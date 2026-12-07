@@ -42,7 +42,7 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     ),
     (
         "shaders/",
-        "the replacement shaders the layer needs to start; the repository is private (owner's decision, 2026-12-06; docs/asset-policy.md)",
+        "the replacement shaders the layer needs to start; kept when the repository became public (owner's decision, 2026-12-07; docs/asset-policy.md)",
     ),
     (
         "docs/images/",

@@ -120,17 +120,6 @@ a folder with that vendor's DLLs.
 
 ## In the game
 
-| | |
-| --- | --- |
-| <img src="docs/images/game-1.jpg" alt="The bay from a porch"> | <img src="docs/images/game-2.jpg" alt="A rooftop over a car park"> |
-| <img src="docs/images/game-3.jpg" alt="The beach and the towers behind it"> | <img src="docs/images/game-4.jpg" alt="The marina"> |
-
-Captures of one run of the flying benchmark on an RTX 3070 (8 GB): Series X
-profile, native 2560x1440, no upscaler, no frame generation, ray tracing
-reduced. The panel in the corner is the layer's own (F9) and shows the frame
-rate at that moment; this run averaged 16.7 FPS after its first minute.
-Pictures are scaled to 1920x1080.
-
 | Key | What it does |
 | --- | --- |
 | **F10** | Settings menu: display, controls, upscaling, frame generation, memory, the title's own quality settings |
