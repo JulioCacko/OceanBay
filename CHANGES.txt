@@ -108,3 +108,43 @@ Changes made in OceanBay on top of the above.
 - Diagnostic: OCEAN_BAY_LIST_TIMES=1 (time by command list). Built, not yet run.
 NOT TESTED: the toast's picture and slide in play (unit tests only); the packaged folder on
 another PC; the launcher's save export and import.
+
+OCEANBAY 0.2.0-pre.3 (2026-12-07)
+Upstream v1.2.4 (commit 00af3db, 272 commits after v1.2.1) merged in.
+- The shader and pipeline caches are made again once, at the first start after the update
+  (upstream marks v1.2.4 as a full cache rebuild).
+- From upstream, as its v1.2.4 notes list them: the Italian menu language, several keys for
+  one movement direction, the save slot, Opus, XMA resume and loader fixes, fewer
+  allocations in DirectStorage and path lookups, the pipeline list read once at the start
+  and handed to the first save, the warm manifest, pipelines created during the world's
+  load kept, residency priorities, the build's name in the log and the window's caption.
+- Setting keys renamed by upstream (lod_scale is now object_detail_distance,
+  tex_lod_scale_* are texture_distance_*, manual_mip_bias is texture_level_bias, and the
+  texture limits): a settings.ini with the old keys still loads.
+- Kept as OceanBay had them where both sides changed: the used-pipelines list and the
+  making of pipelines beside the game (OCEAN_BAY_WARM), now on upstream's list reader;
+  the card capability table; device-removed data on at the start after a removed device
+  (OCEAN_BAY_D3D12_DRED now reads on/off words too); the audio thread priorities; the
+  frame meter in its own file.
+NOT TAKEN from v1.2.4: the HUD layout and the interface-free colour for frame generation,
+the Streamline frame generation backend, DittoSR, host_name and mods, Bink, the display mode
+row of the menu (Alt+Enter's mode is not kept for the next start), the NVIDIA heap check of
+the advisor and the nv-profile arguments, upstream's docs, launchers, CI files and Python
+tools.
+- Linux / Proton: upstream's Linux branch (v1.2.4-linux, commit 4674906) merged in. One exe
+  for Windows and Proton (it asks Wine at the start): linux\ scripts (setup.sh, run.sh,
+  build.sh), docs\linux.md, the Nix files, one return block and the other changes for
+  vkd3d-proton and RADV, shared-memory cards (fewer pipeline workers, 3 back buffers with
+  frame generation), AMD Anti-Lag 2 (menu row, OCEAN_BAY_ANTILAG2), 120 and 240 in the frame
+  rate list, OCEAN_BAY_FSR_FG_VERSION, OCEAN_BAY_NO_LIVE_QUADS (AMD under Windows by default),
+  OCEAN_BAY_NATIVE_SHADERS, OCEAN_BAY_SWAP_BUFFERS, OCEAN_BAY_INLINE_SMALL_COPIES (off).
+  OCEAN_BAY_CORES=ccd: a processor with two equal core groups (two CCDs) is no longer bound to
+  one of them unless asked (upstream #1802). OCEAN_BAY_EVEN_PACING (off).
+  The translator's sources changed: the translated shaders are made again once.
+  Kept as OceanBay had them: the AMD switches' defaults (LOOP_EXIT and JOIN_EDGES on for
+  AMD under Windows only, where upstream's branch has them on for every card under
+  Windows), the view heap's size choice, the buffer-view check (now skipped under Wine).
+  The ray-tracing builder's fences now follow upstream (AMD cards, under Wine too). The
+  sweep behind running work every second is taken under Wine only.
+  NOT TESTED: nothing of this was run on Linux or on an AMD card by this project.
+  tools\package.ps1 -Linux adds linux\ and LINUX.md and writes a zip Linux tools read.

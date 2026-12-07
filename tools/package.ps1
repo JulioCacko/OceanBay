@@ -15,13 +15,16 @@
   -Zip <file.zip> also packs the folder into that file and writes its SHA-256
   beside it (<file.zip>.sha256).
 
+  -Linux adds upstream's scripts for Proton (<Out>\linux\, <Out>\LINUX.md) and
+  writes the zip with '/' in its names and the scripts marked executable.
+
   Nothing from the game is copied, and no DLSS or FSR file: the folders to
   fill get a note of where their files come from.
 
   Usage:  cargo build --release -p ocean-bay
           powershell -ExecutionPolicy Bypass -File tools\package.ps1 -Out C:\Games\OceanBay
 #>
-param([Parameter(Mandatory = $true)][string]$Out, [string]$Zip)
+param([Parameter(Mandatory = $true)][string]$Out, [string]$Zip, [switch]$Linux)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
@@ -112,10 +115,33 @@ Full guide: README.md of the repository (https://github.com/JulioCacko/OceanBay)
 # The same in Portuguese, UTF-8 with a byte-order mark so Notepad shows its accents.
 $leia = [IO.File]::ReadAllText((Join-Path $repo 'launcher\LEIA-ME.txt'), [Text.Encoding]::UTF8)
 [IO.File]::WriteAllText((Join-Path $Out 'LEIA-ME.txt'), $leia, [Text.UTF8Encoding]::new($true))
+if ($Linux) {
+    # linux/run.sh takes bin/ocean-bay.exe and bin/shader-replace of a package.
+    $lx = Join-Path $Out 'linux'
+    New-Item -ItemType Directory -Force $lx | Out-Null
+    Copy-Item -Path (Join-Path $repo 'linux\*.sh'), (Join-Path $repo 'linux\config.example.env') -Destination $lx -Force
+    Copy-Item -LiteralPath (Join-Path $repo 'docs\linux.md') -Destination (Join-Path $Out 'LINUX.md') -Force
+}
 "Ready: $Out (run install-deps.cmd there before playing)"
 if ($Zip) {
     if (Test-Path -LiteralPath $Zip) { Remove-Item -LiteralPath $Zip -Force }
-    Compress-Archive -Path (Join-Path $Out '*') -DestinationPath $Zip
+    if ($Linux) {
+        # Compress-Archive of Windows PowerShell 5.1 writes '\' in the names, which unzip on
+        # Linux takes as part of a file's name.
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $root = (Resolve-Path -LiteralPath $Out).Path.TrimEnd('\') + '\'
+        $archive = [IO.Compression.ZipFile]::Open($Zip, 'Create')
+        try {
+            foreach ($f in Get-ChildItem -LiteralPath $Out -Recurse -File) {
+                $name = $f.FullName.Substring($root.Length).Replace('\', '/')
+                $entry = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $f.FullName, $name, 'Optimal')
+                # -rwxr-xr-x for the scripts, -rw-r--r-- for the rest.
+                $entry.ExternalAttributes = $(if ($f.Extension -eq '.sh') { 0x81ED } else { 0x81A4 }) -shl 16
+            }
+        } finally { $archive.Dispose() }
+    } else {
+        Compress-Archive -Path (Join-Path $Out '*') -DestinationPath $Zip
+    }
     $hash = (Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText("$Zip.sha256", ("{0}  {1}`n" -f $hash, (Split-Path -Leaf $Zip)))
     "Packed: $Zip ($hash)"

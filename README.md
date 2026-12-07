@@ -5,7 +5,7 @@
 <p align="center">Native x86-64 execution · Xbox Series compatibility layer · Direct3D 12 · Windows</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/preview-0.2.0--pre.2-fd74af" alt="Preview 0.2.0-pre.2">
+  <img src="https://img.shields.io/badge/preview-0.2.0--pre.3-fd74af" alt="Preview 0.2.0-pre.3">
   <img src="https://img.shields.io/badge/platform-Windows%20x64-2b2f33" alt="Windows x64">
   <img src="https://img.shields.io/badge/graphics-Direct3D%2012-ff6f61" alt="Direct3D 12">
   <img src="https://img.shields.io/badge/language-Rust-2b2f33" alt="Rust">
@@ -14,8 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.2"><b>⬇ Windows package</b></a> ·
-  <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.2">Release notes</a> ·
+  <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.3"><b>⬇ Windows and Linux packages</b></a> ·
+  <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.3">Release notes</a> ·
   <a href="https://fluxer.gg/H7w0Wp5g">Community (Fluxer)</a> ·
   <a href="https://github.com/JulioCacko/OceanBay/issues">Report a problem</a>
 </p>
@@ -36,6 +36,13 @@ is checked before any hook is placed.
 
 ## What's new in 0.2.0
 
+- **Upstream v1.2.4 merged in** (0.2.0-pre.3): the Italian menu language,
+  several keys for one movement direction, the save slot, audio and loader
+  fixes, fewer allocations while streaming. The shader and pipeline caches
+  are made again once at the first start.
+- **Linux through Proton** (0.2.0-pre.3, not tested by this project): one exe
+  for Windows and Proton, upstream's `linux/` scripts, a `-linux.zip` in the
+  release. See [Linux (Proton)](#linux-proton).
 - **A launcher** (`OceanBay.cmd`), in the look of the menu over the game: pick
   the game folder and the options, press Play. Tabs for the game, display,
   quality, controls, advanced options, tools and achievements; the row under
@@ -66,17 +73,18 @@ is checked before any hook is placed.
 | Area | Current evidence | Still to prove |
 | --- | --- | --- |
 | Boot and menu | Started from the launcher: title menu at the 30 FPS cap for two minutes, RTX 3070, no error in the log | Longer sessions on other cards |
-| Gameplay | 17 minutes at a steady 60 FPS with an upscaler, from a carried-over save, clean exit (build before the menu port) | The same on 0.2.0-pre.2 |
+| Gameplay | 17 minutes at a steady 60 FPS with an upscaler, from a carried-over save, clean exit (build before the menu port) | The same on 0.2.0-pre.3 |
 | Native 1440p | Series X profile, no upscaler, no frame generation, RTX 3070: about 19 FPS in the flying benchmark | 30 FPS in the world (the card's work takes about 37 ms a frame today) |
 | Pipelines | Background making compiles and passes its tests | First run from an empty cache, in the world |
 | Upscaling | DLSS and FSR upscaling; FSR frame generation 2x seen running | DLSS frame generation (needs an RTX 40 or 50 card) |
 | Controls | Map, camera and vehicle hooks install; key-cap prompts picked with no pad connected | Play with keyboard and mouse, minigames |
 | Achievements | Unlock requests are parsed and stored, and the launcher's page shows the record; the toast's picture and slide pass their unit tests; one identifier is known of 55 | The other 54 identifiers, seen as they unlock; the toast seen in play |
+| Linux (Proton) | The scripts pass `bash -n`; the exe is the Windows one | Any run on Linux |
 | Launcher | Opens, writes the settings and starts the game (boot check); every page pictured below | Save export and import; the packaged folder on another PC |
 
 ## Download and start
 
-**Published download: [0.2.0-pre.2](https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.2).** The zip holds the launcher, `bin\ocean-bay.exe`, the Direct3D 12 Agility SDK runtime, the shader replacements, the achievements' table and pictures, and the licence files.
+**Published download: [0.2.0-pre.3](https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.3)** (the Windows zip, the same with the Linux scripts as `-linux.zip`, and `ocean-bay.exe` alone for a folder that already has the rest). The zip holds the launcher, `bin\ocean-bay.exe`, the Direct3D 12 Agility SDK runtime, the shader replacements, the achievements' table and pictures, and the licence files.
 
 1. Extract the whole zip to a writable folder.
 2. Optional: double-click `install-deps.cmd`. It downloads FSR from AMD (and DLSS from NVIDIA on an NVIDIA card) and checks the files. Without them the game's own anti-aliasing is used.
@@ -158,6 +166,21 @@ the used ones.
 | Device removed, or the game closes | Keep `play.log` and report it with the card, driver and settings. `ocean-bay ziplogs` bundles the logs with the Windows user name removed. |
 | Water outlines, distant objects flickering, blocky ray-traced shadows | Known and open. Ray tracing set to reduced avoids the shadow tiles. |
 | Sound crackle in long sessions | Reported by players; not yet confirmed fixed. |
+
+## Linux (Proton)
+
+**Not tested by this project.** The `-linux.zip` of a release holds the same
+`bin/ocean-bay.exe` as the Windows zip plus upstream's Linux scripts
+(`linux/`), which run it under Proton through `umu-launcher`:
+
+```bash
+bash linux/setup.sh
+bash linux/run.sh /path/to/game/game_scarlett_master.exe
+```
+
+What they need, the NVIDIA and AMD notes and how to build on Linux are in
+[docs/linux.md](docs/linux.md) (`LINUX.md` in the zip). The Windows launcher
+is not used there.
 
 ## Building from source
 

@@ -23,7 +23,8 @@
 //!
 //! `OCEAN_BAY_BYTE_VIEWS=0` makes every buffer view by element, as on a device
 //! without them, so a device removal that goes with this path can be told
-//! from one that does not (a view ending past 4 GiB is then refused again).
+//! from one that does not (a view ending past 4 GiB is then made null, as on
+//! any device without byte offset views; see [`srv`]).
 
 use std::ffi::c_void;
 use std::sync::OnceLock;
@@ -128,7 +129,8 @@ pub(crate) fn srv(
     let Some(by_offset) = by_offset(device).filter(|_| element > 0) else {
         // SAFETY: the caller's view is a buffer's.
         let view = unsafe { desc.Anonymous.Buffer };
-        if past_by_element(view.FirstElement, view.NumElements, element) {
+        // Not under Wine: vkd3d-proton takes a view by element anywhere in the buffer.
+        if !crate::host::on_wine() && past_by_element(view.FirstElement, view.NumElements, element) {
             static SAID: std::sync::Once = std::sync::Once::new();
             SAID.call_once(|| {
                 tracing::warn!(
