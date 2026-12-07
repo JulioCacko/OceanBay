@@ -916,6 +916,8 @@ pub unsafe fn applying(block: *mut u8) {
     let first = !s.applied;
     s.applied = true;
     let mut ours = Vec::new();
+    // The title's own values of what is left to it: what a preset is chosen against.
+    let mut theirs = Vec::new();
     for o in &mut s.opts {
         // SAFETY: the caller's block.
         let Some(was) = (unsafe { get(block, o.def.target) }) else {
@@ -923,7 +925,12 @@ pub unsafe fn applying(block: *mut u8) {
         };
         let wanted = ultra(o.def).or_else(|| o.written());
         match floor(o.def.key, wanted, was) {
-            None => o.title = Some(was),
+            None => {
+                o.title = Some(was);
+                if first {
+                    theirs.push(format!("{} {}", o.def.key, o.number(was)));
+                }
+            }
             Some(v) => {
                 if first {
                     o.title = Some(was);
@@ -957,6 +964,7 @@ pub unsafe fn applying(block: *mut u8) {
                 format!("ours put in: {}", ours.join(", "))
             }
         );
+        println!("settings       the title's own values, left: {}", theirs.join(", "));
     }
 }
 
