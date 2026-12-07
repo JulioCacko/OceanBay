@@ -903,6 +903,7 @@ extern "system" fn close(this: This) -> HRESULT {
         crate::descriptor::host::clear_list_memo(std::ptr::from_ref(host) as usize);
         host.close();
     }
+    crate::listtimes::close();
     S_OK
 }
 extern "system" fn reset(this: This, allocator: This, pipeline: This) -> HRESULT {
@@ -911,6 +912,7 @@ extern "system" fn reset(this: This, allocator: This, pipeline: This) -> HRESULT
     }
     ocean_bay_tracy::title_thread_name("title: records lists");
     let _zone = ocean_bay_tracy::zone!("list: reset");
+    crate::listtimes::reset();
     crate::dlssfg::discard_recording(this);
     // Every submission of the list has run (submissions are waited for).
     // SAFETY: the title passes one of our lists.
@@ -2312,6 +2314,7 @@ fn count_draw() {
     // Leave the native-frame and optional card timing measurements alone.
     if cfg!(feature = "diagnostics") { DRAWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
     crate::framewaits::happened(crate::framewaits::Then::Draw);
+    crate::listtimes::draw();
 }
 
 /// `ExecuteIndirect(signature, max count, arguments, offset, count buffer,

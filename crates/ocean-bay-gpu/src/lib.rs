@@ -91,6 +91,7 @@ mod host;
 mod hostcaps;
 mod indirect;
 pub mod list;
+mod listtimes;
 #[cfg(feature = "diagnostics")]
 mod loopreport;
 pub mod object;
