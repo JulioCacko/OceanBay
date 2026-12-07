@@ -46,6 +46,9 @@ pub(super) struct Stack {
     /// call when the sample is outside this executable, the others are their functions' starts.
     pub callers: [u32; CALLERS],
     pub end: End,
+    /// Where the walk reached the title's code from outside it (0: it did not): the offset in
+    /// the title's module of the call the title made.
+    pub title: u32,
 }
 
 /// A thread, as the file has it.
@@ -63,6 +66,10 @@ pub(super) struct ThreadLine {
 #[derive(Default)]
 pub(super) struct Tally {
     pub counts: HashMap<(u16, Stack), u32>,
+    /// With waits sampled: looks by thread, by the 4 ms slice of the title's frame they fell in
+    /// (since its last present, the last slice has all later ones) and by where the thread was
+    /// (module and offset, as [`Stack`] has them).
+    pub slices: HashMap<(u16, u8, u16, u32), u32>,
     pub threads: Vec<ThreadLine>,
     /// Seconds since the process started when the window began, and its length.
     pub from: f64,
@@ -230,6 +237,16 @@ impl Tally {
                 let _ = write!(out, " {c:x}");
             }
             out.push('\n');
+            // The title's call above a sample outside its code (a record later readers skip).
+            if s.title != 0 {
+                let _ = writeln!(out, "w {thread} {n} {at} {:x} {:x}", s.rva, s.title);
+            }
+        }
+        // (Also a record later readers skip.)
+        let mut slices: Vec<_> = self.slices.iter().collect();
+        slices.sort();
+        for ((thread, slice, at, rva), n) in slices {
+            let _ = writeln!(out, "g {thread} {slice} {n} {} {rva:x}", module(*at));
         }
         out
     }

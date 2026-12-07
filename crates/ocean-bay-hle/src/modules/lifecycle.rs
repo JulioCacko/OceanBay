@@ -376,8 +376,14 @@ pub fn wait_for_previous() {
 }
 
 fn end() {
+    // Release any stiff DualSense triggers and stop pad rumble before terminating.
+    super::gameinput::shutdown();
     // Compiled host pipelines kept for the next run.
     ocean_bay_gpu::pipeline::save_pipeline_cache();
+    // The end-of-run lines (the frame CSV's last rows).
+    ocean_bay_gpu::exit_summaries();
+    // The power plan from before the run.
+    crate::hosttune::restore();
     // SAFETY: ends this process, as the console ends a suspended title.
     unsafe { TerminateProcess(GetCurrentProcess(), 0) };
 }

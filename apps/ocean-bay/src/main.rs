@@ -7,6 +7,7 @@ mod advisor;
 mod agility;
 mod census;
 mod copyback;
+mod defaults;
 mod display_mode;
 mod heap_events;
 mod hooks;
@@ -217,8 +218,10 @@ enum SettingsCommand {
 }
 
 fn main() -> Result<()> {
+    let defaulted = defaults::apply();
     agility::choose();
     ocean_bay_core::logging::init();
+    defaults::say(&defaulted);
     // GIMZZY: author notice (GPL-3.0 section 7(b), COPYRIGHT-GIMZZY.txt).
     tracing::info!("start: OceanBay v0.2.0");
     ocean_bay_tracy::thread_name("ocean-bay-main");

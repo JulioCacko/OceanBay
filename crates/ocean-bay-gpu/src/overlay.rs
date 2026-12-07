@@ -16,6 +16,8 @@
 
 mod font;
 pub mod perf;
+mod painted;
+pub mod panels;
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -222,6 +224,11 @@ pub fn hide() {
     take_away(Place::Middle);
 }
 
+/// Shows in the corner, from the next present on, the picture `painter` paints.
+pub(crate) fn show_painted_in_corner(painter: Painter) {
+    put_content(Place::Corner, Content::Painted(painter));
+}
+
 /// Shows `panel` in the top left corner from the next present on, in place
 /// of the one shown there.
 pub(crate) fn show_in_corner(panel: Panel) {
@@ -247,12 +254,40 @@ pub(crate) fn hide_top() {
 /// Shows `panel` as a toast, under the top's panel, from the next present
 /// on, in place of the one shown there.
 pub fn show_toast(panel: Panel) {
+    *TOAST_TIMES.lock().unwrap_or_else(|e| e.into_inner()) = (Some(std::time::Instant::now()), None);
     put(Place::Toast, panel);
+}
+
+/// The toast begins to leave: it slides back up, and [`hide_toast`] takes
+/// it away once it is out ([`TOAST_OUT`] seconds).
+pub fn toast_leaves() {
+    TOAST_TIMES.lock().unwrap_or_else(|e| e.into_inner()).1 = Some(std::time::Instant::now());
 }
 
 /// Shows no toast from the next present on.
 pub fn hide_toast() {
     take_away(Place::Toast);
+}
+
+/// When the toast was shown, and when it began to leave.
+static TOAST_TIMES: Mutex<(Option<std::time::Instant>, Option<std::time::Instant>)> = Mutex::new((None, None));
+
+/// How long, in seconds, the toast takes to slide in and to slide out.
+const TOAST_IN: f32 = 0.35;
+pub const TOAST_OUT: f32 = 0.3;
+
+/// How much of the toast is out from under the top, 0 to 1, `shown` seconds
+/// after it was shown and `leaving` seconds after it began to leave: it
+/// arrives fast and settles, and leaves slowly at first.
+fn toast_slide(shown: f32, leaving: Option<f32>) -> f32 {
+    let arrived = 1.0 - (1.0 - (shown / TOAST_IN).clamp(0.0, 1.0)).powi(3);
+    arrived * leaving.map_or(1.0, |l| 1.0 - (l / TOAST_OUT).clamp(0.0, 1.0).powi(3))
+}
+
+/// [`toast_slide`] as of now (1 when no toast was ever shown).
+fn toast_slide_now() -> f32 {
+    let (shown, leaving) = *TOAST_TIMES.lock().unwrap_or_else(|e| e.into_inner());
+    shown.map_or(1.0, |s| toast_slide(s.elapsed().as_secs_f32(), leaving.map(|l| l.elapsed().as_secs_f32())))
 }
 
 /// Whether a panel is to be drawn.
@@ -1084,7 +1119,7 @@ mod copy {
                 d.number = number;
                 d.inset = 0;
                 d.blend = true;
-                return blended(host, list, back, format, width, height, d);
+                return blended(host, list, back, format, width, height, d, place);
             }
             d.blend = false;
             let pitch = (picture.width as u64 * texel.bytes() as u64)
@@ -1108,7 +1143,7 @@ mod copy {
             d.inset = inset;
         }
         if d.blend {
-            return blended(host, list, back, format, width, height, d);
+            return blended(host, list, back, format, width, height, d, place);
         }
         let (buffer, footprint) = d.buffer.as_ref()?;
         let f = footprint.Footprint;
@@ -1118,7 +1153,7 @@ mod copy {
         }
         let (x, y) = match place {
             Place::Middle => ((width - f.Width) / 2, (height - f.Height) / 2),
-            Place::Corner => (inset, inset),
+            Place::Corner => super::panels::place((f.Width, f.Height), (width, height), inset),
             Place::Top => ((width - f.Width) / 2, inset),
             Place::Toast => ((width - f.Width) / 2, inset + above),
         };
@@ -1134,10 +1169,26 @@ mod copy {
             Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
             Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
         };
+        // The toast slides down from under the top's panel (the output's edge
+        // when there is none) and back: its rows still above that line are cut.
+        let cut = if place == Place::Toast {
+            // How far its lower edge is below the line, of the way to its place.
+            let out = ((inset + f.Height) as f32 * super::toast_slide_now()) as u32;
+            (f.Height.saturating_sub(out), out)
+        } else {
+            (0, 0)
+        };
+        let (cut, out) = cut;
+        if cut >= f.Height {
+            return None;
+        }
+        let rows = D3D12_BOX { left: 0, top: cut, front: 0, right: f.Width, bottom: f.Height, back: 1 };
+        // The rows left begin at the line while any is cut, else where the slide has them.
+        let y = if place == Place::Toast { above + out.saturating_sub(f.Height).min(inset) } else { y };
         // SAFETY: an open list; the back buffer is a copy destination and
-        // holds the footprint at (x, y); the caller keeps the buffer until
-        // the list has run.
-        unsafe { list.CopyTextureRegion(&to, x, y, 0, &from, None) };
+        // holds the footprint's rows from `cut` on at (x, y); the caller
+        // keeps the buffer until the list has run.
+        unsafe { list.CopyTextureRegion(&to, x, y, 0, &from, Some(&rows)) };
         Some(buffer.clone())
     }
 
@@ -1150,21 +1201,41 @@ mod copy {
         width: u32,
         height: u32,
         d: &Drawn,
+        place: Place,
     ) -> Option<ID3D12Resource> {
         let (buffer, footprint) = d.buffer.as_ref()?;
         let f = footprint.Footprint;
         if f.Width > width || f.Height > height {
             return None;
         }
-        let at = ((width - f.Width) / 2, (height - f.Height) / 2);
+        let at = match place {
+            Place::Corner => super::panels::place((f.Width, f.Height), (width, height), (14 * height).div_ceil(941)),
+            _ => ((width - f.Width) / 2, (height - f.Height) / 2),
+        };
         super::blend::draw(host, list, back, format, (width, height), buffer, f.RowPitch, at, (f.Width, f.Height))
             .then(|| buffer.clone())
     }
+
 }
 
 #[cfg(test)]
 mod tests {
     use super::{Band, Panel, Row, Span, Tone};
+
+    #[test]
+    fn the_toast_slides_in_stays_and_slides_out() {
+        use super::{TOAST_IN, TOAST_OUT, toast_slide};
+        assert_eq!(toast_slide(0.0, None), 0.0);
+        let half = toast_slide(TOAST_IN / 2.0, None);
+        assert!(half > 0.5 && half < 1.0, "it arrives fast and settles: {half}");
+        assert_eq!(toast_slide(TOAST_IN, None), 1.0);
+        assert_eq!(toast_slide(3.0, None), 1.0);
+        assert_eq!(toast_slide(3.0, Some(0.0)), 1.0);
+        let leaving = toast_slide(3.0, Some(TOAST_OUT / 2.0));
+        assert!(leaving > 0.5 && leaving < 1.0, "it leaves slowly at first: {leaving}");
+        assert_eq!(toast_slide(3.0, Some(TOAST_OUT)), 0.0);
+        assert_eq!(toast_slide(3.0, Some(9.0)), 0.0);
+    }
 
     fn row(spans: &[(u16, &str)]) -> Row {
         Row {

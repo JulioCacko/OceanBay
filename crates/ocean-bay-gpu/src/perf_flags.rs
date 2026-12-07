@@ -36,6 +36,12 @@ pub(crate) fn opt_copy_batch() -> bool {
 }
 
 #[inline]
+pub(crate) fn opt_heap_scatter() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    env_bool(&ON, "OCEAN_BAY_OPT_HEAP_SCATTER", "fed-heap copies by compute shader")
+}
+
+#[inline]
 pub(crate) fn opt_view_mirror() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     env_bool(&ON, "OCEAN_BAY_OPT_VIEW_MIRROR", "descriptor view mirror fast path")
