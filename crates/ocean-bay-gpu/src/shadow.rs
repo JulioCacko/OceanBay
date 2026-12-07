@@ -45,7 +45,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, Once, OnceLock, RwLock};
 
 use windows::Win32::Graphics::Direct3D12::ID3D12Resource;
 
@@ -136,6 +136,8 @@ pub(crate) struct Shadow {
     /// write-combined heap's buffers), and at which generation
     /// (`crate::finals`).
     held: crate::finals::Held,
+    /// Its place in a heap shared with other copies (`crate::ownedslab`).
+    slab: Option<crate::ownedslab::Placed>,
 }
 
 /// The host heap a copy's buffer is placed in, from [`LEAD`] to its end,
@@ -282,6 +284,12 @@ pub(crate) fn card_hash_bytes(size: u64) -> u64 {
     (size / PIECE as u64 + 2) * 16
 }
 
+/// `OCEAN_BAY_UMA_SINGLE_COPY=1`: opt-in single-copy shadow buffers on UMA hosts.
+fn uma_single_copy() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("OCEAN_BAY_UMA_SINGLE_COPY").is_some_and(|v| v == "1"))
+}
+
 /// A buffer of `size` bytes in the card's memory for a title buffer's
 /// copy, if the copy is to be there: the size is at least [`CARD_LEAST`]
 /// and below 1 GiB (the compare counts in 32 bits), and the
@@ -292,6 +300,11 @@ fn card_for(size: u64) -> Option<ID3D12Resource> {
         return None;
     }
     let host = host()?;
+    if uma_single_copy() && host.is_uma() {
+        static SAID: Once = Once::new();
+        SAID.call_once(|| tracing::info!("host copy: single-copy UMA mode active (OCEAN_BAY_UMA_SINGLE_COPY=1)"));
+        return None;
+    }
     if !host.card_ready() {
         return None;
     }
@@ -1977,6 +1990,7 @@ impl Shadow {
             uploaded: None,
             readback: None,
             held: Default::default(),
+            slab: None,
         }
     }
 
@@ -2012,7 +2026,9 @@ impl Shadow {
     /// A buffer of the title's alias pool is placed in the pool's heap
     /// where its host copies share memory (`crate::poolheap`): its bytes
     /// are then another resource's outside its own passes, as on the
-    /// console, and it is not zeroed.
+    /// console, and it is not zeroed. Another copy of 1 MiB or less is
+    /// placed in a heap shared with other such copies, in a range never
+    /// placed before (`crate::ownedslab`), so it is still zeroed.
     fn owned_copy(start: u64, len: u64, window: bool) -> Option<Shadow> {
         let size = len.next_multiple_of(1 << 16);
         let pooled = if window { None } else { crate::poolheap::buffer(start as usize, size) }.and_then(|(heap, offset)| {
@@ -2021,6 +2037,17 @@ impl Shadow {
                 crate::poolheap::refused();
             }
             buffer
+        });
+        // Else placed with other copies (`crate::ownedslab`), zeroed as a
+        // committed buffer is.
+        let mut slab = None;
+        let pooled = pooled.or_else(|| {
+            let (heap, offset, placed) = crate::ownedslab::place(size)?;
+            let buffer = host()?
+                .owned_title_buffer(size, Some((&heap, offset)))
+                .filter(|buffer| crate::poolheap::hold(buffer, &heap))?;
+            slab = Some(placed);
+            Some(buffer)
         });
         let buffer = match pooled {
             Some(buffer) => buffer,
@@ -2033,6 +2060,7 @@ impl Shadow {
         *shadow.watched.get_mut() = NOT_WATCHED;
         shadow.window = window;
         shadow.owned = true;
+        shadow.slab = slab;
         shadow.taken = !window && crate::regions::in_taken(start as usize, len as usize);
         OWNED_LIVE[0].fetch_add(1, Ordering::Relaxed);
         OWNED_LIVE[1].fetch_add(size, Ordering::Relaxed);

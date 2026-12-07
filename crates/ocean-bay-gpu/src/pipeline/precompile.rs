@@ -14,7 +14,6 @@
 //! and kept in [`STAMP`] with the blob folder and the list's length, so
 //! `--if-needed` returns at once when nothing changed.
 
-use std::collections::HashSet;
 use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
@@ -80,11 +79,11 @@ pub fn pipelines(used_only: bool, if_needed: bool, jobs: usize, first: impl FnOn
     let began = Instant::now();
     let (key, folder) = key().ok_or("no host device or no cache folder")?;
     let dir = super::blobs::dir().ok_or("no cache folder")?;
-    let list = super::created::list();
-    let used = super::created::keys(super::created::USED);
+    let listed = super::created::listed_count();
+    let used = super::created::used();
     let stamp = format!(
         "translation {key}\nblobs {folder}\nlisted {}\nused {}\nmode {}\n",
-        list.len(),
+        listed,
         used.len(),
         if used_only { "used" } else { "all" }
     );
@@ -93,27 +92,30 @@ pub fn pipelines(used_only: bool, if_needed: bool, jobs: usize, first: impl FnOn
         return Ok(Done { pipelines: 0, compiled: 0, cached: 0, seconds: 0.0, up_to_date: true });
     }
     first();
-    if list.is_empty() {
+    if listed == 0 {
         eprintln!("precompile: no pipeline list yet (written by the first run of the game); only translations were made");
     }
-    let order = ordered(&list, &used, used_only);
-    let bytes = super::created::container_bytes();
-    let mut stored = super::created::ListedShaders::new(&bytes);
-    let with_variant = super::created::keys(super::created::QUAD);
+    // Every record whose shaders the store holds, as the game's start reads them.
+    let mut list: Vec<Arc<Pending>> = Vec::new();
+    if let Err(e) = super::created::read_listed(dir, |pending| {
+        let p = Arc::new(pending);
+        list.push(Arc::clone(&p));
+        p
+    }) {
+        eprintln!("precompile: the pipeline list could not be read: {e}");
+    }
+    let ranks: Vec<(bool, bool)> = list.iter().map(|p| (used.contains(p.key()), p.computes())).collect();
+    let with_variant = super::created::quads();
     let mut todo: Vec<Arc<Pending>> = Vec::new();
-    for &i in &order {
-        let l = &list[i];
-        let shaders: Option<Vec<_>> = l.shaders.iter().map(|(stage, hash)| stored.resolve(stage, hash)).collect();
-        let Some(shaders) = shaders else { continue };
-        let p = Arc::new(Pending::new(shaders, l.graphics()));
+    for i in ordered(&ranks, used_only) {
+        let p = Arc::clone(&list[i]);
         // As the game's start does: the variants a draw of some run asked for.
         if p.graphics.is_some() && with_variant.contains(p.key()) {
             todo.push(Arc::new(Pending::quad_of(&p)));
         }
         todo.push(p);
     }
-    drop(stored);
-    drop(bytes);
+    drop(list);
     let [made0, loaded0, passed0] = counts();
     let next = AtomicUsize::new(0);
     let finished = AtomicBool::new(false);
@@ -158,11 +160,11 @@ fn counts() -> [u64; 3] {
 
 /// The order the list is made in: the used ones (compute first), then the
 /// other compute pipelines, then the other graphics pipelines; with
-/// `used_only` the used ones and every compute pipeline.
-fn ordered(list: &[super::created::Listed], used: &HashSet<String>, used_only: bool) -> Vec<usize> {
+/// `used_only` the used ones and every compute pipeline. `list` says of
+/// each whether a run used it and whether it is a compute pipeline.
+fn ordered(list: &[(bool, bool)], used_only: bool) -> Vec<usize> {
     let rank = |i: usize| {
-        let compute = list[i].shaders.iter().all(|(stage, _)| *stage == "compute");
-        match (used.contains(&list[i].key()), compute) {
+        match list[i] {
             (true, true) => 0,
             (true, false) => 1,
             (false, true) => 2,

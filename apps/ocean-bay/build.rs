@@ -14,7 +14,10 @@
 //! newest of the Windows Kits, else `dxc` on the path. Flags: `-O3` (dxc's
 //! default, stated); validation on, which also writes the container's hash
 //! (native D3D12 refuses a container without one outside developer mode);
-//! `-Qstrip_reflect` drops the reflection part, which no runtime reads.
+//! `-Qstrip_reflect` drops the reflection part, which no runtime reads;
+//! `-Qstrip_debug` defensively ensures no debug container section is emitted
+//! (without `-Zi`/`-Zs`, current SDK 10.0.26100 emits none, keeping `.dxil`
+//! outputs byte-for-byte identical).
 //!
 //! With `OCEAN_BAY_SHADERS_610_DIR` set, the sources under its `replace\` (the 6.10 variants that
 //! read hit triangles' positions from the structure, `cargo xtask posfetch610`) are compiled
@@ -33,6 +36,10 @@ use std::process::Command;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::SystemTime;
+
+#[path = "build_support/shader_sources.rs"]
+mod shader_sources;
+use shader_sources::source_files;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
@@ -165,7 +172,7 @@ fn compile(
 ) -> Result<(), String> {
     let part = to.with_extension("dxil.part");
     let mut command = Command::new(dxc);
-    command.args(["-nologo", "-T", profile, "-E", "main", "-HV", "2021", opt_flag, "-Qstrip_reflect"]);
+    command.args(["-nologo", "-T", profile, "-E", "main", "-HV", "2021", opt_flag, "-Qstrip_reflect", "-Qstrip_debug"]);
     if let Some(size) = heap_size {
         // No -validator-version pin: dxc 1.8 (the current Windows SDK) rejects
         // 1.9, and the DXIL it emits is what every existing replacement uses.
@@ -183,6 +190,10 @@ fn compile(
     std::fs::rename(&part, to).map_err(|e| format!("{}: {e}", to.display()))
 }
 
+/// How many dxc runs go at once. Large sources need no serial pass: dxc peaks
+/// near 260 MB on the largest (3 MiB) source and near 110 MB on
+/// `191ecaed66eea3b1`, so the default four workers stay near 1 GB. (#249 is the
+/// driver's compiler at runtime, not dxc.)
 fn parallel_jobs() -> usize {
     if let Ok(val) = std::env::var("OCEAN_BAY_DXC_JOBS")
         && let Ok(n) = val.trim().parse::<usize>()
@@ -198,10 +209,11 @@ fn replacements(shaders: &Path, out: &Path, model: &str, dxc: fn() -> PathBuf) {
     println!("cargo:rerun-if-changed={}", shaders.display());
     println!("cargo:rerun-if-changed={}", out.display());
     println!("cargo:rerun-if-env-changed=OCEAN_BAY_DXC_JOBS");
-    let Ok(entries) = std::fs::read_dir(&sources) else {
-        return;
-    };
-    let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    let mut files = source_files(&sources).unwrap_or_else(|e| {
+        panic!(
+            "{e}; include `shaders/replace` (also in sparse checkouts); refusing incomplete build"
+        )
+    });
     files.sort();
     if !files.iter().any(|f| f.extension().is_some_and(|e| e == "hlsl")) {
         println!("cargo:warning=no replacement shaders in {}: set OCEAN_BAY_SHADERS_DIR to the local copy", sources.display());
