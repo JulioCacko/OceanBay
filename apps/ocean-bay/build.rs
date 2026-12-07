@@ -45,6 +45,9 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=delayimp.lib");
     }
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        icon(&repo.join("assets").join("brand").join("oceanbay.ico"));
+    }
     // The replacement shaders are translations of the title's own programs, so they are
     // not in the repository (docs/asset-policy.md): OCEAN_BAY_SHADERS_DIR names the local copy.
     println!("cargo:rerun-if-env-changed=OCEAN_BAY_SHADERS_DIR");
@@ -55,6 +58,37 @@ fn main() {
     println!("cargo:rerun-if-env-changed=DXC_610");
     if let Some(variants) = std::env::var_os("OCEAN_BAY_SHADERS_610_DIR").filter(|d| !d.is_empty()) {
         replacements(Path::new(&variants), &repo.join("target").join("shader-replace-610"), "6_10", dxc_610);
+    }
+}
+
+/// Links the program's icon (resource 1, which the window's class loads): `ico` compiled by
+/// the resource compiler of the newest Windows Kit. With no compiler found the program is
+/// built without an icon, with a warning.
+fn icon(ico: &Path) {
+    println!("cargo:rerun-if-changed={}", ico.display());
+    let kits = Path::new(r"C:\Program Files (x86)\Windows Kits\10\bin");
+    let mut found: Vec<PathBuf> = std::fs::read_dir(kits)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|version| version.path().join("x64").join("rc.exe"))
+        .filter(|exe| exe.is_file())
+        .collect();
+    found.sort();
+    let (Some(rc), true) = (found.pop(), ico.is_file()) else {
+        println!("cargo:warning=no icon: rc.exe of a Windows Kit or {} is missing", ico.display());
+        return;
+    };
+    let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
+    let (script, res) = (out.join("icon.rc"), out.join("icon.res"));
+    // (A resource script's string takes `\\` for a backslash.)
+    let line = format!("1 ICON \"{}\"\n", ico.display().to_string().replace('\\', "\\\\"));
+    std::fs::write(&script, line).expect("the build's own folder is writable");
+    let made = Command::new(&rc).arg("/nologo").arg("/fo").arg(&res).arg(&script).status();
+    if made.is_ok_and(|s| s.success()) {
+        println!("cargo:rustc-link-arg-bins={}", res.display());
+    } else {
+        println!("cargo:warning=no icon: {} failed on {}", rc.display(), script.display());
     }
 }
 
