@@ -24,6 +24,7 @@
 pub mod callhook;
 mod console_insn;
 mod crash;
+mod crash_dump;
 mod detour;
 mod hooks;
 pub mod prepare;
