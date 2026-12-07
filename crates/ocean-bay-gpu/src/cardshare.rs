@@ -68,7 +68,7 @@ pub(crate) fn shared(system: u64, own: u64, physical: u64, luid: (u32, i32)) -> 
     STARTED.get_or_init(|| {
         let mut counter = Counter::open(luid);
         if let Some(c) = &mut counter {
-            sample(c, own);
+            sample(c, own, physical);
         }
         let others = OTHERS.load(Relaxed);
         match counter {
@@ -86,7 +86,7 @@ pub(crate) fn shared(system: u64, own: u64, physical: u64, luid: (u32, i32)) -> 
                     loop {
                         std::thread::sleep(EVERY);
                         let own = crate::host::host().and_then(|h| h.video_memory()).map_or(0, |[_, used, ..]| used);
-                        sample(&mut c, own);
+                        sample(&mut c, own, physical);
                     }
                 });
             }
@@ -115,10 +115,24 @@ fn said(budget: u64, system: u64) {
     }
 }
 
+/// What the other programs hold, from `total` (every program's use of the
+/// card's `physical` bytes), `own` (ours) and what they held `before`
+/// (`u64::MAX`: not known). On a card seven eighths full or more the figure
+/// only rises: there the system takes the others' memory off the card to make
+/// room for ours, so their share falls though their need has not, and a
+/// budget that followed it grew until the card overflowed (7 Dec: the others
+/// from 1868 MB to 0, the budget from 5892 to 7089 MB, the title's pool raised
+/// to 3264 MB, then 500 ms a frame on the GPU and a desktop that did not
+/// answer).
+fn others_held(before: u64, total: u64, own: u64, physical: u64) -> u64 {
+    let now = total.saturating_sub(own);
+    if before != u64::MAX && total >= physical / 8 * 7 { now.max(before) } else { now }
+}
+
 /// `own`: this process's use now, taken right beside the counter's.
-fn sample(c: &mut Counter, own: u64) {
+fn sample(c: &mut Counter, own: u64, physical: u64) {
     if let Some(bytes) = c.read() {
-        OTHERS.store(bytes.saturating_sub(own), Relaxed);
+        OTHERS.store(others_held(OTHERS.load(Relaxed), bytes, own, physical), Relaxed);
     }
 }
 
@@ -204,6 +218,17 @@ mod tests {
         assert_eq!(budget(7 * GB, 8 * GB, 0), 7 * GB);
         // The system's is lower already: it stands.
         assert_eq!(budget(2 * GB, 8 * GB, 3 * GB), 2 * GB);
+    }
+
+    #[test]
+    fn what_the_others_hold_only_rises_on_a_full_card() {
+        // Half full: their share is what the counter says, up or down.
+        assert_eq!(others_held(3 * GB, 4 * GB, 2 * GB, 8 * GB), 2 * GB);
+        // Seven eighths full: a fall is the system making room for us, not a need gone.
+        assert_eq!(others_held(2 * GB, 7 * GB, 6 * GB, 8 * GB), 2 * GB);
+        assert_eq!(others_held(GB, 7 * GB, 5 * GB, 8 * GB), 2 * GB);
+        // Not known before: the first figure stands.
+        assert_eq!(others_held(u64::MAX, 7 * GB, 6 * GB, 8 * GB), GB);
     }
 
     #[test]
