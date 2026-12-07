@@ -559,6 +559,9 @@ fn stack_of(shot: &Shot, modules: &mut Modules) -> Stack {
             }
             if module.kind == Kind::Title {
                 out.end = End::Title;
+                if frame > 0 {
+                    out.title = (at - module.base) as u32;
+                }
             }
             return out;
         }
@@ -670,10 +673,12 @@ fn collect(hz: f64, length: Duration, frames: &dyn Fn() -> u64) -> (Tally, Modul
                 continue;
             }
             k.samples += 1;
-            *tally
-                .counts
-                .entry((index as u16, stack_of(&shot, &mut modules)))
-                .or_default() += 1;
+            let stack = stack_of(&shot, &mut modules);
+            if waits {
+                let slice = (crate::framewaits::since_present_ms() / 4).min(23) as u8;
+                *tally.slices.entry((index as u16, slice, stack.module, stack.rva)).or_default() += 1;
+            }
+            *tally.counts.entry((index as u16, stack)).or_default() += 1;
         }
         STOPPING.store(0, Ordering::SeqCst);
     }
