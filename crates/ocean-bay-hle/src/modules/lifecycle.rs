@@ -380,6 +380,8 @@ fn end() {
     super::gameinput::shutdown();
     // Compiled host pipelines kept for the next run.
     ocean_bay_gpu::pipeline::save_pipeline_cache();
+    // The end-of-run lines (the frame CSV's last rows).
+    ocean_bay_gpu::exit_summaries();
     // SAFETY: ends this process, as the console ends a suspended title.
     unsafe { TerminateProcess(GetCurrentProcess(), 0) };
 }

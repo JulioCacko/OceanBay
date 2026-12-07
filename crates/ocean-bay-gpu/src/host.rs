@@ -13090,6 +13090,14 @@ struct Meter {
     /// The caption the window had, once read.
     caption: Option<Vec<u16>>,
     plots: Plots,
+    /// (`OCEAN_BAY_FRAME_CSV`) The frame CSV; `None` when off.
+    bench: Option<frame_log::FrameLog>,
+    /// (`OCEAN_BAY_FRAME_CSV` or `OCEAN_BAY_FRAME_TIMES=1`) The times between
+    /// presents (ms) of the second so far, for the `frame times:` line.
+    second_times: Option<Vec<f32>>,
+    /// Whether this meter has offered its window to the program's own end
+    /// (`OCEAN_BAY_EXIT_AFTER`, `OCEAN_BAY_EXIT_WHEN`).
+    exit_armed: bool,
 }
 
 
@@ -14981,4 +14989,5 @@ mod lazy_touch_and_submit_tests {
 #[cfg(test)]
 pub(crate) mod wait_test_support;
 /// The frame meter's methods ([`Meter`]).
+mod frame_log;
 mod meter;

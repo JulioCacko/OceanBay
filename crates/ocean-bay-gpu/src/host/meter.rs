@@ -10,11 +10,15 @@ use super::*;
 impl Meter {
     pub(super) fn new() -> Self {
         let now = std::time::Instant::now();
+        let drawn = crate::draw::drawn();
         Meter {
+            bench: frame_log::FrameLog::open(now, drawn),
+            second_times: frame_log::frame_times_wanted().then(Vec::new),
+            exit_armed: false,
             since: now,
             frames: 0,
             line_frames: 0,
-            drawn: crate::draw::drawn(),
+            drawn,
             logged: now,
             presented: None,
             intervals: Vec::new(),
@@ -61,6 +65,16 @@ impl Meter {
         let now = std::time::Instant::now();
         if let Some(before) = self.presented.replace(now) {
             self.intervals.push((now - before).as_micros().min(u128::from(u32::MAX)) as u32);
+            if let Some(times) = &mut self.second_times {
+                times.push((now - before).as_secs_f32() * 1000.0);
+            }
+        }
+        if let Some(bench) = &mut self.bench {
+            bench.present(now, crate::draw::drawn());
+        }
+        if !self.exit_armed {
+            self.exit_armed = true;
+            frame_log::arm_exit(hwnd.0 as usize);
         }
         #[cfg(feature = "diagnostics")]
         tracing::trace!(target: "ocean_bay_gpu::frame", token = crate::frame::current(), "present: counted");
@@ -81,6 +95,9 @@ impl Meter {
         let ms = elapsed.as_secs_f64() * 1000.0 / frames;
         let draws = (drawn - self.drawn) as f64 / frames;
         (self.since, self.frames, self.drawn) = (std::time::Instant::now(), 0, drawn);
+        if let Some(times) = &mut self.second_times {
+            frame_log::frame_times_line(times);
+        }
         // Of a frame, ms preparing submissions and ms waiting for the GPU.
         let [cpu, gpu] = [0, 1].map(|i| {
             SUBMISSION_US[i].swap(0, Ordering::Relaxed) as f64 / 1000.0 / frames
