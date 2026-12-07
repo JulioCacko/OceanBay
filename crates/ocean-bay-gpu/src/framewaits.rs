@@ -104,6 +104,12 @@ fn now() -> u64 {
     FIRST.get_or_init(Instant::now).elapsed().as_nanos() as u64
 }
 
+/// Milliseconds since the title's last present began (`OCEAN_BAY_CARD_TIMES`; without it, since
+/// the first look at the clock).
+pub(crate) fn since_present_ms() -> u64 {
+    now().saturating_sub(PRESENT_AT.load(Relaxed)) / 1_000_000
+}
+
 /// `what` happens now.
 pub(crate) fn happened(what: Then) {
     if !crate::cardzones::times() {
