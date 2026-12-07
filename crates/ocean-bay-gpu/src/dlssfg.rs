@@ -276,6 +276,17 @@ pub fn ask_generator(which: Option<u32>) {
     );
 }
 
+/// GIMZZY V4: what to look for when no generator is offered and Streamline is not in: where its
+/// files go (the generation itself does not check for them).
+fn missing_files_hint() -> String {
+    if crate::streamline::active() {
+        return String::new();
+    }
+    " Streamline is not set up: its files go in the folder streamline beside the program (or in \
+     OCEAN_BAY_STREAMLINE_DIR)."
+        .to_owned()
+}
+
 /// For the settings menu: how frame generation stands against what was
 /// asked for, and which generator generates; empty while none is asked for.
 pub fn status() -> String {
@@ -285,7 +296,7 @@ pub fn status() -> String {
     }
     let (generator, most) = match offered() {
         Ok(found) => found,
-        Err(why) => return format!("Not there: {why}."),
+        Err(why) => return format!("Not there: {why}.{}", missing_files_hint()),
     };
     // The layer's upscaler, whose dispatch gives the inputs: as the title
     // was last told, without fixing what it is told first.
@@ -2118,6 +2129,69 @@ fn sl_stretched(side: &mut Presenting, window: [u32; 2], format: DXGI_FORMAT) ->
     Some(t)
 }
 
+/// The camera given to Streamline as one that does not move (as Darner gives it): identity
+/// between frames, at the origin, with a left-handed projection from the planes and the view
+/// angle at the render size's aspect; a far plane past 1e30 is at infinity.
+fn still_camera(c: &mut crate::streamline::Constants, render: [u32; 2], depth_inverted: bool) {
+    let identity = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]];
+    let (near, far) = (c.near, c.far);
+    let aspect = render[0].max(1) as f32 / render[1].max(1) as f32;
+    let y = 1.0 / (c.fov * 0.5).tan();
+    let x = y / aspect;
+    let infinite = !far.is_finite() || far > 1e30 || far <= near;
+    let (a, b) = match (infinite, depth_inverted) {
+        (false, false) => (far / (far - near), -near * far / (far - near)),
+        (false, true) => (near / (near - far), far * near / (far - near)),
+        (true, false) => (1.0, -near),
+        (true, true) => (0.0, near),
+    };
+    c.view_to_clip = [[x, 0.0, 0.0, 0.0], [0.0, y, 0.0, 0.0], [0.0, 0.0, a, 1.0], [0.0, 0.0, b, 0.0]];
+    c.clip_to_view = if b == 0.0 {
+        identity
+    } else {
+        [[1.0 / x, 0.0, 0.0, 0.0], [0.0, 1.0 / y, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0 / b], [0.0, 0.0, 1.0, -a / b]]
+    };
+    c.clip_to_prev_clip = identity;
+    c.prev_clip_to_clip = identity;
+    c.position = [0.0, 0.0, 0.0];
+    c.up = [0.0, 1.0, 0.0];
+    c.right = [1.0, 0.0, 0.0];
+    c.forward = [0.0, 0.0, 1.0];
+    c.aspect = aspect;
+}
+
+/// `OCEAN_BAY_SLFG_MATRICES=1`: Streamline is given the title's camera matrices, as before GIMZZY V4;
+/// otherwise [`still_camera`]'s (upstream #554: the motion vectors carry the camera's motion,
+/// so real camera matrices took it twice and ghosted edges).
+fn real_matrices() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("OCEAN_BAY_SLFG_MATRICES").is_ok_and(|v| v.trim() == "1"))
+}
+
+#[cfg(test)]
+mod still_camera_tests {
+    use super::still_camera;
+
+    /// The projection given and its inverse undo each other, and nothing moves between frames.
+    #[test]
+    fn the_still_camera_inverts_its_projection_and_does_not_move() {
+        for (far, inverted) in [(1000.0, false), (1000.0, true), (f32::INFINITY, false), (f32::INFINITY, true)] {
+            let mut c = crate::streamline::Constants::default();
+            (c.near, c.far, c.fov) = (0.1, far, 1.0);
+            still_camera(&mut c, [1920, 1080], inverted);
+            for i in 0..4 {
+                for j in 0..4 {
+                    let got: f32 = (0..4).map(|k| c.view_to_clip[i][k] * c.clip_to_view[k][j]).sum();
+                    assert!((got - f32::from(u8::from(i == j))).abs() < 1e-4, "far {far}, inverted {inverted}: [{i}][{j}] = {got}");
+                }
+            }
+            assert_eq!(c.clip_to_prev_clip, c.prev_clip_to_clip);
+            assert_eq!(c.clip_to_prev_clip[0], [1.0, 0.0, 0.0, 0.0]);
+            assert!((c.aspect - 16.0 / 9.0).abs() < 1e-6);
+        }
+    }
+}
+
 /// The title presents a frame with DLSS chosen, `count` frames to be
 /// generated to each (0: off): its camera and inputs are given to Streamline
 /// for the present the caller then makes as it always does (false: the
@@ -2211,6 +2285,9 @@ fn streamline_frame(
     constants.motion_vectors_3d = 0;
     constants.reset = u8::from(reset);
     constants.motion_vectors_jittered = u8::from(inputs.vectors_jittered);
+    if !real_matrices() {
+        still_camera(&mut constants, inputs.vectors_size, inputs.depth_inverted);
+    }
     if !crate::streamline::set_constants(frame, &constants) {
         return off(&mut earlier, &FAILED[Generator::Dlss.index()]);
     }
@@ -2294,7 +2371,8 @@ fn streamline_frame(
     // status is said at once, the rest every ten seconds or so. As Darner
     // does: on, asked for 2 or more, yet showing one frame a present for
     // SL_STUCK_AFTER presents in a row, it is switched off (on again at the
-    // next frame), at most SL_STUCK_TRIES times until it shows more again.
+    // next frame). GIMZZY V4: after SL_STUCK_TRIES tries it is still tried, a tenth as often:
+    // menus and loading screens use the first ones up.
     if let Some((status, presented, most)) = crate::streamline::dlssg_state() {
         // The panel's shown rate (F9) counts the frames Streamline added to the last present.
         crate::overlay::perf::presented_more(u64::from(presented.saturating_sub(1)));
@@ -2318,14 +2396,15 @@ fn streamline_frame(
         if presented >= 2 {
             STUCK.store(0, Relaxed);
             TRIES.store(0, Relaxed);
-        } else if TRIES.load(Relaxed) < SL_STUCK_TRIES {
+        } else {
             let stuck = STUCK.fetch_add(1, Relaxed) + 1;
-            if stuck >= SL_STUCK_AFTER {
+            let after = if TRIES.load(Relaxed) < SL_STUCK_TRIES { SL_STUCK_AFTER } else { SL_STUCK_AFTER * 10 };
+            if stuck >= after {
                 STUCK.store(0, Relaxed);
                 let tries = TRIES.fetch_add(1, Relaxed) + 1;
                 crate::streamline::dlssg(false, count);
                 tracing::warn!(
-                    presents = SL_STUCK_AFTER,
+                    presents = after,
                     tries,
                     status = format_args!("{status:#x}"),
                     "DLSS frame generation: showed one frame a present that long; switched off to be \

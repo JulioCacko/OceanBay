@@ -216,3 +216,31 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   pixels wide), planes::ask_speckle, off unless a menu asks; a test compiles the pass's shaders.
   Not taken: dlssfg's color_buffers_hdr, which V4 defines and tests but never calls.
   NOT yet seen in play.
+- Frame generation's camera, photos, the pipeline file, Reflex's limiter (crates\ocean-bay-gpu):
+  dlssfg.rs: Streamline's DLSS frame generation is given a still camera (identity
+  reprojection, the title's depth range and jitter kept) instead of matrices rebuilt from
+  the title's, which is V4's default; OCEAN_BAY_SLFG_MATRICES=1 gives the matrices as before.
+  A stuck start is tried again once more, ten times later (OceanBay's 600 presents and one
+  try stay, not V4's 90 and 3). The status of a generator that is not there says where
+  Streamline's files go (missing_files_hint).
+  capture.rs: capture::photo(folder) saves the next shown frame as a PNG, for a photo key in
+  the app that is not ported yet.
+  pipeline.rs: save_pipeline_cache_within(drain) for an exit that cannot wait 2 s
+  (save_pipeline_cache keeps its 2 s); OCEAN_BAY_SHADER_SAVE_ONLY=<hash>,<hash> saves only
+  those shaders.
+  reflex.rs, streamline.rs: OCEAN_BAY_REFLEX_LIMIT=1 hands the title's frame-rate cap to
+  Reflex's own limiter (reflex::set_frame_cap, divided by the frames DLSS frame generation
+  shows to each of the title's); off unless set, and nothing calls set_frame_cap yet. The
+  Reflex mode's default is unchanged (On).
+  host\minute.rs: one line of memory a minute in the log (the game's RAM, RAM free, video
+  memory used, budget and shared).
+  descriptor\viewpad.rs: OCEAN_BAY_VIEW_PADDING=report|verify|1, off by default, counts the
+  new placed view shapes whose padding words still differ once normalize_placed_desc has
+  run; it changes no shape in any mode.
+  shader_replace.rs: a test holds the replacement shaders to their guards.
+  host.rs: two test modules moved to host\copy_runs_tests.rs and host\dred_tests.rs (room
+  under the file size policy).
+  Not taken: OCEAN_BAY_PIPELINE_THREADS and OCEAN_BAY_PIPELINE_STARTUP_WAIT (OceanBay has
+  OCEAN_BAY_PRELOAD_THREADS and waits only with OCEAN_BAY_PIPELINE_WAIT=1), the blob queue's
+  128 MB limit, the F9 compact state (the overlay has its small panel), V4's overlay theme.
+  NOT yet seen in play.

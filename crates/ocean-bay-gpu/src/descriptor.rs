@@ -14,6 +14,7 @@ pub(crate) mod host;
 #[cfg(test)]
 mod read_tests;
 pub(crate) mod stage;
+mod viewpad;
 
 /// Offline translation as on a host whose view heap ends in the null slot
 /// `null_slot`: the translator gets the two clamps the game sets from its
@@ -636,7 +637,7 @@ thread_local! {
 /// The number of `shape` ([`Views::shape`]): from the thread's own list
 /// where it is there, else from [`SHAPE_INDEX`], and under [`VIEWS`]' lock
 /// only for a shape that has none yet.
-fn shape_number(shape: Shape) -> Option<u32> {
+fn shape_number(shape: Shape, address: u64) -> Option<u32> {
     #[cfg(feature = "diagnostics")]
     let had = |by: usize| SHAPES_NUMBERED[by].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let h = shape_hash(&shape);
@@ -659,7 +660,12 @@ fn shape_number(shape: Shape) -> Option<u32> {
         Err(_) => {
             #[cfg(feature = "diagnostics")]
             had(2);
-            VIEWS.lock().unwrap_or_else(|e| e.into_inner()).shape(shape, h)?
+            let (n, new) = VIEWS.lock().unwrap_or_else(|e| e.into_inner()).shape(shape, h)?;
+            // GIMZZY V4: the padding report, at a shape numbered now (no lock of the views held).
+            if new && viewpad::mode() != viewpad::Mode::Off {
+                viewpad::new_shape(&shape, address);
+            }
+            n
         }
     };
     SHAPE_NUMBERS.with_borrow_mut(|kept| {
@@ -822,10 +828,10 @@ fn ownerless_cap() -> usize {
 impl Views {
     /// The number of `shape`, a new one if it is not there yet; `None` when
     /// the shapes are full (the view is then a table entry).
-    fn shape(&mut self, shape: Shape, h: u64) -> Option<u32> {
+    fn shape(&mut self, shape: Shape, h: u64) -> Option<(u32, bool)> {
         // (Another thread may have numbered it since the caller looked.)
         let place = match shape_indexed(&shape, h) {
-            Ok(n) => return Some(n),
+            Ok(n) => return Some((n, false)),
             Err(place) => place,
         };
         if self.shapes >= SHAPES {
@@ -836,7 +842,7 @@ impl Views {
         let _ = page[at % SHAPE_PAGE].set(shape);
         self.shapes += 1;
         SHAPE_INDEX[place].store(at as u32 + 1, std::sync::atomic::Ordering::Release);
-        Some(at as u32)
+        Some((at as u32, true))
     }
 
     /// The record words of `view` as a table entry: its entry (a new or a
@@ -919,12 +925,12 @@ fn words_for(view: View) -> [u32; 2] {
         View::Placed(unordered, resource, desc) => {
             let (shape, address) = shape_of(*unordered, resource, desc);
             if crate::mips::is_handle(address)
-                && let Some(shape) = shape_number(shape)
+                && let Some(shape) = shape_number(shape, address)
             {
                 return mip_words(shape, address);
             }
             if address >> PLACED_ADDRESS_BITS == 0
-                && let Some(shape) = shape_number(shape)
+                && let Some(shape) = shape_number(shape, address)
             {
                 #[cfg(feature = "diagnostics")]
                 NAMED_WHOLE[1].fetch_add(1, std::sync::atomic::Ordering::Relaxed);

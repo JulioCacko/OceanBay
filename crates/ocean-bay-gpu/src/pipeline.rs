@@ -171,7 +171,11 @@ impl Shader {
                 }
                 // `OCEAN_BAY_SHADER_SAVE=<dir>`: each shader as the title gave it (`.cdxil`) and as
                 // translated (`.dxil`), by the hash crash reports name it with
-                if let Some(dir) = std::env::var_os("OCEAN_BAY_SHADER_SAVE") {
+                // `OCEAN_BAY_SHADER_SAVE_ONLY=<hash>,<hash>`: only those shaders.
+                let save_this = std::env::var("OCEAN_BAY_SHADER_SAVE_ONLY").map_or(true, |only| {
+                    only.split(',').any(|h| h.trim().eq_ignore_ascii_case(&self.hash))
+                });
+                if let Some(dir) = std::env::var_os("OCEAN_BAY_SHADER_SAVE").filter(|_| save_this) {
                     let dir = std::path::PathBuf::from(dir);
                     let _ = std::fs::create_dir_all(&dir);
                     let stem = format!("{}.{}", self.hash, self.stage);
@@ -1053,8 +1057,19 @@ pub(crate) fn prepare_host() {
 /// (`blobs::end`), and the title's creations the lists on disk lack
 /// (`created::save`).
 pub fn save_pipeline_cache() {
-    blobs::end();
-    blobs::save_created();
+    save_pipeline_cache_within(std::time::Duration::from_secs(2));
+}
+
+/// Upstream #2514: [`save_pipeline_cache`] with at most `drain` for the queued blobs (a
+/// console's close leaves about 5 s). Once a run, whichever exit comes first.
+pub fn save_pipeline_cache_within(drain: std::time::Duration) {
+    static SAVED: std::sync::Once = std::sync::Once::new();
+    SAVED.call_once(|| {
+        let began = std::time::Instant::now();
+        blobs::end(drain);
+        blobs::save_created();
+        tracing::info!(ms = began.elapsed().as_millis() as u64, "pipelines: kept for the next run");
+    });
 }
 
 /// The diagnostics report's line of the pipeline blobs (`blobs::report`).
