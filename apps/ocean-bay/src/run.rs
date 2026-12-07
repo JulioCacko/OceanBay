@@ -192,6 +192,8 @@ pub fn run(
         }
     }
     let _pad_release = PadReleaseGuard;
+    // The host's priority, power and sleep settings for a game, before the processors are chosen.
+    ocean_bay_hle::hosttune::start(ocean_bay_hle::runtime::title().settings_file().with_file_name("power-plan.txt"));
     // Which processors title threads run on, before anything starts one.
     ocean_bay_hle::modules::placement::start();
     // The settings file before the hooks that read it.
