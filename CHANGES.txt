@@ -183,3 +183,20 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   listed under, as V4 has them; the deferred lighting pass runs without clean-up passes
   (by_hash\opt_passes.rs). The rest of V4's translator changes were already here, in
   upstream's newer form.
+- GPU layer, the upstream speed-ups V4 carries that were not here yet (crates\ocean-bay-gpu):
+  the changed-buffer pass asks a 1 MiB bucket index for the watched ranges a change meets
+  instead of walking all of them (draw.rs Picks::slots_meeting) and does not mark the slots it
+  looks at as changed again (descriptor\host.rs By::Pass); a pipeline keeps its per-vertex
+  inputs sorted by slot, so a rectangle draw borrows them (pipeline\host.rs input_layout,
+  primitive.rs expand_rects over an iterator); placed views found under a read lock
+  (descriptor\stage.rs); busy ranges sorted once per refresh (shadow.rs append_outside);
+  missing parts of a final range visited without a vector (finals.rs for_missing); the fault
+  pages' scratch kept (memory.rs); one lock for a drain's due slots (texevents.rs
+  tried_batch); a mip change's host texture made on the read's thread, not the submit's, and
+  its scratch vectors kept (mips.rs). lib.rs HEAVY_SCENE_SEEN is set by the first slow pass;
+  nothing reads it yet. mips::set_kept_mips_cap: a menu's cap on kept mip levels on top of
+  OceanBay's limit (0, the default: as before; OCEAN_BAY_KEPT_MIPS_MB still wins).
+  texevents::zeroed(resource): a texture's console memory zeroed and sent whole, for a caller
+  in the hle crate that is not ported yet. Not taken: OCEAN_BAY_ROWS_KEEP (OceanBay has
+  upstream's row_prefix, which it is a port of), the compute list gate, V4's 16 kept answers a
+  thread (4 stay). cargo test -p ocean-bay-gpu passes; NOT yet seen in play.

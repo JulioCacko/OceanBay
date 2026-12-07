@@ -794,6 +794,22 @@ pub fn read_into(handle: u64, offset: u64, len: u64) -> *mut u8 {
 /// ([`read_into`]): the change is complete when they have all landed, at
 /// once if there is none.
 pub fn issued(handle: u64) {
+    // When a change has no pending storage reads (e.g. a mip-level drop that
+    // only copies kept levels on the GPU), pre-create its host texture here
+    // off the submit thread before `advance` queues `Op::Copy`, so
+    // `Host::mips_send` does not stall on D3D12MA / CreateHeap.
+    let precreate = with_mips(|m| {
+        let Ok(r) = record_in(&mut m.slots, handle) else { return None };
+        let c = r.changes.iter().rev().find(|c| !c.issued)?;
+        if c.open == 0 && !c.found {
+            c.hosted.as_ref().filter(|h| h.made().is_none()).cloned()
+        } else {
+            None
+        }
+    });
+    if let Some(hosted) = precreate {
+        let _ = hosted.texture(crate::texevents::Maker::Thread);
+    }
     with_mips(|m| {
         if let Err(kind) = mip_record(m, handle).map(|_| ()) {
             return premise(kind, || format!("issued({handle:#x})"));
@@ -1080,6 +1096,13 @@ pub fn landed(into: Destination, ok: bool) {
             return;
         }
         Work::Change { id, shape, hosted, new, cpu, image, origin } => {
+            // Pre-create the host texture here on the IO completion thread
+            // (outside `MIPS` and `Host::submit`) so `Host::mips_send` never
+            // stalls the submit thread on D3D12MA / CreateHeap for streamed
+            // mip upgrades.
+            if hosted.made().is_none() {
+                let _ = hosted.texture(crate::texevents::Maker::Thread);
+            }
             let image = shifted_image(image);
             let d = detile(&shape, &hosted, new, b.offset, bytes, cpu, image.as_ref(), DETILED_BYTES, kept_check());
             (id, d, shape, new, origin)
@@ -1338,6 +1361,9 @@ fn detile(
         return d;
     };
     let mut copies = Vec::with_capacity(parts.len());
+    // Reuse per-slice scratch vectors for the whole read.
+    let mut these = Vec::new();
+    let mut detile_parts = Vec::new();
     let slices: BTreeSet<u32> = parts.iter().map(|p| p.1).collect();
     for slice in slices {
         // (The title's slice in the layout as it is; the one slice of a
@@ -1351,12 +1377,12 @@ fn detile(
             relocated_layout = relocated(layout, slice, offset, len, &pieces, shift);
             (&relocated_layout, 0)
         };
-        let these: Vec<&(u32, u32, u32, D3D12_PLACED_SUBRESOURCE_FOOTPRINT, u32, u64)> =
-            parts.iter().filter(|p| p.1 == slice).collect();
-        let detile_parts: Vec<crate::texture::Part> = these
-            .iter()
-            .map(|&&(mip, _, _, footprint, rows, _)| crate::texture::Part { mip: mip - shift, slice: in_layout, footprint, rows })
-            .collect();
+        these.clear();
+        these.extend(parts.iter().filter(|p| p.1 == slice));
+        detile_parts.clear();
+        detile_parts.extend(these.iter().map(|&&(mip, _, _, footprint, rows, _)| {
+            crate::texture::Part { mip: mip - shift, slice: in_layout, footprint, rows }
+        }));
         if !crate::texture::detile_into(r, bytes, data, &detile_parts) {
             add(NOT_DETILED, 1);
             continue;
@@ -1752,8 +1778,24 @@ fn kept_limit(target: Option<u64>, cap: Option<u64>) -> u64 {
     }
 }
 
-/// `OCEAN_BAY_KEPT_MIPS_MB=<n>`: an optional override of [`kept_limit`], in MiB.
+/// GIMZZY V4: a settings menu's cap on kept mip levels, in MiB (0, the default: none, and
+/// [`kept_limit`] decides as before). `OCEAN_BAY_KEPT_MIPS_MB` wins over it.
+static KEPT_MIPS_MB: AtomicU64 = AtomicU64::new(0);
+
+pub fn set_kept_mips_cap(mb: u64) {
+    KEPT_MIPS_MB.store(mb, Relaxed);
+}
+
+/// `OCEAN_BAY_KEPT_MIPS_MB=<n>`: an optional override of [`kept_limit`], in MiB; without it the
+/// menu's ([`set_kept_mips_cap`]), if one was set.
 fn kept_cap() -> Option<u64> {
+    env_kept_cap().or_else(|| match KEPT_MIPS_MB.load(Relaxed) {
+        0 => None,
+        mb => Some(mb.min(1 << 20) << 20),
+    })
+}
+
+fn env_kept_cap() -> Option<u64> {
     static CAP: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
     *CAP.get_or_init(|| {
         let cap = parse_kept_cap(std::env::var("OCEAN_BAY_KEPT_MIPS_MB").ok().as_deref());
