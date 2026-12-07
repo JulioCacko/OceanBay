@@ -1,6 +1,6 @@
 # Setup, Quick Start & Save Migration Guide
 
-> **Important:** This repository contains **only** the open-source `ocean-bay.exe` compatibility layer (`GPL-3.0-or-later`). It contains **no** game files, assets, or proprietary SDK DLLs.
+> **Important:** This repository (**OceanBay**, `github.com/JulioCacko/OceanBay`) contains **only** the open-source `ocean-bay.exe` compatibility layer (`GPL-3.0-or-later`). It contains **no** game files, assets, or proprietary SDK DLLs.
 
 ---
 
@@ -8,13 +8,13 @@
 
 To run the game, you need **two things**:
 1. **Your unpacked game folder** containing `game_scarlett_master.exe`, the `.rpf` archives (`appdata0.rpf`, `common.rpf`, `levels.rpf`, etc.), and `data\ttdb\graphics\ttdb_graphics.ttpf` (`34,411,776` bytes).
-2. **The full OceanBay runtime folder** (which includes `configure.cmd`, `series-s.cmd`, `series-x.cmd`, `options.ini`, `bin\dlss\`, `bin\fsr\`, `bin\shader-replace\`, and `bin\SDL3.dll`).
+2. **The full OceanBay runtime folder** (which includes `configure.cmd`, `series-s.cmd`, `series-x.cmd`, `options.ini`, `bin\dlss\`, `bin\fsr\`, and `bin\shader-replace\`).
 
 > [!WARNING]
 > **Download a `...-FULL.zip` release package (not "Source code (zip)")!**
 > Running `ocean-bay.exe` outside a `OceanBay\bin\` folder without `shader-replace\` will fail immediately with:
 > `Error: no replacement shaders: none of these folders exists: ...\shader-replace`
-> Download the **`...-FULL.zip`** for your channel from [**Releases**](https://github.com/gamingwithhomie's fork/releases/latest) for a first install, or extract **`...-UPDATE.zip`** over an existing `OceanBay\` folder to update without losing saves or caches.
+> Download the **`...-FULL.zip`** for your channel from [**Releases**](https://github.com/JulioCacko/OceanBay/releases/latest) for a first install, or extract **`...-UPDATE.zip`** over an existing `OceanBay\` folder to update without losing saves or caches.
 
 Expected `OceanBay\` folder layout:
 ```text
@@ -26,14 +26,15 @@ OceanBay\
 ├── controls.ini          (optional — see docs/controls.example.ini)
 ├── game-dir.txt          (created by configure.cmd)
 ├── mods\                 (optional — drop .dll / .asi trainers here)
-├── mfg\                  (optional — drop MFGUnlocker winmm.dll here; it also needs bin\streamline\)
+├── mfg\                  (optional — drop external winmm.dll / MFGUnlocker.dll here; also needs bin\streamline\ and OCEAN_BAY_MFG_UNLOCKER=1)
 └── bin\
-    ├── ocean-bay.exe          <-- replace this with the Enhanced release binary
+    ├── ocean-bay.exe          <-- replace this with the OceanBay release binary
     ├── launch.ps1
-    ├── SDL3.dll
-    ├── dlss\
+    ├── SDL3.dll          (optional — not in the package; for Switch Pro, 8BitDo and generic pads, see docs/controls-and-input.md §3)
+    ├── dlss\               (DLSS; can also hold the Streamline DLLs)
+    ├── streamline\         (optional — NVIDIA Streamline: sl.interposer.dll, sl.common.dll, sl.dlss_g.dll, sl.reflex.dll, sl.pcl.dll; needed by MFG Unlocker, also used when OCEAN_BAY_FG_BACKEND=streamline)
     ├── fsr\
-    ├── streamline\       (optional — NVIDIA Streamline: sl.interposer.dll, sl.common.dll, sl.dlss_g.dll, sl.reflex.dll, sl.pcl.dll; needed by MFGUnlocker)
+    ├── mfg\                (optional — MFG Unlocker winmm.dll, alternative to OceanBay\mfg\)
     └── shader-replace\
 ```
 
@@ -47,7 +48,7 @@ Double-click **`configure.cmd`** inside your `OceanBay\` folder and select your 
 ### Step 2 — Apply the NVIDIA Shader Heap Fix (NVIDIA GPUs only)
 By default, NVIDIA's D3D12 driver limits the shader heap to **512 MiB**, which causes **`exit -2005270523` (`0x887A0005` Device Removed)** right after the loading screen.
 
-With the Enhanced `ocean-bay.exe`, you **do not** need NVIDIA Profile Inspector. Open **Windows PowerShell as Administrator** and run **one** line (replace the path with your actual `OceanBay\bin\ocean-bay.exe` path):
+With OceanBay's `ocean-bay.exe`, you **do not** need NVIDIA Profile Inspector. Open **Windows PowerShell as Administrator** and run **one** line (replace the path with your actual `OceanBay\bin\ocean-bay.exe` path):
 
 - **For 12 GB+ VRAM cards** (RTX 3060 12GB, 3080 12GB, 3090, 4070+, 5070+, 5080, 5090):
   ```powershell
@@ -110,9 +111,11 @@ Saves are **100% compatible** across Darner, upstream, an earlier fork, and Ocea
    - **Darner:** `%LOCALAPPDATA%\darner\data\7952987A\`
    - **upstream / an earlier fork:** `%LOCALAPPDATA%\victory\data\7952987A\`
 3. Copy **both** the **`saves`** folder and the **`storage`** folder.
-4. Paste them directly into **`OceanBay\data\7952987A\`** so the final paths are:
-   - `OceanBay\data\7952987A\saves\`
-   - `OceanBay\data\7952987A\storage\`
+4. Paste both folders into the active data directory's `7952987A` folder:
+   - **Bundled-launcher example** (`series-s.cmd` / `series-x.cmd`): `OceanBay\data\7952987A\saves\` and `OceanBay\data\7952987A\storage\`, because those launchers set `OCEAN_BAY_DATA_DIR` to the package's `data` folder.
+   - **Custom launcher / custom data directory**: `<data_dir>\7952987A\saves\` and `<data_dir>\7952987A\storage\`, where `<data_dir>` is the effective `OCEAN_BAY_DATA_DIR` value. Run `ocean-bay.exe config` in the same environment to see it.
+
+
 
 > [!IMPORTANT]
 > If you only copy `saves` without `storage`, or accidentally create an extra nested folder (`OceanBay\data\7952987A\7952987A\saves`), the game will treat the profile as empty, start from scratch, and overwrite it! Always keep a backup copy first.
@@ -121,7 +124,7 @@ Saves are **100% compatible** across Darner, upstream, an earlier fork, and Ocea
 
 ## 5. Using `ocean-bay` Inside AmericasLauncher (Optional)
 
-OceanBay does not require an external launcher, but if you want to build and launch this fork from **AmericasLauncher** (credit to `u/xI_AM_AFRICAx`):
+OceanBay does not require an external launcher, but if you want to build and launch OceanBay from **AmericasLauncher** (credit to `u/xI_AM_AFRICAx`):
 
 1. Close **AmericasLauncher**.
 2. Open `<AmericasLauncher>\Data\runners.json` in Notepad.
@@ -129,8 +132,8 @@ OceanBay does not require an external launcher, but if you want to build and lau
    ```json
    {
      "id": "ocean-bay",
-     "name": "OceanBay (Enhanced)",
-     "gitUrl": "https://github.com/gamingwithhomie's fork.git",
+     "name": "OceanBay",
+     "gitUrl": "https://github.com/JulioCacko/OceanBay.git",
      "dependencies": [
        { "name": "Git", "wingetId": "Git.Git", "check": "command:git" },
        { "name": "Visual Studio Build Tools (C++)", "wingetId": "Microsoft.VisualStudio.2022.BuildTools", "check": "vsbuildtools" },
@@ -141,8 +144,49 @@ OceanBay does not require an external launcher, but if you want to build and lau
      ],
      "exe": "target\\release\\ocean-bay.exe",
      "launchArgs": "run \"{gameExe}\" --execute",
-     "notes": "Community Enhanced OceanBay fork.",
+     "notes": "OceanBay build of ocean-bay (github.com/JulioCacko/OceanBay). Not CNF's original ocean-bay or another fork.",
      "recommended": {}
    }
    ```
-4. Note that when launching outside `OceanBay\bin\`, you must also point `OCEAN_BAY_SHADER_REPLACE`, `OCEAN_BAY_DLSS_PATH`, and `OCEAN_BAY_FSR_PATH` to the folders from the OceanBay runtime package.
+4. To skip the intro video as the package's `series-x.cmd` / `series-s.cmd` do, end `launchArgs` with ` -- -skipToIIS`: `"launchArgs": "run \"{gameExe}\" --execute -- -skipToIIS"` (everything after `--` goes to the game). Leave it out to keep the intro.
+5. Note that when launching outside `OceanBay\bin\`, you must also point `OCEAN_BAY_SHADER_REPLACE`, `OCEAN_BAY_DLSS_PATH`, and `OCEAN_BAY_FSR_PATH` to the folders from the OceanBay runtime package.
+
+---
+
+## 6. MFG Unlocker and Streamline DLSS Frame Generation
+
+Use this when you want DLSS Frame Generation / Multi-Frame Generation through [MFG Unlocker](https://github.com/dashdogy/MFG-Unlocker) (typically on RTX 30-series cards), or the built-in unlocker on RTX 40/50. An external unlocker hooks NVIDIA Streamline, not ocean-bay's default NGX path. The Streamline backend was merged in #133; from v1.1.7 it is picked automatically for the unlocker when the files are there (#492, #438, #473).
+
+Set this in `OceanBay\bin\launch.ps1` (or in the shell before `ocean-bay.exe run`), or turn on **Start → MFG Unlocker** in the `F10` menu:
+
+```powershell
+$env:OCEAN_BAY_MFG_UNLOCKER = '1'
+```
+
+You do not also have to set `OCEAN_BAY_FG_BACKEND=streamline`. If that variable is unset, and the Streamline DLLs plus an external unlocker DLL are found, ocean-bay picks the Streamline backend itself and logs `frame generation: Streamline backend picked for MFG Unlocker`. If a file is missing, the log names it and the folders searched, and the backend stays as it is (the default NGX path, which the unlocker does not hook). When Streamline is missing, the external unlocker DLL is also not loaded, so NGX does not fail with `0xBAD00001`. Setting `OCEAN_BAY_FG_BACKEND` yourself, including to `ngx`, always wins over that pick.
+
+On RTX 40 Ada and RTX 50 Blackwell, `OCEAN_BAY_MFG_UNLOCKER=1` enables ocean-bay's built-in unlocker (`2x`–`6x`) when no external DLL is present; no `winmm.dll` is required then.
+
+1. **Unlocker DLL (external).** With `OCEAN_BAY_MFG_UNLOCKER=1`, ocean-bay loads the first of these that exists, before the D3D12 device or Streamline starts. In each folder it looks for `winmm.dll`, then `MFGUnlocker.dll`:
+   - `<exe dir>\mfg\` (for example `OceanBay\bin\mfg\`)
+   - `<exe dir>\..\mfg\` (for example `OceanBay\mfg\`)
+   - `%LOCALAPPDATA%\ocean-bay\mfg\`
+   - `%LOCALAPPDATA%\ocean-bay\mfg-unlocker\`
+   - `%LOCALAPPDATA%\darner\mfg\`
+   - `%LOCALAPPDATA%\darner\mfg-unlocker\`
+   - then `<exe dir>\winmm.dll` (beside `ocean-bay.exe`)
+
+   Or set `OCEAN_BAY_MFG_UNLOCKER_DLL` to the full path of that DLL (this alone is enough; `OCEAN_BAY_MFG_UNLOCKER=1` is then not required). A `winmm.dll` beside `ocean-bay.exe` is also the delay-loaded proxy; if that file is already loaded, it is reused as the unlocker.
+
+2. **Streamline DLLs (NVIDIA-signed).** Put all of these in one folder:
+   `sl.interposer.dll`, `sl.common.dll`, `sl.dlss_g.dll`, `sl.reflex.dll`, `sl.pcl.dll`, and `nvngx_dlssg.dll`.
+
+   The folder is `OCEAN_BAY_STREAMLINE_DIR` if that is set; otherwise the first of `<exe dir>\streamline`, `<exe dir>\dlss`, and `OCEAN_BAY_DLSS_PATH` that holds `sl.interposer.dll`. ocean-bay checks the Authenticode signature of `sl.interposer.dll` before loading it (`OCEAN_BAY_STREAMLINE_VERIFY=0` skips the check). Anything missing: a warning, and ocean-bay's plain present stays (the unlocker then typically stays on "Waiting for an active DLSS-G wrapper").
+
+   The DLSS Super Resolution model (`nvngx_dlss.dll`) can stay in the usual `bin\dlss` folder even if Streamline is in `bin\streamline`: Streamline is also given that model folder as a plugin search path (#1080, #1250).
+
+3. **In game.** In the `F10` menu, set the frame generator to DLSS and turn frame generation on. Then choose the multiplier in the **MFG Unlocker menu** (Backspace by default), not only in `F10`.
+
+On some setups an external unlocker stays at 2x even when a higher multiplier is asked for — for example an RTX 30-series card when the title is not on NVIDIA's list. That cap comes from the unlocker / DLSS-G, not from a ocean-bay switch. On RTX 20/30, an external unlocker's NGX detours can also make ocean-bay's DLSS Super Resolution fail with `0xBAD00004` while Streamline frame generation still works (#818, #1080); a warning is logged.
+
+`OCEAN_BAY_FG_BACKEND` also accepts `sl` as a synonym of `streamline`.

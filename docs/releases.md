@@ -1,6 +1,6 @@
 # Releases — which one do I download?
 
-Releases are on [GitHub](https://github.com/gamingwithhomie's fork/releases) and mirrored (same files) on [Codeberg](https://codeberg.org/gamingwithhomie's fork/releases).
+**OceanBay** releases are on [GitHub](https://github.com/JulioCacko/OceanBay/releases) and mirrored (same files) on the [OceanBay mirror on Codeberg](https://codeberg.org/gamingwithhomie's fork/releases). Current OceanBay builds show `OceanBay vX.Y.Z` after the game's title in the window's title bar (OceanBay releases before v1.2.4 showed `ocean-bay NN fps` with no version; a build you compile yourself shows `OceanBay dev`). Builds of CNF's original `ocean-bay` and of other forks (`ocean-bay-amd`, `VIda-LARP`, `ocean-bay-amd-linux`, Darner, ...) are published by their own projects, not here.
 
 ## Channels
 
@@ -23,7 +23,7 @@ Version numbers are `MAJOR.MINOR.PATCH`: patch = fixes, minor = new features, ma
 | `ocean-bay-vX.Y.Z-linux-proton-FULL.zip` / `-UPDATE.zip` | Same, for Linux/Proton |
 | `ocean-bay-vX.Y.Z-windows-amd-FULL.zip` / `-UPDATE.zip` | Same, in the **AMD** release |
 
-The FULL zip is the whole package (`configure.cmd`, `series-x.cmd`, `series-s.cmd`, `bin\ocean-bay.exe`, `bin\dlss\`, `bin\fsr\`, `bin\D3D12\`, `bin\shader-replace\`). **No separate base/CNF package is needed, and no game files are included** — you supply your own game folder.
+The FULL zip is the whole package (`configure.cmd`, `series-x.cmd`, `series-s.cmd`, `bin\ocean-bay.exe`, `bin\dlss\`, `bin\fsr\`, `bin\D3D12\`, `bin\shader-replace\`). **It is OceanBay's own complete package: no CNF base package or files from another fork are needed, and no game files are included** — you supply your own game folder.
 
 ## Updating without recompiling shaders
 
