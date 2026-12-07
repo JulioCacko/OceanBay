@@ -84,6 +84,9 @@ pub mod descriptor;
 pub mod device;
 mod draw;
 mod perf_flags;
+/// Set when the first slow descriptor pass ran: the heavy scene began (upstream #2582; for a
+/// prefetch list to read).
+pub static HEAVY_SCENE_SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub mod dxgi;
 pub mod fence;
 pub mod frame;

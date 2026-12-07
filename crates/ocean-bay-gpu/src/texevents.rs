@@ -2434,13 +2434,16 @@ pub(crate) fn record_as_made(handle: u64) {
 /// After the drain made the due slot at `handle` again: one still due was
 /// not made (no shader-visible heap has the handle: every other making
 /// ends the hold), and the hold is given up.
-pub(crate) fn tried(handle: u64) {
+pub(crate) fn tried_batch(handles: &[u64]) {
+    // Upstream #2457: one lock for a drain's due slots.
     let mut held = held();
-    if held.get(&handle).is_some_and(|h| h.due)
-        && let Some(h) = held.remove(&handle)
-    {
-        HOLDING.fetch_sub(1, Relaxed);
-        h.given_up(GAVE_UP_NOT_MADE);
+    for handle in handles {
+        if held.get(handle).is_some_and(|h| h.due)
+            && let Some(h) = held.remove(handle)
+        {
+            HOLDING.fetch_sub(1, Relaxed);
+            h.given_up(GAVE_UP_NOT_MADE);
+        }
     }
 }
 
@@ -3273,6 +3276,42 @@ fn lock_written(resource: crate::object::This, mode: u8, flagged: bool, wrote: b
     };
     let t = crate::resource::AtAddress { resource, placed: false, desc, host: Some(host) };
     feed(address, vec![t], Fill::Unmap, &LOCK_COUNTS, 0);
+}
+
+/// Texture `resource` (a resource object of ours) is zeroed where the
+/// console's CPU and card share its memory: the title's clear of water set
+/// A through the targets' CPU pointers, which here point at readback
+/// buffers (`crate::copyback::buffers`) and so never reach the card. Its
+/// memory is zeroed and goes up whole into its host copy ahead of the next
+/// submission's lists, as at a lock that writes it ([`lock_written`]); a
+/// host copy made later is filled from it. Without this the card's texture
+/// keeps whatever its memory held (a placed texture shares a heap that
+/// other textures used before it), and the water simulation that reads it
+/// back starts from that. The bytes zeroed, or why none were.
+pub fn zeroed(resource: usize) -> Result<u64, &'static str> {
+    const WRITE_LOCK: u8 = 2;
+    let this = resource as crate::object::This;
+    if !crate::resource::is_resource(this) {
+        return Err("the texture's resource object is not one of the layer's");
+    }
+    if crate::resource::lock_excluded(this).is_some() {
+        return Err("a depth or multisampled texture");
+    }
+    let Some((memory, desc)) = crate::resource::texture_memory(this) else {
+        return Err("the resource object is no texture, or one at a handle");
+    };
+    let size = crate::resource::texture_layout(&desc).map_or(0, |t| t.size);
+    if memory.is_null() || size == 0 {
+        return Err("no console memory or layout");
+    }
+    // SAFETY: the texture's console memory, its layout's size (no larger
+    // than the console's: the layout leaves out the metadata planes); the
+    // title wrote these bytes through the CPU pointer on the console.
+    unsafe { std::ptr::write_bytes(memory.cast_mut(), 0, size as usize) };
+    let flagged = !crate::resource::title_fills(this);
+    let wrote = crate::texture::host_wrote(resource);
+    lock_written(this, WRITE_LOCK, flagged, wrote);
+    Ok(size)
 }
 
 /// The host copy `host` of texture `resource`, whose contents come from the
