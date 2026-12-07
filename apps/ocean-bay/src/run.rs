@@ -228,6 +228,9 @@ pub fn run(
     // Keyboard driving and the vehicle camera auto-center switch.
     // SAFETY: the mapped title image; no title thread runs yet.
     unsafe { ocean_bay_hle::vehicle::install(&hash, image.base()) };
+    // The moving benchmark (`OCEAN_BAY_DRIVE_BENCH=1`; unset: nothing installed or started).
+    // SAFETY: the image is mapped at its base and no title code runs yet.
+    unsafe { ocean_bay_hle::benchfly::install(image.base()) };
     crate::hooks::render_phases(&hash, image.base());
     crate::hooks::render_phases_create(&hash, image.base());
     crate::hooks::reflex(&hash, image.base());

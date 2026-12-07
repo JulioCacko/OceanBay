@@ -29,6 +29,7 @@ macro_rules! assert_layout {
 }
 
 pub mod achievements;
+pub mod benchfly;
 mod host;
 pub mod modules;
 pub mod mousehook;
