@@ -25,6 +25,8 @@ Se o Windows mostrar "O Windows protegeu o computador": clique em
 "Mais informações" e depois em "Executar assim mesmo".
 
 No jogo: F10 abre o menu do OceanBay, F9 mostra o desempenho.
-Os seus saves ficam na pasta data\ daqui.
+Os seus saves ficam na pasta data\ daqui. Na primeira abertura, o save e os
+caches de um OceanBay que os guardava em %LOCALAPPDATA%\ocean-bay são copiados
+para cá (o imported.txt diz o que veio; os originais ficam onde estão).
 
 Guia completo: README.md do repositório (https://github.com/JulioCacko/OceanBay)
