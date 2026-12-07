@@ -1942,6 +1942,7 @@ void comp_main()
     precise float _5311 = _5276 * _5276;
     float _5312 = WaveActiveSum(_5311);
     uint4 _5313 = WaveActiveBallot(true);
+    uint tile_word_w = 0u; // ocean-bay: lane-local copy of the tile word (see below)
     if (_189)
     {
         uint _5324 = min(asuint(asfloat(_47.Load<uint>((min((((_96 + 64u) >> 5u) << 2u), 2147483584u) >> 2u) * 4 + 0))), NULL_SLOT);
@@ -2053,6 +2054,7 @@ void comp_main()
             uint _5526 = _5519 ? uint(asfloat(_5519 ? asuint(_5521) : asuint(_5382))) : _5518;
             uint _5529 = (!_5519) ? (256u + _5526) : _5526;
             _67[0u] = _5529;
+            tile_word_w = _5529;
             uint _5613;
             if (_5519)
             {
@@ -2094,7 +2096,11 @@ void comp_main()
             heap_rwtex2d(min(asuint(asfloat(_47.Load<uint>((min((((_96 + 384u) >> 5u) << 2u), 2147483584u) >> 2u) * 4 + 0))), NULL_SLOT))[uint2(_5364, _5365)] = asfloat(_5613).xxxx;
         }
     }
-    uint _5692 = _67[0u];
+    // ocean-bay: the tile's word above is written by the _189 lane alone and read by all with no barrier between,
+    // a race on the host (the console's wave ran in lockstep). Take it from the writing lane instead.
+    uint4 tile_writer = WaveActiveBallot(_189);
+    uint tile_word = (tile_writer.x != 0u) ? WaveReadLaneAt(tile_word_w, firstbitlow(tile_writer.x)) : _67[0u];
+    uint _5692 = tile_word;
     if (!(256u > _5692))
     {
         uint4 _5703 = asuint(table_cbv(asuint(asfloat(_47.Load<uint>((_5120 >> 2u) * 4 + 0))), 5u));
@@ -2193,12 +2199,16 @@ void comp_main()
         uint _5935 = (_5932 << 3u) + _94;
         precise float _5936 = (-0.0f) - (((_5814 == 0.0f) || (_5926 == 0.0f)) ? 0.0f : _5927);
         uint _5952 = (_5739 * (_5803 - (_5932 * _5704))) + _5712;
-        float _5953 = asfloat((0.02500000037252902984619140625f < abs(mad(_5936, _5925, 1.0f))) ? 0u : 1065353216u);
-        float _5954 = asfloat((0.02500000037252902984619140625f < abs(mad(_5936, _5910, 1.0f))) ? 0u : 1065353216u);
+        float _5953_d = abs(mad(_5936, _5925, 1.0f));
+        float _5953 = asfloat((!isfinite(_5907) || isnan(_5953_d) || (0.02500000037252902984619140625f < _5953_d)) ? 0u : 1065353216u);
+        float _5954_d = abs(mad(_5936, _5910, 1.0f));
+        float _5954 = asfloat((!isfinite(_5903) || isnan(_5954_d) || (0.02500000037252902984619140625f < _5954_d)) ? 0u : 1065353216u);
         precise float _5955 = _5953 + _5954;
-        float _5959 = asfloat((0.02500000037252902984619140625f < abs(mad(_5936, _5917, 1.0f))) ? 0u : 1065353216u);
+        float _5959_d = abs(mad(_5936, _5917, 1.0f));
+        float _5959 = asfloat((!isfinite(_5913) || isnan(_5959_d) || (0.02500000037252902984619140625f < _5959_d)) ? 0u : 1065353216u);
         precise float _5960 = _5955 + _5959;
-        float _5962 = asfloat((0.02500000037252902984619140625f < abs(mad(_5936, _5922, 1.0f))) ? 0u : 1065353216u);
+        float _5962_d = abs(mad(_5936, _5922, 1.0f));
+        float _5962 = asfloat((!isfinite(_5920) || isnan(_5962_d) || (0.02500000037252902984619140625f < _5962_d)) ? 0u : 1065353216u);
         precise float _5963 = _5960 + _5962;
         uint _5994;
         if (0.0f < _5963)
@@ -2222,14 +2232,14 @@ void comp_main()
         if (_5279 == 0u)
         {
             uint _6138;
-            if (256u > _67[0u])
+            if (256u > tile_word)
             {
                 _6138 = 0u;
             }
             else
             {
                 heap_rwtex2d(min(asuint(asfloat(_47.Load<uint>((_5710 >> 2u) * 4 + 0))), NULL_SLOT))[uint2(_5952, _5935)] = asfloat(uint(mad(255.0f, _5997, 0.5f))).xxxx;
-                _6138 = (255u < _67[0u]) ? 4294967295u : 0u;
+                _6138 = (255u < tile_word) ? 4294967295u : 0u;
             }
             if (4294967295u == _6138)
             {
@@ -2254,7 +2264,7 @@ void comp_main()
             {
                 _6042 = 998277249u;
             }
-            if (!(256u > _67[0u]))
+            if (!(256u > tile_word))
             {
                 precise float _6047 = (-1.0f) + asfloat(_6001 ? _5998 : _5277);
                 uint _6053 = min(asuint(asfloat(_47.Load<uint>((_133 >> 2u) * 4 + 0))), NULL_SLOT);

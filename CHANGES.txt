@@ -155,3 +155,14 @@ AFTER 0.2.0-pre.3
   build) are copied into the package's data\ and cache\. Copy only, a file the folder
   already has is kept, once per folder (imported.txt). The caches are left out when the
   drive lacks their size and 2 GB more.
+
+GIMZZY V4.0.0 (source of 2026-12-07), ported piece by piece. V4 adds, nothing of OceanBay's is
+removed for it; a V4 default that changes what everyone gets is not taken without a switch.
+- Replacement shaders (21 files), three-way merged with V3 as the base, OceanBay's named
+  constants and its [WaveSize(32)] on the water shaders kept:
+  ray-traced shadow tracers (the tile word read through the wave instead of an unfenced
+  groupshared read, the light draws' copy written as plain visibility, frozen tiles, one
+  writer of the tile flag, finite checks on the depth tests); screen-probe tracers without a
+  return in the middle of a wave; water volumetrics, projected decals and the final composite
+  guarded against NaN and zero; the particle light atlas takes its gradients from the quad's
+  finite lanes. Compiled by dxc; NOT yet seen in play.
