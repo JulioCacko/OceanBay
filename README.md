@@ -10,12 +10,13 @@
   <img src="https://img.shields.io/badge/graphics-Direct3D%2012-ff6f61" alt="Direct3D 12">
   <img src="https://img.shields.io/badge/language-Rust-2b2f33" alt="Rust">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-1aa6a6" alt="GPL-3.0-or-later"></a>
+  <a href="https://fluxer.gg/H7w0Wp5g"><img src="https://img.shields.io/badge/community-Fluxer-7c5cff" alt="Community on Fluxer"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.2"><b>⬇ Windows package</b></a> ·
   <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.2">Release notes</a> ·
-  <a href="GLOSSARY.md">Glossary</a> ·
+  <a href="https://fluxer.gg/H7w0Wp5g">Community (Fluxer)</a> ·
   <a href="https://github.com/JulioCacko/OceanBay/issues">Report a problem</a>
 </p>
 
@@ -119,17 +120,6 @@ a folder with that vendor's DLLs.
 
 ## In the game
 
-| | |
-| --- | --- |
-| <img src="docs/images/game-1.jpg" alt="The bay from a porch"> | <img src="docs/images/game-2.jpg" alt="A rooftop over a car park"> |
-| <img src="docs/images/game-3.jpg" alt="The beach and the towers behind it"> | <img src="docs/images/game-4.jpg" alt="The marina"> |
-
-Captures of one run of the flying benchmark on an RTX 3070 (8 GB): Series X
-profile, native 2560x1440, no upscaler, no frame generation, ray tracing
-reduced. The panel in the corner is the layer's own (F9) and shows the frame
-rate at that moment; this run averaged 16.7 FPS after its first minute.
-Pictures are scaled to 1920x1080.
-
 | Key | What it does |
 | --- | --- |
 | **F10** | Settings menu: display, controls, upscaling, frame generation, memory, the title's own quality settings |
@@ -203,9 +193,6 @@ The exe is `target\release\ocean-bay.exe`. Put the Agility SDK's
 | Shaders | `ocean-bay-shader`, `ocean-bay-pipeline` | Translates the title's shaders and makes its pipelines |
 | Title knowledge | `ocean-bay-game` | Addresses, settings and lists that hold for build 1.0.2.1 |
 | Program | `apps/ocean-bay` | The command line: `run`, `precompile`, `save`, `settings`, `ziplogs` |
-
-Terms are defined in the [glossary](GLOSSARY.md); the decisions behind this
-tree are in [docs/adr](docs/adr).
 
 ## Credits and license
 
