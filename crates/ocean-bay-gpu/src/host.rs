@@ -4468,6 +4468,26 @@ type Declared = (std::sync::Arc<crate::shadow::Shadow>, Vec<(usize, usize)>);
 /// in the air.
 type Closed = (std::sync::Arc<crate::shadow::Shadow>, Vec<(usize, usize)>, std::sync::Arc<crate::shadow::Shadow>);
 
+/// A submission's [`Closed`] ranges, from its lists' notes, each once
+/// (GIMZZY V3, for `sendprep`'s check at a group's send).
+fn closed_ranges(runs: &[&HostList]) -> Vec<Closed> {
+    let mut out: Vec<Closed> = Vec::new();
+    for list in runs {
+        for (copy, address, len, from) in list.card_closed.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+            let range = (*address, *address + *len);
+            match out.iter_mut().find(|(c, _, f)| std::sync::Arc::ptr_eq(c, copy) && std::sync::Arc::ptr_eq(f, from)) {
+                Some((_, ranges, _)) => {
+                    if !ranges.contains(&range) {
+                        ranges.push(range);
+                    }
+                }
+                None => out.push((copy.clone(), vec![range], from.clone())),
+            }
+        }
+    }
+    out
+}
+
 /// What flights' [`Closed`] ranges add to the line: (address, end) and
 /// (owner, address, end), the owner the copy the bytes came from.
 fn closed_in_line(closed: &[Closed]) -> impl Iterator<Item = (usize, usize, usize)> + '_ {
@@ -9567,6 +9587,7 @@ impl Host {
         after: [u64; 2],
     ) -> Option<(std::sync::MutexGuard<'a, [u64; 2]>, Sent)> {
         let queue = if late { queue } else { crate::queues::GRAPHICS };
+        sendprep::begin();
         // Diagnostics, with the fed heap's check: the lists' host queue,
         // for its lines (`crate::heapfeed::Reads::check`).
         #[cfg(feature = "diagnostics")]
@@ -9599,6 +9620,7 @@ impl Host {
         if !late {
             self.settle(&mut submitted, WHY_SYNC);
         } else if let Some(why) = late_blocked(runs) {
+            sendprep::blocked();
             if why == WHY_READ {
                 #[cfg(feature = "diagnostics")]
                 let read_settle = ReadSettle::begin(runs);
@@ -9745,6 +9767,7 @@ impl Host {
                 // (only for the flights that write what it reads), and the
                 // asking again (the landing wrote title memory).
                 if late && recheck_plan() && late_blocked(runs) == Some(WHY_READ) {
+                    sendprep::blocked();
                     let settling = std::time::Instant::now();
                     {
                         let _phase = crate::vmcalls::enter(crate::vmcalls::Phase::RelayWait);
@@ -9760,6 +9783,7 @@ impl Host {
                 // are settled, and the asking made again: the copy-back wrote
                 // title memory, which other copies of it must see.
                 if behind && stale_under_flights(runs) {
+                    sendprep::blocked();
                     let settling = std::time::Instant::now();
                     self.settle(&mut submitted, WHY_STALE);
                     settled += settling.elapsed();
@@ -9789,6 +9813,7 @@ impl Host {
                 if !waits.is_empty() {
                     let met = |line: &Line| waits.iter().any(|&(a, b)| touches(&line.written, a, b));
                     if met(&line()) {
+                        sendprep::blocked();
                         let waiting = std::time::Instant::now();
                         {
                             let _phase = crate::vmcalls::enter(crate::vmcalls::Phase::RelayWait);
@@ -9802,6 +9827,7 @@ impl Host {
                 }
             }
             list.run_deferred(&mut batch);
+            sendprep::prepared();
             crate::submitzones::to(crate::submitzones::Place::Preludes);
             firsts.push(lists.len());
             let repeat = list.repeat();
@@ -9870,6 +9896,7 @@ impl Host {
         // write follows them in the same submission.
         let flown = late;
         if flown && self.card_results_low() {
+            sendprep::blocked();
             let settling = std::time::Instant::now();
             self.settle(&mut submitted, WHY_MOST);
             settled += settling.elapsed();
@@ -10011,6 +10038,7 @@ impl Host {
                 Ok(sent) => sent,
                 Err(e) => fail(format_args!("a submission sent ahead could not be followed by a signal ({e})")),
             };
+            sendprep::sent(queue, fence, runs);
             let mut closed: Vec<Closed> = Vec::new();
             let mut backs: Vec<(usize, usize)> = Vec::new();
             let mut writes: Vec<(usize, crate::queue::Written, usize, u64)> = Vec::new();
@@ -12932,6 +12960,22 @@ impl Host {
 
 /// The swap chain formats a presented texture can be copied into: its own
 /// family's.
+/// `OCEAN_BAY_PRESENT_SIZE=output` (GIMZZY V3, read once): the window's
+/// picture has the size of the first plane, the title's back buffer, which
+/// is the output. Unset, it has the size of the largest plane the title
+/// presents: with the UI plane at 3840x2160 over a 2560x1440 output that is
+/// 4K, so the swap chain was 4K, the scene was drawn stretched to it, the UI
+/// blended at 4K and the desktop scaled it back to the monitor, every frame
+/// (7 Dec: "swap chain: presenting to a window width=3840 height=2160" at a
+/// 2560x1440 output). With `output` the scene is copied 1:1 and the UI is
+/// drawn scaled down once.
+// shortcut: the UI is scaled down with the plane shader's two-by-two filter,
+// not V3's area filter; upgrade if small UI text shimmers at 1.5x.
+fn present_at_output() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("OCEAN_BAY_PRESENT_SIZE").is_ok_and(|v| v.trim() == "output"))
+}
+
 fn swap_format(format: DXGI_FORMAT) -> Option<DXGI_FORMAT> {
     Some(match format.0 {
         27..=32 => DXGI_FORMAT_R8G8B8A8_UNORM,
@@ -13473,7 +13517,8 @@ impl Host {
     /// Shows `shown`, a title texture's host copy, as frame `frame` (saved
     /// if captures are on), with the planes `over` laid over it in their
     /// order (`crate::planes`); the window's picture has the size of the
-    /// largest of them. The title has handed them to the display, which
+    /// largest of them (of the first with `OCEAN_BAY_PRESENT_SIZE=output`,
+    /// [`present_at_output`]). The title has handed them to the display, which
     /// on the host is the common layout (`crate::barriers`): the copy and
     /// the draws read them there, bracketed like any of the layer's own at
     /// a submission if they are not. `None` if nothing was shown; else, in
@@ -13514,8 +13559,13 @@ impl Host {
         // 16:9 over a 21:9 picture) is centred in it at its own shape
         // (`crate::planes::place`): the picture keeps the first's size.
         let centred = over.iter().any(|plane| crate::planes::centred([plane.2, plane.3], [own.0, own.1]));
-        let (width, height) =
-            if centred { own } else { over.iter().fold(own, |(w, h), plane| (w.max(plane.2), h.max(plane.3))) };
+        // OCEAN_BAY_PRESENT_SIZE=output: the picture keeps the first plane's
+        // size too where a later plane is larger ([`present_at_output`]).
+        let (width, height) = if centred || present_at_output() {
+            own
+        } else {
+            over.iter().fold(own, |(w, h), plane| (w.max(plane.2), h.max(plane.3)))
+        };
         // The first plane is copied where it has the picture's size, and
         // drawn stretched where it has not; drawn too under a centred plane,
         // whose draw reads it (`crate::planes::menu_sides`).
@@ -14053,6 +14103,31 @@ impl Host {
             .as_ref()
             .and_then(|a| unsafe { a.GetDesc1() }.ok())
             .map_or(0, |d| d.DedicatedVideoMemory as u64)
+    }
+
+    /// Reserves for this process as much of the card's own memory as the
+    /// system lets a program reserve, and returns it in bytes. Without a
+    /// reservation the system cuts the budget of a program that is not in
+    /// front to what is left over (7.2 GB to 2.0 GB in the middle of a run,
+    /// 7 Dec, the window behind another); a reservation is kept through that.
+    pub(crate) fn reserve_video_memory(&self) -> Option<u64> {
+        let adapter = self.adapter.as_ref()?;
+        let mut own = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
+        // SAFETY: a plain query that fills our structure, and a plain call.
+        unsafe {
+            adapter.QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut own).ok()?;
+            adapter.SetVideoMemoryReservation(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, own.AvailableForReservation).ok()?;
+        }
+        Some(own.AvailableForReservation)
+    }
+
+    /// The host adapter's identifier (low, high), as the system's counters
+    /// name it (`crate::cardshare`); zeros where it cannot be asked.
+    pub(crate) fn adapter_luid(&self) -> (u32, i32) {
+        self.adapter
+            .as_ref()
+            .and_then(|a| unsafe { a.GetDesc1() }.ok())
+            .map_or((0, 0), |d| (d.AdapterLuid.LowPart, d.AdapterLuid.HighPart))
     }
 
     /// Whether the host GPU adapter is an AMD GPU (`VendorId == 0x1002`).
@@ -14990,4 +15065,5 @@ mod lazy_touch_and_submit_tests {
 pub(crate) mod wait_test_support;
 /// The frame meter's methods ([`Meter`]).
 mod frame_log;
+pub(crate) mod sendprep;
 mod meter;

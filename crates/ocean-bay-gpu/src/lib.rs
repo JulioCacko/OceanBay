@@ -31,6 +31,7 @@ mod made;
 mod heaps;
 mod sparse;
 pub mod cardmem;
+mod cardshare;
 mod hostmem;
 mod drivercache;
 mod poolheap;

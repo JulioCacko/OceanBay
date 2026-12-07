@@ -33,10 +33,32 @@ extern "system" fn sleep_from(ms: u32, caller: usize) {
     let place = runtime::main_image()
         .and_then(|base| caller.checked_sub(base))
         .unwrap_or(0);
-    // SAFETY: plain wait.
-    ocean_bay_gpu::framewaits::title_sleep(place, ms, || unsafe {
-        windows_sys::Win32::System::Threading::Sleep(ms)
+    let short = short_poll();
+    ocean_bay_gpu::framewaits::title_sleep(place, ms, || match short {
+        // The standard library's sleep takes a high-resolution timer.
+        Some(us) if (1..=2).contains(&ms) => std::thread::sleep(us),
+        // SAFETY: plain wait.
+        _ => unsafe { windows_sys::Win32::System::Threading::Sleep(ms) },
     });
+}
+
+/// `OCEAN_BAY_SHORT_POLLS=<microseconds>` (50 to 2000; unset or 0: off): the
+/// title's `Sleep(1)` and `Sleep(2)` sleep this long instead. They are the
+/// sleeps of its polls: a thread tests a word, sleeps and tests again, so a
+/// shorter sleep only finds the word sooner. In the city its threads made
+/// about 40 `Sleep(2)` calls a frame from two places, 76 ms asleep a frame
+/// with the threads added up, at frames of 65 ms with neither a thread nor
+/// the card at its limit (7 Dec).
+fn short_poll() -> Option<Duration> {
+    static SHORT: OnceLock<Option<Duration>> = OnceLock::new();
+    *SHORT.get_or_init(|| {
+        let us = std::env::var("OCEAN_BAY_SHORT_POLLS").ok()?.trim().parse::<u64>().ok()?;
+        (us != 0).then(|| {
+            let us = us.clamp(50, 2000);
+            tracing::info!("the title's Sleep(1) and Sleep(2) sleep {us} microseconds (OCEAN_BAY_SHORT_POLLS)");
+            Duration::from_micros(us)
+        })
+    })
 }
 
 /// Maximum spin window accepted from the environment. Longer windows
