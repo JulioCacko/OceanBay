@@ -10,12 +10,13 @@
   <img src="https://img.shields.io/badge/graphics-Direct3D%2012-ff6f61" alt="Direct3D 12">
   <img src="https://img.shields.io/badge/language-Rust-2b2f33" alt="Rust">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-1aa6a6" alt="GPL-3.0-or-later"></a>
+  <a href="https://fluxer.gg/H7w0Wp5g"><img src="https://img.shields.io/badge/community-Fluxer-7c5cff" alt="Community on Fluxer"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.2"><b>⬇ Windows package</b></a> ·
   <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.2.0-pre.2">Release notes</a> ·
-  <a href="GLOSSARY.md">Glossary</a> ·
+  <a href="https://fluxer.gg/H7w0Wp5g">Community (Fluxer)</a> ·
   <a href="https://github.com/JulioCacko/OceanBay/issues">Report a problem</a>
 </p>
 
@@ -203,9 +204,6 @@ The exe is `target\release\ocean-bay.exe`. Put the Agility SDK's
 | Shaders | `ocean-bay-shader`, `ocean-bay-pipeline` | Translates the title's shaders and makes its pipelines |
 | Title knowledge | `ocean-bay-game` | Addresses, settings and lists that hold for build 1.0.2.1 |
 | Program | `apps/ocean-bay` | The command line: `run`, `precompile`, `save`, `settings`, `ziplogs` |
-
-Terms are defined in the [glossary](GLOSSARY.md); the decisions behind this
-tree are in [docs/adr](docs/adr).
 
 ## Credits and license
 
