@@ -54,7 +54,7 @@ pub(crate) enum Call {
     EventWait,
 }
 
-const CALLS: usize = 6;
+const CALLS: usize = 7;
 const NAMES: [&str; CALLS] = [
     "ExecuteCommandLists",
     "a queue's Signal",
@@ -62,7 +62,19 @@ const NAMES: [&str; CALLS] = [
     "the present",
     "polls of a frame event",
     "blocking waits for a frame event",
+    "a fence's event, from asked to set",
 ];
+
+/// An event the title asked of a fence (`SetEventOnCompletion`) was set
+/// `us` microseconds after the asking (0: the value was there already).
+pub(crate) fn fence_event(us: u64) {
+    if crate::cardzones::times() {
+        let sum = &IN[CALLS - 1];
+        sum[0].fetch_add(1, Relaxed);
+        sum[1].fetch_add(us, Relaxed);
+        sum[2].fetch_max(us, Relaxed);
+    }
+}
 
 /// Something the title's threads do in a frame, placed in the frame by
 /// when it happens ([`happened`]).
