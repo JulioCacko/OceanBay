@@ -35,6 +35,7 @@ use ocean_bay_formats::bcpack::{self, Tables};
 use ocean_bay_gpu::mips::Destination;
 
 mod destinations;
+mod prefetch; // OCEAN_BAY_DSTORAGE_PREFETCH_MB: the last start's reads, asked for ahead (GIMZZY V4)
 mod same; // OCEAN_BAY_DSTORAGE_SAME: a repeat into a destination that holds it completes at once
 mod stats;
 mod store;
@@ -135,8 +136,10 @@ extern "system" fn open_file(_: Factory, path: *const u16, iid: *const Guid, out
     if path.is_null() {
         return E_INVALIDARG;
     }
-    // Goes through `files`, so paths on our virtual drives work too.
-    let handle = super::files::CreateFileW(
+    // Goes through `files`, so paths on our virtual drives work too; with its
+    // flags as given (the title's `OCEAN_BAY_FILES_BUFFERED` rewrite is not for
+    // this handle, which DirectStorage's workers read at random).
+    let handle = super::files::open_w_as_given(
         path,
         GENERIC_READ,
         FILE_SHARE_READ,
@@ -159,7 +162,7 @@ extern "system" fn open_file(_: Factory, path: *const u16, iid: *const Guid, out
     // SAFETY: a handle we just opened and nobody else owns.
     let file = unsafe { std::fs::File::from_raw_handle(handle) };
     let id = store::FileId::of(&name, &file);
-    let file = Instance::create(Object::new("dstorage file", &FILE_VTABLE), File { file, id });
+    let file = Instance::create(Object::new("dstorage file", &FILE_VTABLE), File { file, id, name: name.into() });
     put(out, file)
 }
 
@@ -287,6 +290,8 @@ struct File {
     /// What the decoded-result store knows it by (`None`: its size and
     /// time could not be read; nothing of it is stored).
     id: Option<store::FileId>,
+    /// The path as the title gave it (the prefetch list's key).
+    name: Box<str>,
 }
 
 static FILE_VTABLE: Methods<8> = Methods([
@@ -541,11 +546,18 @@ impl Scheduler {
 /// Keeps BCPack requests' decoded bytes in `dir` (a folder of the cache)
 /// across runs ([`store`]).
 pub fn use_cache(dir: std::path::PathBuf) {
+    prefetch::start(dir.clone());
     store::open(dir);
 }
 
+/// The prefetch's figures for the log at the end of a run; nothing when it is off.
+pub(crate) fn at_exit() {
+    if let Some(line) = prefetch::line() {
+        tracing::info!("dstorage prefetch: {line}");
+    }
+}
+
 /// Requests waiting for a worker and running, over every queue.
-#[cfg(feature = "diagnostics")]
 fn depth_now() -> (usize, usize) {
     let Some(scheduler) = scheduler() else {
         return (0, 0);
@@ -1376,11 +1388,10 @@ fn read_from(request: &Request, out: &mut [u8]) -> Result<(), HRESULT> {
         return Ok(());
     }
     // SAFETY: a file object we created; the title keeps it open.
-    let file = &unsafe { &*request.source.cast::<Instance<File>>() }
-        .state
-        .file;
+    let state = &unsafe { &*request.source.cast::<Instance<File>>() }.state;
+    let file = &state.file;
     let mut done = 0;
-    loop {
+    let result = loop {
         if done == out.len() {
             break Ok(());
         }
@@ -1389,7 +1400,11 @@ fn read_from(request: &Request, out: &mut [u8]) -> Result<(), HRESULT> {
             Ok(n) => done += n,
             Err(error) => break Err(from_win32(&error)),
         }
+    };
+    if result.is_ok() && prefetch::active() {
+        prefetch::on_read(&state.name, request.offset, out.len() as u64);
     }
+    result
 }
 
 /// Runs `fill` on the destination's first `len` bytes; `fill` returns how

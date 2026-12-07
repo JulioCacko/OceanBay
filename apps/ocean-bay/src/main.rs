@@ -9,6 +9,7 @@ mod census;
 mod copyback;
 mod defaults;
 mod display_mode;
+mod effects;
 mod heap_events;
 mod hooks;
 mod inspect;
@@ -20,6 +21,7 @@ mod save;
 mod shader;
 mod subrender;
 mod translate;
+mod weather;
 mod ziplogs;
 
 use std::path::PathBuf;

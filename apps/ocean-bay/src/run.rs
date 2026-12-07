@@ -257,6 +257,17 @@ pub fn run(
     crate::hooks::speech(&hash, image.base());
     crate::hooks::video_planes(&hash, image.base());
     crate::heap_events::heap_events(&hash, image.base());
+    // `OCEAN_BAY_GRAPH_NODES=report` (unset: nothing placed): which node or child job a long
+    // task-graph join waited for. Also places `OCEAN_BAY_JOIN_WAKE=report|1|all`, which shares
+    // the join's entry hook. (GIMZZY V4.)
+    // SAFETY: the image is mapped at its base and no title code runs yet.
+    unsafe { ocean_bay_hle::graphnodes::install(&hash, image.base()) };
+    // The stuck weather (`OCEAN_BAY_WEATHER_FIX=1`; unset: nothing placed). Known build only,
+    // eleven sites compared first, all or nothing. (GIMZZY V4.)
+    crate::weather::install(&hash, image.base());
+    // No vignette when aiming or moving fast, no lens flare (`OCEAN_BAY_NO_AIM_VIGNETTE=1`,
+    // `OCEAN_BAY_NO_LENS_FLARE=1`; unset: nothing placed). (GIMZZY V4.)
+    crate::effects::install(image.base(), image.info().size_of_image as usize);
     let late = LateDlls {
         host: resolver.host.clone(),
         title_dir: title_dir.to_owned(),

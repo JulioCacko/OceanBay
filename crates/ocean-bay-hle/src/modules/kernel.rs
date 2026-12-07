@@ -238,6 +238,11 @@ pub extern "system" fn OutputDebugStringW(text: *const u16) {
 pub extern "C" fn exit(code: i32) -> ! {
     tracing::info!(code, from = %host::callers(), "title: exits");
     super::gameinput::shutdown();
+    // Compiled host pipelines kept for the next run (GIMZZY V4), and the end-of-run reports.
+    ocean_bay_gpu::pipeline::save_pipeline_cache();
+    crate::graphnodes::at_exit();
+    crate::joinwake::at_exit();
+    crate::modules::dstorage::at_exit();
     host::exit(code)
 }
 
