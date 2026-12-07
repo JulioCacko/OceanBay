@@ -13,4 +13,5 @@ Each one is listed in `xtask/src/policy.rs` with its reason.
 | `crates/ocean-bay-formats/src/bcpack-tables.bin` | The BCPack format's constant tables. Nothing decodes without them and they cannot be derived. |
 | `shaders/` | Replacement shaders the layer needs to start. Allowed because the repository is private; remove the folder before making it public. |
 | `docs/images/` | Screenshots for the README. |
-| `assets/achievements/` | The achievement icon sheet. |
+| `assets/achievements/` | The achievements' table, their pictures and the sheet the toast draws from. |
+| `assets/brand/` | The project's own icon and art, from a picture the owner supplied. Nothing of the game's. |

@@ -29,6 +29,8 @@ const ALLOWED_NAMES: &[&str] = &[
     "LICENSE",
     "LICENSE-MIT",
     "LICENSE-APACHE",
+    // The release's number, one line (the launcher and the packager read it).
+    "VERSION",
 ];
 
 /// Paths explicitly exempted, with a reason; one ending in `/` exempts the
@@ -49,6 +51,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "assets/achievements/",
         "the achievement icon sheet shown by the launcher and the toast (owner's decision, 2026-12-06; docs/asset-policy.md)",
+    ),
+    (
+        "assets/brand/",
+        "the project's own icon and art, a picture the owner supplied; nothing of the game's (2026-12-07; docs/asset-policy.md)",
     ),
 ];
 
