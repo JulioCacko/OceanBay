@@ -33,6 +33,8 @@ pub enum Target {
     /// The driver's low latency mode (`ocean_bay_gpu::reflex`): 0 off, 1 on,
     /// 2 on with boost.
     Reflex,
+    /// AMD Radeon Anti-Lag 2 (`ocean_bay_gpu::antilag`): 0 off, 1 on.
+    AntiLag2,
     /// What answers the title's upscaler (`ocean_bay_gpu::dlss`): 0 the
     /// title's own, 1 DLSS, 2 FSR.
     Upscaler,
@@ -82,6 +84,7 @@ impl Target {
             Target::Exposure => Some("0.0 EV"),
             Target::Reflex => Some("on"),
             Target::Fullscreen => Some("off"),
+            Target::AntiLag2 => Some("off"),
             Target::Language => Some("auto"),
             Target::FirstPerson => Some("off"),
             Target::MfgUnlocker => Some("on"),
@@ -100,6 +103,7 @@ impl Target {
             Target::Field { .. } | Target::OutputSize { .. } => true,
             Target::UpscalerScale
             | Target::Reflex
+            | Target::AntiLag2
             | Target::Upscaler
             | Target::Sharpening
             | Target::Exposure
@@ -348,7 +352,7 @@ pub const SETTINGS: &[Setting] = &[
         // target interval and the game timer's least step from it at
         // every apply.
         target: field(0x660, Kind::U32),
-        choices: &[c("30", 30.0), c("40", 40.0), c("60", 60.0)],
+        choices: &[c("30", 30.0), c("40", 40.0), c("60", 60.0), c("120", 120.0), c("240", 240.0)],
         when: When::Now,
         env: Some("OCEAN_BAY_FRAME_RATE"),
     },
@@ -479,6 +483,16 @@ pub const SETTINGS: &[Setting] = &[
         choices: &[c("off", 0.0), c("on", 1.0), c("boost", 2.0)],
         when: When::Now,
         env: Some("OCEAN_BAY_REFLEX"),
+    },
+    Setting {
+        key: "antilag2",
+        page: Page::Picture,
+        label: "AMD Anti-Lag 2",
+        about: "The driver starts each frame's game tick as late as the card can take the frame, so what the pad does shows sooner. AMD cards. Off by itself while frame generation runs.",
+        target: Target::AntiLag2,
+        choices: &[c("off", 0.0), c("on", 1.0)],
+        when: When::Now,
+        env: Some("OCEAN_BAY_ANTILAG2"),
     },
     Setting {
         key: "texture_detail",

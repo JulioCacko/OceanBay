@@ -506,7 +506,12 @@ fn scheduler() -> Option<&'static Scheduler> {
         // `OCEAN_BAY_DSTORAGE_WORKERS` wins; else the pool's size from `cpus` (`OCEAN_BAY_THREADS_AUTO`),
         // capped by the installed memory.
         let parallelism = std::thread::available_parallelism().map_or(4, |n| n.get());
-        let default_workers = dstorage_workers_for(total_ram_gib(), parallelism);
+        let ram_capped = dstorage_workers_for(total_ram_gib(), parallelism);
+        let default_workers = if ocean_bay_gpu::host_is_uma() {
+            ram_capped.min(4)
+        } else {
+            ram_capped
+        };
         let workers = std::env::var("OCEAN_BAY_DSTORAGE_WORKERS")
             .ok()
             .and_then(|s| s.trim().parse::<usize>().ok())

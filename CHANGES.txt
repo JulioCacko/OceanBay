@@ -131,3 +131,20 @@ the Streamline frame generation backend, DittoSR, host_name and mods, Bink, the 
 row of the menu (Alt+Enter's mode is not kept for the next start), the NVIDIA heap check of
 the advisor and the nv-profile arguments, upstream's docs, launchers, CI files and Python
 tools.
+- Linux / Proton: upstream's Linux branch (v1.2.4-linux, commit 4674906) merged in. One exe
+  for Windows and Proton (it asks Wine at the start): linux\ scripts (setup.sh, run.sh,
+  build.sh), docs\linux.md, the Nix files, one return block and the other changes for
+  vkd3d-proton and RADV, shared-memory cards (fewer pipeline workers, 3 back buffers with
+  frame generation), AMD Anti-Lag 2 (menu row, OCEAN_BAY_ANTILAG2), 120 and 240 in the frame
+  rate list, OCEAN_BAY_FSR_FG_VERSION, OCEAN_BAY_NO_LIVE_QUADS (AMD under Windows by default),
+  OCEAN_BAY_NATIVE_SHADERS, OCEAN_BAY_SWAP_BUFFERS, OCEAN_BAY_INLINE_SMALL_COPIES (off).
+  OCEAN_BAY_CORES=ccd: a processor with two equal core groups (two CCDs) is no longer bound to
+  one of them unless asked (upstream #1802). OCEAN_BAY_EVEN_PACING (off).
+  The translator's sources changed: the translated shaders are made again once.
+  Kept as OceanBay had them: the AMD switches' defaults (LOOP_EXIT and JOIN_EDGES on for
+  AMD under Windows only, where upstream's branch has them on for every card under
+  Windows), the view heap's size choice, the buffer-view check (now skipped under Wine).
+  The ray-tracing builder's fences now follow upstream (AMD cards, under Wine too). The
+  sweep behind running work every second is taken under Wine only.
+  NOT TESTED: nothing of this was run on Linux or on an AMD card by this project.
+  tools\package.ps1 -Linux adds linux\ and LINUX.md and writes a zip Linux tools read.

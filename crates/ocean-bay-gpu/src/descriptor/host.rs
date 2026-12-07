@@ -4191,9 +4191,6 @@ fn give_back<T>(
 mod tests {
     use super::*;
 
-    /// Typed buffer views of integer formats are marked in the table of
-    /// strides; float, normalized, raw and structured ones are not, and the
-    /// mark leaves the stride as it was. (After cool_fox 9a6c829d6.)
     #[test]
     fn integer_typed_buffer_views_are_marked_in_the_table_of_strides() {
         use ocean_bay_shader::emit::{VIEW_INTEGER, VIEW_SIGNED, VIEW_STRIDE_BITS};

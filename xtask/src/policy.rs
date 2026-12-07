@@ -18,9 +18,12 @@ const ALLOWED_EXTENSIONS: &[&str] = &[
     "rs", "toml", "md", "txt", "lock", "yml", "yaml", "json", "hlsl", "hlsli", "ps1", "cmd", "sh", "cs",
     // Third-party C/C++ sources: D3D12 Memory Allocator (AMD, MIT) and NVIDIA Image Scaling (MIT).
     "h", "cpp",
+    // The Linux / Proton build's environment files (linux/*.sh, Nix).
+    "nix", "env",
 ];
 const ALLOWED_NAMES: &[&str] = &[
     ".gitignore",
+    ".envrc",
     ".gitattributes",
     ".editorconfig",
     ".dilih-root",
