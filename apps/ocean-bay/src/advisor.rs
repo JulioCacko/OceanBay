@@ -9,7 +9,7 @@
 
 #[cfg(windows)]
 pub fn check(heap: Option<Option<u32>>) {
-    if std::env::var("OCEAN_BAY_NO_ADVISOR").is_ok_and(|v| v.trim() == "1") {
+    if ocean_bay_hle::on_wine() || std::env::var("OCEAN_BAY_NO_ADVISOR").is_ok_and(|v| v.trim() == "1") {
         return;
     }
 

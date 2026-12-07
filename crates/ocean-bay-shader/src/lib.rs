@@ -91,6 +91,13 @@ pub fn sources() -> &'static [&'static str] {
 /// The switches the translation of a shader reads (`OCEAN_BAY_...`): part of
 /// what a kept translation was made with.
 pub const SWITCHES: &[&str] = &[
+    "OCEAN_BAY_BVH_FENCES",
+    "OCEAN_BAY_COHERENT_VIEWS",
+    "OCEAN_BAY_DEFER_DISCARDS",
+    "OCEAN_BAY_HEAP_FIRST_LANE",
+    "OCEAN_BAY_HOST_WAVE",
+    "OCEAN_BAY_JOIN_EDGES",
+    "OCEAN_BAY_LOOP_EXIT",
     "OCEAN_BAY_LOOP_REPORT",
     "OCEAN_BAY_MESH_EDGE_FLAGS",
     "OCEAN_BAY_SHADER_LOOP_LIMIT",
