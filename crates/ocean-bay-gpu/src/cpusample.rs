@@ -8,6 +8,9 @@
 //! - `OCEAN_BAY_CPU_SAMPLE=250`: looks a second (10 to 2000; `1` is 250; `0` or unset: off).
 //! - `OCEAN_BAY_CPU_SAMPLE_FROM=120`: seconds after the process started the window begins.
 //! - `OCEAN_BAY_CPU_SAMPLE_SECONDS=60`: its length.
+//! - `OCEAN_BAY_CPU_SAMPLE_WAITS=1`: every thread is sampled at every look, waiting or not, and
+//!   a thread's milliseconds are its looks' share of the window: where threads stand, not what
+//!   they burn (a wait shows as the system call it is in, under the function of ours that made it).
 //! - `OCEAN_BAY_CPU_SAMPLE_OUT=<file>`: where the file goes. Unset:
 //!   `cpu-sample\cpu-sample-<unix time>.txt` in `OCEAN_BAY_CACHE_DIR` (or `%LOCALAPPDATA%\ocean-bay\cache`).
 //!
@@ -624,6 +627,7 @@ fn collect(hz: f64, length: Duration, frames: &dyn Fn() -> u64) -> (Tally, Modul
         hz,
         ..Tally::default()
     };
+    let waits = std::env::var("OCEAN_BAY_CPU_SAMPLE_WAITS").is_ok_and(|v| v == "1");
     // SAFETY: this thread's own handle.
     let own = cpu(unsafe { GetCurrentThread() });
     look_for_threads(&mut known, &modules, true);
@@ -658,11 +662,11 @@ fn collect(hz: f64, length: Duration, frames: &dyn Fn() -> u64) -> (Tally, Modul
             let index = (i + turn) % n;
             let k = &mut known[index];
             let before = cycles(k.handle);
-            if before == k.last {
+            if before == k.last && !waits {
                 continue;
             }
             k.last = cycles(k.handle);
-            if k.last == before || !take(k.handle, k.block, &modules.title, &mut shot) {
+            if (k.last == before && !waits) || !take(k.handle, k.block, &modules.title, &mut shot) {
                 continue;
             }
             k.samples += 1;
@@ -701,7 +705,11 @@ fn collect(hz: f64, length: Duration, frames: &dyn Fn() -> u64) -> (Tally, Modul
                 id: k.id,
                 name: k.name.clone(),
                 group,
-                ms: *cycles as f64 * rate,
+                ms: if waits {
+                    f64::from(k.samples) * tally.seconds * 1e3 / tally.rounds.max(1) as f64
+                } else {
+                    *cycles as f64 * rate
+                },
                 samples: k.samples,
             }
         })
