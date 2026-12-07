@@ -35,6 +35,7 @@ mod cardshare;
 mod hostmem;
 mod drivercache;
 mod poolheap;
+mod ownedslab;
 pub mod heapfeed;
 /// What ends the host's render passes, counted.
 #[cfg(feature = "diagnostics")]
@@ -74,6 +75,10 @@ pub mod passrec;
 #[cfg(feature = "diagnostics")]
 mod copystat;
 mod cpusample;
+/// The diagnostics build's counting allocator, for the binary to wrap its
+/// own in.
+#[cfg(feature = "diagnostics")]
+pub use copystat::Counting;
 pub mod descriptor;
 pub mod device;
 mod draw;
@@ -105,6 +110,7 @@ pub mod reflex;
 pub mod streamline;
 pub mod vendor;
 pub mod regions;
+mod residency;
 pub mod resource;
 pub mod root;
 pub mod rootsize;
@@ -144,7 +150,10 @@ pub mod wcdemand;
 #[cfg(feature = "diagnostics")]
 mod writers;
 
-pub use host::{alt_enter, ask_fullscreen, cursor_free, on_every_report, on_failure, on_frame_thread, on_report, on_window_input, window_input};
+pub use host::{
+    alt_enter, ask_fullscreen, cursor_free, on_alt_enter, on_every_report, on_failure, on_frame_thread, on_report,
+    on_window_input, window_input,
+};
 pub use hostmem::title_wc_heap;
 pub use stall::exit_summaries;
 /// Draws run on the host so far (the moving benchmark's "world reached" test).

@@ -108,3 +108,26 @@ Changes made in OceanBay on top of the above.
 - Diagnostic: OCEAN_BAY_LIST_TIMES=1 (time by command list). Built, not yet run.
 NOT TESTED: the toast's picture and slide in play (unit tests only); the packaged folder on
 another PC; the launcher's save export and import.
+
+OCEANBAY 0.2.0-pre.3 (2026-12-07)
+Upstream v1.2.4 (commit 00af3db, 272 commits after v1.2.1) merged in.
+- The shader and pipeline caches are made again once, at the first start after the update
+  (upstream marks v1.2.4 as a full cache rebuild).
+- From upstream, as its v1.2.4 notes list them: the Italian menu language, several keys for
+  one movement direction, the save slot, Opus, XMA resume and loader fixes, fewer
+  allocations in DirectStorage and path lookups, the pipeline list read once at the start
+  and handed to the first save, the warm manifest, pipelines created during the world's
+  load kept, residency priorities, the build's name in the log and the window's caption.
+- Setting keys renamed by upstream (lod_scale is now object_detail_distance,
+  tex_lod_scale_* are texture_distance_*, manual_mip_bias is texture_level_bias, and the
+  texture limits): a settings.ini with the old keys still loads.
+- Kept as OceanBay had them where both sides changed: the used-pipelines list and the
+  making of pipelines beside the game (OCEAN_BAY_WARM), now on upstream's list reader;
+  the card capability table; device-removed data on at the start after a removed device
+  (OCEAN_BAY_D3D12_DRED now reads on/off words too); the audio thread priorities; the
+  frame meter in its own file.
+NOT TAKEN from v1.2.4: the HUD layout and the interface-free colour for frame generation,
+the Streamline frame generation backend, DittoSR, host_name and mods, Bink, the display mode
+row of the menu (Alt+Enter's mode is not kept for the next start), the NVIDIA heap check of
+the advisor and the nv-profile arguments, upstream's docs, launchers, CI files and Python
+tools.

@@ -37,6 +37,7 @@ pub mod mousehook;
 pub mod mapmouse;
 pub mod firstperson;
 pub mod vehicle;
+pub mod inputnames;
 mod registry;
 pub mod rainrange;
 pub mod runtime;
