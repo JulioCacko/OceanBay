@@ -138,6 +138,11 @@ static TITLE_BUDGET: AtomicU64 = AtomicU64::new(0);
 /// to over 3072 MB in the 8 s of a load, and the card 600 MB over its budget).
 const GROW_STEP: u64 = 64 << 20;
 const GROW_EVERY_MS: u64 = 1000;
+/// Room the card keeps under its target after a raise: its use follows the
+/// pool late and by more than the pool grew (7 Dec: the pool raised by 768 MB
+/// with 397, 309 and 124 MB of room left, the card's use rose by 1200 MB over
+/// the next minute and passed its budget).
+const GROW_ROOM: u64 = 512 << 20;
 /// Whether a storage read the layer serves, not finished, writes `[at, at +
 /// len)` (`ocean_bay_hle` dstorage `destination_in_flight`).
 static IN_FLIGHT: OnceLock<fn(usize, usize) -> bool> = OnceLock::new();
@@ -198,16 +203,17 @@ fn auto_stream_budget(asked: u64, process_budget: u64, physical: u64) -> u64 {
 
 /// The pool budget `budget`, lowered from the title's `most`, raised for a
 /// hand-out of `need` bytes over the `used`: by whole [`GROW_STEP`]s where
-/// the card has `room` for them, else by the hand-out alone; never over the
-/// title's own. `None`: not lowered, at the title's own, or no room on the
-/// card (the hand-out is refused, as the title's pager would).
+/// the card has `room` for them and [`GROW_ROOM`] beside, else by the
+/// hand-out alone; never over the title's own. `None`: not lowered, at the
+/// title's own, or no room on the card (the hand-out is refused, as the
+/// title's pager would).
 fn grown(budget: u64, used: u64, need: u64, most: u64, room: u64) -> Option<u64> {
     let least = (used.checked_add(need)?.checked_add(0xFFFF)?) & !0xFFFF;
     if least > most || least <= budget {
         return None;
     }
     let stepped = least.div_ceil(GROW_STEP).saturating_mul(GROW_STEP).min(most);
-    [stepped, least].into_iter().find(|raised| raised - budget <= room)
+    [stepped, least].into_iter().find(|raised| (raised - budget).saturating_add(GROW_ROOM) <= room)
 }
 
 /// The budget the launch asked for (`ocean-bay run --stream-budget`) takes
@@ -1167,8 +1173,9 @@ mod tests {
         // Room for a step: a whole step over the use.
         assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 840 * MIB), Some(1792 * MIB));
         // Room for the hand-out only: just it, in 64 KiB.
-        assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 2 * MIB), Some(1740 * MIB));
-        // No room, not lowered (most 0), or at the title's own: refused.
+        assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 514 * MIB), Some(1740 * MIB));
+        // No room beside what the card keeps, not lowered (most 0), or at the title's own: refused.
+        assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 400 * MIB), None);
         assert_eq!(grown(1739 * MIB, 1739 * MIB, MIB, 6236 * MIB, 0), None);
         assert_eq!(grown(6236 * MIB, 6236 * MIB, MIB, 0, 840 * MIB), None);
         assert_eq!(grown(6236 * MIB, 6236 * MIB, MIB, 6236 * MIB, 840 * MIB), None);
