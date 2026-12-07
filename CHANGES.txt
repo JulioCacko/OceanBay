@@ -166,3 +166,9 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   return in the middle of a wave; water volumetrics, projected decals and the final composite
   guarded against NaN and zero; the particle light atlas takes its gradients from the quad's
   finite lanes. Compiled by dxc; NOT yet seen in play.
+- BCPack on AVX2 (bcpackvx2.rs, from foxhound through DILIH e4d8ad75c): the rANS lanes of the
+  texture decoder, byte for byte the scalar lanes by its test; found at run time, scalar
+  without it or with OCEAN_BAY_BCPACK_SCALAR=1. The store of decoded textures is emptied once
+  (the decoder's identity changed).
+- Crash memory dump (crash_dump.rs): a minidump beside the crash log, written by a parked
+  thread, the newest 3 kept. OCEAN_BAY_CRASH_DUMP=small (default, about 250 MB) | full | 0.
