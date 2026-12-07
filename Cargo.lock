@@ -333,6 +333,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "thiserror",
+ "tracing",
  "tracing-subscriber",
 ]
 
@@ -387,6 +388,7 @@ dependencies = [
  "opus-pure",
  "tempfile",
  "tracing",
+ "windows",
  "windows-sys",
  "zlib-rs",
 ]
