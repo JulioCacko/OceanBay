@@ -261,3 +261,14 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   OCEAN_BAY_CARD_TIMES' kinds moved up to make room for the three places.
   Not taken: V4's feed merge (heapfeed\merge.rs, copy_send_disjoint) and its counters.
   NOT yet seen in play.
+- Rows keep, the gpu side (crates\ocean-bay-gpu):
+  mips\rowskeep.rs and mips.rs keep_rows / kept_rows: OCEAN_BAY_ROWS_KEEP=report|1 keeps the
+  first bytes of a loaded texture's placement, as the title placed them, for the title's CPU
+  row reader, to be served where the layer's rebuild of the placement fails (1) or only
+  compared with it (report); forgotten for good once a resource object is asked for at the
+  handle (had_object), counted with a `rows keep` line at exit. Off in the code, as V4's code
+  has it (V4 turns it on in its defaults table, not here). Nothing calls keep_rows or
+  kept_rows yet: that is apps\ocean-bay\src\mips.rs, not ported here.
+  OceanBay's row_prefix / placed_row_prefix (the same bytes, upstream's form, served first)
+  stays as it was; with the switch on, both keeps hold their copy.
+  NOT yet seen in play.
