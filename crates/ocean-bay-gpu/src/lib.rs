@@ -157,8 +157,9 @@ pub mod wcdemand;
 mod writers;
 
 pub use host::{
-    alt_enter, ask_fullscreen, cursor_free, on_alt_enter, on_every_report, on_failure, on_frame_thread, on_report,
-    on_window_input, on_wine, window_input,
+    WindowMessageHandler, alt_enter, ask_fullscreen, cursor_free, dispatch_presenter_message, on_alt_enter,
+    on_every_report, on_failure, on_frame_thread, on_presenter_message, on_report, on_window_input, on_wine,
+    window_input,
 };
 pub use hostmem::title_wc_heap;
 pub use stall::exit_summaries;
