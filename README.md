@@ -80,7 +80,7 @@ Both the **untouched original `ocean-bay` release (`1c2a608`)** and **OceanBay**
 
 ## Reporting Bugs (`ocean-bay zip-logs`)
 
-If you hit an issue not covered above, generate a sanitized log archive (your **Windows username is automatically stripped**):
+If you hit an issue not covered above, generate a log archive. Before sharing, check file names and contents for personal information. The tool masks common Windows and Linux profile paths in text.
 
 ```powershell
 & "C:\path\to\OceanBay\bin\ocean-bay.exe" zip-logs
