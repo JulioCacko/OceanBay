@@ -303,3 +303,9 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   after the device is set) where V4 calls its mfg_unlock; the swap chain's buffer count is
   OceanBay's buffers() (OCEAN_BAY_SWAP_BUFFERS, Wine) plus Skodar's one.
   NOT yet seen in play.
+- The identity check passes again (crates\ocean-bay-formats, crates\ocean-bay-gpu):
+  bcpack.rs and bcpack\avx2.rs name the earlier fork in capitals, as a credit marker, where
+  they named it in lowercase (bcpack.rs's IDENTITY holds its own bytes: the store of decoded
+  results is emptied once). hdr.rs no longer reads DARNER_HDR, DARNER_HDR_PAPER_WHITE and
+  DARNER_HDR_MAX_NITS: another fork's prefix is not carried here; OCEAN_BAY_HDR,
+  OCEAN_BAY_HDR_PAPER_WHITE and OCEAN_BAY_HDR_MAX_NITS are as they were.

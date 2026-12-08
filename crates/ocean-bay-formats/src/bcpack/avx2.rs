@@ -3,7 +3,7 @@
 //! which no lane can reach a fragment's end run without its checks, the
 //! round's input bytes scattered to the lanes with one shuffle and the
 //! symbols written with one blend, and each model's decode tables in one
-//! block. Ported from readmet3xt-lab/foxhound (Texbirds' 2262afb,
+//! block. Ported from FOXHOUND (Texbirds' 2262afb,
 //! `lanes_slice_avx2`), GPL-3.0. Its output is the scalar lanes' byte for
 //! byte (the tests in `super::tests` check it on every layout). Ported to
 //! ocean-bay from DropItLikeItsHot e4d8ad75c (`dilih-formats` `bcpack/avx2.rs`).

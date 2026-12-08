@@ -44,7 +44,7 @@ const BUILTIN: &[u8] = include_bytes!("bcpack-tables.bin");
 pub const IDENTITY: [&[u8]; 3] =
     [include_bytes!("bcpack.rs"), include_bytes!("bcpack/avx2.rs"), BUILTIN];
 
-// x86_64 only, like the rest of the workspace. (GIMZZY V4, from foxhound through DILIH e4d8ad75c.)
+// x86_64 only, like the rest of the workspace. (GIMZZY V4, from FOXHOUND through DILIH e4d8ad75c.)
 mod avx2;
 
 /// Bytes of the table file (see [`Tables::parse`]).
