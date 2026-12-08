@@ -144,7 +144,23 @@ pub extern "system" fn CreateWindowExW(
         )
     };
     hook(hwnd);
+    save_on_console_close();
     hwnd
+}
+
+/// Upstream #2514 (through GIMZZY V4): closing the console window ends the process without
+/// [`end`], so the compiled pipelines are saved from the console's handler first.
+fn save_on_console_close() {
+    use windows_sys::Win32::System::Console::SetConsoleCtrlHandler;
+    unsafe extern "system" fn handler(_event: u32) -> i32 {
+        ocean_bay_gpu::pipeline::save_pipeline_cache_within(std::time::Duration::from_millis(500));
+        0 // not handled: the default ends the process
+    }
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    // SAFETY: a handler that lives as long as the process.
+    ONCE.call_once(|| unsafe {
+        SetConsoleCtrlHandler(Some(handler), 1);
+    });
 }
 
 /// See [`CreateWindowExW`].
