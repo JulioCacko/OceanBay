@@ -24,6 +24,7 @@
 
 mod extra;
 mod file;
+mod launcher;
 mod look;
 mod menu;
 mod share;
@@ -423,6 +424,20 @@ fn ours_status(target: Target) -> String {
 }
 
 pub use extra::{set_by_menu, shader_heap_is};
+
+/// Every option of the F10 menu that keeps a value, one tab-separated line
+/// each, with the value kept beside the settings file at `settings`
+/// (`ocean-bay settings list`, the launcher's page of the menu's options).
+pub fn menu_rows(settings: &Path) -> String {
+    launcher::rows(settings)
+}
+
+/// Each `key = value` written where the menu keeps it: the settings file at
+/// `settings`, the menu's own file beside it or `controls.ini`
+/// (`ocean-bay settings set`). Nothing is written if one is refused.
+pub fn set_menu_values(settings: &Path, pairs: &[(String, String)]) -> Result<(), String> {
+    launcher::set(settings, pairs)
+}
 
 /// The menu's own file beside the settings file (`menu::menu_file`).
 fn menu_path(settings: &Path) -> PathBuf {

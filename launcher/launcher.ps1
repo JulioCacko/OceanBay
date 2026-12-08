@@ -42,6 +42,9 @@ $texts = @{
         subtitle = 'Xbox Series compatibility layer for Windows (Direct3D 12)'
         ready = 'Ready to play'; missing = 'Something is missing: see Game'; missing_tip = 'Click to see the Status list on the Game page'
         tab_game = 'Game'; tab_display = 'Display'; tab_quality = 'Quality'; tab_controls = 'Controls'; tab_advanced = 'Advanced'; tab_tools = 'Tools'; tab_ach = 'Achievements'
+        tab_menu = 'Game menu'; grp_m_picture = 'Picture'; grp_m_start = 'At the next start'; grp_m_untested = 'Untested'
+        menu_page_note = 'Every option of the F10 menu the other pages do not have, as the menu lists them. A change is written at once; F10 in the game still changes them.'
+        menu_page_none = 'Choose the game folder (Game page) to see these options.'; m_menu_set = 'Not written:`n`n{0}'
         grp_game = 'Game'; grp_status = 'Status'; grp_window = 'Window and picture'; grp_frame = 'Frames and light'
         grp_aa = 'Anti-aliasing and upscaling'; grp_memory = 'Card memory'; grp_input = 'Input'; grp_mouse = 'Mouse'; grp_pad = 'Gamepad'
         grp_debug = 'Diagnostics'; grp_pipelines = 'Shaders and pipelines'; grp_extra = 'More variables'
@@ -126,6 +129,7 @@ $texts = @{
         v_fsr_native = 'FSR native (anti-aliasing only)'; v_fsr_quality = 'FSR Quality (67%)'; v_fsr_balanced = 'FSR Balanced (58%)'
         v_fsr_performance = 'FSR Performance (50%)'; v_game_taa = 'The game''s own TAA'
         v_dlss_native = 'DLSS native (DLAA)'; v_dlss_quality = 'DLSS Quality (67%)'; v_dlss_balanced = 'DLSS Balanced (58%)'; v_dlss_performance = 'DLSS Performance (50%)'
+        v_dlss_ultra = 'DLSS Ultra Performance (33%)'; v_fsr_ultra = 'FSR Ultra Performance (33%)'
         dlss_missing = 'not there: Get it, or the FSR choices'
         v_newest = 'Newest'; v_sharp_default = 'FSR default'; v_off = 'Off'; v_off_f = 'Off'; v_max = 'strongest'
         v_full = 'Full'; v_1down = '1 level lower'; v_2down = '2 levels lower'; v_default = 'Default'; v_sens_default = 'default'
@@ -142,6 +146,9 @@ $texts = @{
         subtitle = 'Camada de compatibilidade Xbox Series para Windows (Direct3D 12)'
         ready = 'Pronto para jogar'; missing = 'Falta algo: veja Jogo'; missing_tip = 'Clique para ver a lista de Status na página Jogo'
         tab_game = 'Jogo'; tab_display = 'Tela'; tab_quality = 'Qualidade'; tab_controls = 'Controles'; tab_advanced = 'Avançado'; tab_tools = 'Ferramentas'; tab_ach = 'Conquistas'
+        tab_menu = 'Menu do jogo'; grp_m_picture = 'Imagem'; grp_m_start = 'Na próxima abertura'; grp_m_untested = 'Não testados'
+        menu_page_note = 'Todas as opções do menu F10 que as outras páginas não têm, como o menu as lista. Uma mudança é gravada na hora; no jogo, o F10 ainda as muda.'
+        menu_page_none = 'Escolha a pasta do jogo (página Jogo) para ver estas opções.'; m_menu_set = 'Não gravado:`n`n{0}'
         grp_game = 'Jogo'; grp_status = 'Status'; grp_window = 'Janela e imagem'; grp_frame = 'Quadros e luz'
         grp_aa = 'Antialiasing e upscaling'; grp_memory = 'Memória da placa'; grp_input = 'Entrada'; grp_mouse = 'Mouse'; grp_pad = 'Controle'
         grp_debug = 'Diagnóstico'; grp_pipelines = 'Shaders e pipelines'; grp_extra = 'Mais variáveis'
@@ -226,6 +233,7 @@ $texts = @{
         v_fsr_native = 'FSR nativo (só antialiasing)'; v_fsr_quality = 'FSR Qualidade (67%)'; v_fsr_balanced = 'FSR Equilibrado (58%)'
         v_fsr_performance = 'FSR Desempenho (50%)'; v_game_taa = 'TAA do próprio jogo'
         v_dlss_native = 'DLSS nativo (DLAA)'; v_dlss_quality = 'DLSS Qualidade (67%)'; v_dlss_balanced = 'DLSS Equilibrado (58%)'; v_dlss_performance = 'DLSS Desempenho (50%)'
+        v_dlss_ultra = 'DLSS Ultra Desempenho (33%)'; v_fsr_ultra = 'FSR Ultra Desempenho (33%)'
         dlss_missing = 'ausente: Baixar, ou as opções de FSR'
         v_newest = 'Mais nova'; v_sharp_default = 'Padrão do FSR'; v_off = 'Desligado'; v_off_f = 'Desligada'; v_max = 'máxima'
         v_full = 'Completo'; v_1down = '1 nível abaixo'; v_2down = '2 níveis abaixo'; v_default = 'Padrão'; v_sens_default = 'padrão'
@@ -597,35 +605,17 @@ function Get-MenuChoices($s, $layer) {
     if ($s.language -eq 'auto') { $file.language = 'default' } else { $file.language = $s.language }
     $file.resolution = $s.resolution
     $file.frame_rate = $s.frame_rate
-    $modes = @{ 'fsr native' = 'native'; 'fsr quality' = 'quality'; 'fsr balanced' = 'balanced'; 'fsr performance' = 'performance' }
-    $dlssModes = @{ 'dlss native' = 'native'; 'dlss quality' = 'quality'; 'dlss balanced' = 'balanced'; 'dlss performance' = 'performance' }
-    # A DLSS choice with no DLSS here (the DLL not fetched, or another card now): the same mode by FSR.
+    # The upscaler's choice is '<upscaler> <mode>' (dlss, dlss-rr or fsr), frame generation's
+    # '<generator> <count>x'. A DLSS choice with no DLSS here (the DLL not fetched, or another card now):
+    # the same mode by FSR.
     $up = $s.upscaler
-    if ($dlssModes.ContainsKey($up) -and -not (Test-Dlss $layer)) { $up = 'fsr ' + $dlssModes[$up] }
-    if ($dlssModes.ContainsKey($up)) {
-        $file.upscaler = 'dlss'
-        $file.upscaler_mode = $dlssModes[$up]
+    if ($up -match '^dlss(-rr)? (.+)$' -and -not (Test-Dlss $layer)) { $up = 'fsr ' + $Matches[2] }
+    if ($up -match '^(dlss|dlss-rr|fsr) (native|quality|balanced|performance|ultra performance)$' -and ($Matches[1] -ne 'fsr' -or (Test-Fsr $layer))) {
+        $file.upscaler = $Matches[1]
+        $file.upscaler_mode = $Matches[2]
         $file.upscaler_sharpening = $s.sharpening
-        switch ($s.frame_generation) {
-            'dlss 2x' { $file.frame_generator = 'dlss'; $file.frame_generation = '2x' }
-            'fsr 2x' { $file.frame_generator = 'fsr'; $file.frame_generation = '2x' }
-            'mvfg 2x' { $file.frame_generator = 'mvfg'; $file.frame_generation = '2x' }
-            'mvfg 3x' { $file.frame_generator = 'mvfg'; $file.frame_generation = '3x' }
-            'mvfg 4x' { $file.frame_generator = 'mvfg'; $file.frame_generation = '4x' }
-            default { $file.frame_generation = 'off' }
-        }
-    } elseif ($modes.ContainsKey($up) -and (Test-Fsr $layer)) {
-        $file.upscaler = 'fsr'
-        $file.upscaler_mode = $modes[$up]
-        $file.upscaler_sharpening = $s.sharpening
-        switch ($s.frame_generation) {
-            'dlss 2x' { $file.frame_generator = 'dlss'; $file.frame_generation = '2x' }
-            'fsr 2x' { $file.frame_generator = 'fsr'; $file.frame_generation = '2x' }
-            'mvfg 2x' { $file.frame_generator = 'mvfg'; $file.frame_generation = '2x' }
-            'mvfg 3x' { $file.frame_generator = 'mvfg'; $file.frame_generation = '3x' }
-            'mvfg 4x' { $file.frame_generator = 'mvfg'; $file.frame_generation = '4x' }
-            default { $file.frame_generation = 'off' }
-        }
+        if ($s.frame_generation -match '^(dlss|fsr|mvfg|skodar) ([2-6]x)$') { $file.frame_generator = $Matches[1]; $file.frame_generation = $Matches[2] }
+        else { $file.frame_generation = 'off' }
     } else {
         $file.upscaler = 'off'
         $file.frame_generation = 'off'
@@ -684,7 +674,7 @@ function Get-Environment($s, $layer, [bool]$filesWritten) {
             frame_generator = 'OCEAN_BAY_FRAME_GENERATOR'; texture_detail = 'OCEAN_BAY_TEXTURE_DETAIL'; first_person = 'OCEAN_BAY_FIRST_PERSON'
             prompts = 'OCEAN_BAY_PROMPTS'; controls = 'OCEAN_BAY_CONTROLS'
             ds_triggers = 'OCEAN_BAY_DS_TRIGGERS'; perf_overlay = 'OCEAN_BAY_PERF_OVERLAY' }
-        $scales = @{ native = '1'; quality = '0.667'; balanced = '0.58'; performance = '0.5' }
+        $scales = @{ native = '1'; quality = '0.667'; balanced = '0.58'; performance = '0.5'; 'ultra performance' = '0.333' }
         foreach ($pair in @($c.File.GetEnumerator()) + @($c.Menu.GetEnumerator())) {
             if ($pair.Key -eq 'upscaler_mode') { $e.OCEAN_BAY_UPSCALER_SCALE = $scales[$pair.Value]; continue }
             if ($pair.Value -ne 'default' -and $names.ContainsKey($pair.Key)) { $e[$names[$pair.Key]] = $pair.Value }
@@ -1463,6 +1453,7 @@ function Select-Page([int]$i) {
     foreach ($it in $pages[$i].Items) { if ($it.K -eq 'card' -and -not $it.Hidden) { $row = $it.Panel; break } }
     Set-Hot $row
     if ($pages[$i].Id -eq 'achievements') { Start-AchShow }
+    if ($pages[$i].Id -eq 'menu') { Update-MenuPage }
     if ($help) { $help.Invalidate() }
 }
 
@@ -1651,8 +1642,8 @@ $recoCard = Add-Card $pgGame $T.reco $T.reco_wait $recoButton
 $recoButton.Add_Click({ Show-Recommendation })
 $cConsole = New-Picker @('series-x', 'series-s') @($T.v_series_x, $T.v_series_s) $settings.console
 [void](Add-Card $pgGame $T.console $T.console_note $cConsole)
-$cLanguage = New-Picker @('auto', 'en', 'pt-BR', 'es', 'de', 'fr', 'pl', 'tr', 'zh-CN', 'zh-TW') `
-    @($T.v_lang_auto, 'English', 'Português (Brasil)', 'Español', 'Deutsch', 'Français', 'Polski', 'Türkçe', '中文 (简体)', '中文 (繁體)') $settings.language
+$cLanguage = New-Picker @('auto', 'en', 'pt-BR', 'es', 'de', 'fr', 'it', 'pl', 'tr', 'ru', 'zh-CN', 'zh-TW') `
+    @($T.v_lang_auto, 'English', 'Português (Brasil)', 'Español', 'Deutsch', 'Français', 'Italiano', 'Polski', 'Türkçe', 'Русский', '中文 (简体)', '中文 (繁體)') $settings.language
 [void](Add-Card $pgGame $T.game_language $T.game_language_note $cLanguage)
 $cPrompts = New-Picker @('xbox', 'auto', 'playstation', 'keys') @($T.v_xbox, $T.v_prompts_auto, $T.v_playstation, $T.v_keys) $settings.prompts
 [void](Add-Card $pgGame $T.prompts $T.prompts_note $cPrompts)
@@ -1780,7 +1771,7 @@ $resLabels = @($T.v_res_default) + @($resSizes | ForEach-Object { ($_ -replace '
 $cRes = New-Picker (@('default') + $resSizes) $resLabels $settings.resolution
 [void](Add-Card $pgDisplay $T.resolution $T.resolution_note $cRes)
 [void](Add-Head $pgDisplay $T.grp_frame)
-$cRate = New-Picker @('30', '40', '60') @('30 FPS', '40 FPS', '60 FPS') $settings.frame_rate
+$cRate = New-Picker @('30', '40', '60', '120', '240') @('30 FPS', '40 FPS', '60 FPS', '120 FPS', '240 FPS') $settings.frame_rate
 [void](Add-Card $pgDisplay $T.rate $T.rate_note $cRate)
 $cHdr = New-Toggle $settings.hdr
 [void](Add-Card $pgDisplay $T.hdr $T.hdr_note $cHdr)
@@ -1824,11 +1815,14 @@ foreach ($pre in @(@($T.pre_best, 'fsr native', $T.v_fsr_native), @($T.pre_balan
 }
 $presetBox.Size = New-Object Drawing.Size(($px0 - (Px 6)), (Px 30))
 [void](Add-Head $pgQuality $T.grp_aa $presetBox)
-$upValues = @('fsr native', 'fsr quality', 'fsr balanced', 'fsr performance', 'game taa')
-$upLabels = @($T.v_fsr_native, $T.v_fsr_quality, $T.v_fsr_balanced, $T.v_fsr_performance, $T.v_game_taa)
+$upValues = @('fsr native', 'fsr quality', 'fsr balanced', 'fsr performance', 'fsr ultra performance', 'game taa')
+$upLabels = @($T.v_fsr_native, $T.v_fsr_quality, $T.v_fsr_balanced, $T.v_fsr_performance, $T.v_fsr_ultra, $T.v_game_taa)
 if ($hasNvidia) {
-    $upValues = @('dlss native', 'dlss quality', 'dlss balanced', 'dlss performance') + $upValues
-    $upLabels = @($T.v_dlss_native, $T.v_dlss_quality, $T.v_dlss_balanced, $T.v_dlss_performance) + $upLabels
+    # DLSS, then DLSS Ray Reconstruction (dlss-rr) at the same render sizes.
+    $dlssLabels = @($T.v_dlss_native, $T.v_dlss_quality, $T.v_dlss_balanced, $T.v_dlss_performance, $T.v_dlss_ultra)
+    $dlssModes = @('native', 'quality', 'balanced', 'performance', 'ultra performance')
+    $upValues = @($dlssModes | ForEach-Object { "dlss $_" }) + @($dlssModes | ForEach-Object { "dlss-rr $_" }) + $upValues
+    $upLabels = $dlssLabels + @($dlssLabels | ForEach-Object { $_ -replace '^DLSS', 'DLSS RR' }) + $upLabels
 }
 $cUp = New-Picker $upValues $upLabels $settings.upscaler
 $itUp = Add-Card $pgQuality $T.upscaler $T.upscaler_note $cUp
@@ -1837,8 +1831,10 @@ $itFsrV = Add-Card $pgQuality $T.fsr_version $T.fsr_version_note $cFsrV
 $cSharp = New-Picker @('default', 'off', '0.2', '0.4', '0.6', '0.8', '1') `
     @($T.v_sharp_default, $T.v_off_f, (Format-Num '0.2'), (Format-Num '0.4'), (Format-Num '0.6'), (Format-Num '0.8'), ('1 ({0})' -f $T.v_max)) $settings.sharpening
 $itSharp = Add-Card $pgQuality $T.sharpening $T.sharpening_note $cSharp
-$fgValues = @('off', 'fsr 2x', 'mvfg 2x', 'mvfg 3x', 'mvfg 4x'); $fgLabels = @($T.v_off_f, 'FSR 2×', 'MVFG 2×', 'MVFG 3×', 'MVFG 4×')
-if ($hasNvidia) { $fgValues += 'dlss 2x'; $fgLabels += 'DLSS 2×' }
+# The menu's generators and counts (FSR makes one picture a frame; DLSS and Skodar on NVIDIA only).
+$fgValues = @('off', 'fsr 2x'); $fgLabels = @($T.v_off_f, 'FSR 2×')
+$fgGens = @('mvfg'); if ($hasNvidia) { $fgGens += @('dlss', 'skodar') }
+foreach ($g in $fgGens) { foreach ($n in 2..6) { $fgValues += "$g ${n}x"; $fgLabels += ('{0} {1}×' -f $g.ToUpperInvariant(), $n) } }
 $cFg = New-Picker $fgValues $fgLabels $settings.frame_generation
 $itFg = Add-Card $pgQuality $T.framegen $T.framegen_note $cFg
 $fsrBanner = Add-Banner $pgQuality ''
@@ -1907,6 +1903,80 @@ $itExtra = Add-Card $pgAdvanced $T.extra_title $T.extra $null
 $itExtra.Panel.Controls.Add($extraField)
 $itExtra.Wide = $true
 $itExtra.Arrange = { param($x, $y, $w) $extraField.SetBounds($x, $y, $w, (Px 32)); return (Px 32) }
+
+# --- Game menu ----------------------------------------------------------------------------------------
+# Every option of the F10 menu that keeps a value and that the pages above do not set, from
+# `ocean-bay settings list` (the menu's own table): what the menu offers, the launcher offers. A change
+# is written at once by `ocean-bay settings set`, where the menu keeps it (settings.ini, the menu's own
+# file, controls.ini), so the menu in the game shows it and can change it again.
+$pgMenu = New-Page 'menu' $T.tab_menu 0xE713
+$menuBanner = Add-Banner $pgMenu $T.menu_page_none
+# What the pages above set (Get-MenuChoices, Get-Environment, the command line): left out here.
+$menuCovered = @('language', 'resolution', 'frame_rate', 'upscaler', 'upscaler_mode', 'upscaler_sharpening', 'exposure',
+    'frame_generation', 'frame_generator', 'fullscreen', 'texture_detail', 'first_person',
+    'controls', 'prompts', 'ds_triggers', 'perf_overlay', 'sensitivity', 'invert_y', 'stream_budget')
+$menuPickers = @{}
+# Runs `ocean-bay settings <what> "<game exe>" <pairs>`: its output's lines, or $null (and why, in
+# $script:menuWhy) when it failed.
+function Invoke-MenuTool([string]$what, [string[]]$pairs = @()) {
+    $script:menuWhy = ''
+    if (-not $layer) { return $null }
+    $exe = Join-Path $gameBox.Text.Trim() 'game_scarlett_master.exe'
+    if ((Get-GameExe $gameBox.Text.Trim()).State -ne 'ok') { return $null }
+    $env:OCEAN_BAY_DATA_DIR = Join-Path $layer.Home 'data'
+    $out = [IO.Path]::GetTempFileName(); $err = [IO.Path]::GetTempFileName()
+    try {
+        $arguments = @('settings', $what, ('"{0}"' -f $exe)) + @($pairs | ForEach-Object { '"{0}"' -f $_ })
+        $p = Start-Process -FilePath $layer.Exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+        if ($p.ExitCode -ne 0) {
+            $script:menuWhy = @(Get-Content -LiteralPath $err | Where-Object { $_ -match 'Error|error' } | Select-Object -Last 3) -join "`n"
+            return $null
+        }
+        return [IO.File]::ReadAllLines($out, [Text.Encoding]::UTF8)
+    } finally { Remove-Item -LiteralPath $out, $err -Force -ErrorAction SilentlyContinue }
+}
+# One row of `settings list`: store, key, page, label, value, value=name|...
+function ConvertFrom-MenuRow([string]$line) {
+    $f = $line -split "`t"
+    if ($f.Count -ne 6) { return $null }
+    $values = @(); $names = @()
+    foreach ($pair in ($f[5] -split '\|')) { $v, $n = $pair -split '=', 2; $values += $v; $names += $n }
+    return @{ Store = $f[0]; Key = $f[1]; Page = $f[2]; Label = $f[3]; Value = $f[4]; Values = $values; Names = $names }
+}
+# Builds the page the first time the game folder is known; later, the values kept now (F10 in the game
+# may have changed them).
+function Update-MenuPage {
+    $lines = Invoke-MenuTool 'list'
+    if ($null -eq $lines) { return }
+    $rows = @($lines | ForEach-Object { ConvertFrom-MenuRow $_ } | Where-Object { $_ -and $menuCovered -notcontains $_.Key })
+    if ($menuPickers.Count -gt 0) {
+        foreach ($r in $rows) { if ($menuPickers.ContainsKey($r.Key)) { Set-Pick $menuPickers[$r.Key] $r.Value } }
+        return
+    }
+    $menuBanner.Text.Text = $T.menu_page_note
+    foreach ($group in @(@('picture', $T.grp_m_picture), @('start', $T.grp_m_start), @('untested', $T.grp_m_untested))) {
+        $in = @($rows | Where-Object { $_.Page -eq $group[0] })
+        if (-not $in) { continue }
+        [void](Add-Head $pgMenu $group[1])
+        foreach ($r in $in) {
+            $c = New-Picker $r.Values $r.Names $r.Value
+            $c.Tag.Key = $r.Key; $c.Tag.Kept = $r.Value
+            $c.Tag.OnChange = {
+                param($b)
+                $to = Get-Pick $b
+                if ($null -eq (Invoke-MenuTool 'set' @(('{0}={1}' -f $b.Tag.Key, $to)))) {
+                    [void][Windows.Forms.MessageBox]::Show(($T.m_menu_set.Replace('`n', "`n") -f $script:menuWhy), 'OceanBay', 'OK', 'Warning')
+                    Set-Pick $b $b.Tag.Kept
+                    return
+                }
+                $b.Tag.Kept = $to
+            }
+            $menuPickers[$r.Key] = $c
+            [void](Add-Card $pgMenu $r.Label ('{0} ({1})' -f $r.Label, $r.Key) $c)
+        }
+    }
+    if ($pgMenu.Panel.Visible) { Layout-Page $pgMenu }
+}
 
 # --- Tools --------------------------------------------------------------------------------------------
 $pgTools = New-Page 'tools' $T.tab_tools 0xE90F
