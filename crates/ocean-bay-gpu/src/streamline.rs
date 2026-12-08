@@ -337,6 +337,12 @@ pub fn status() -> Option<String> {
 /// Sets Streamline up for `device`: right after the host device is made,
 /// before any swap chain.
 pub(crate) fn init(device: &ID3D12Device) {
+    if crate::dlssfg::skodar_asked() {
+        // Skodar (`crate::skodar`, GIMZZY V4) loads Streamline itself: only one of them can.
+        let _ = API.set(Err("Skodar is the frame generator; it loads Streamline itself".to_owned()));
+        tracing::info!("Streamline: not set up here; Skodar is the frame generator and loads Streamline itself");
+        return;
+    }
     let found = API.get_or_init(|| load(device));
     match found {
         Ok(_) => tracing::info!(
@@ -536,7 +542,7 @@ fn load(device: &ID3D12Device) -> Result<Api, String> {
 
 /// Checks the Authenticode signature of `path` (`WinVerifyTrust`, no
 /// prompt, no revocation lookup).
-fn verify_signature(path: &std::path::Path) -> Result<(), String> {
+pub(crate) fn verify_signature(path: &std::path::Path) -> Result<(), String> {
     #[repr(C)]
     struct FileInfo {
         size: u32,

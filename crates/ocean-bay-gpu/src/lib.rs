@@ -30,6 +30,7 @@ mod pix;
 mod posfetch;
 mod made;
 mod heaps;
+mod skodar;
 mod sparse;
 pub mod cardmem;
 mod cardshare;

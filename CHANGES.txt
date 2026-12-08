@@ -285,3 +285,21 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   and at exit. Off unless set: with the switch unset every allocator path is the stock one.
   OceanBay's D3D12MemAlloc.cpp and .h were V3's as they were, so the patch went in whole.
   NOT yet seen in play.
+- Skodar, DLSS frame generation through Streamline's own swap chain (crates\ocean-bay-gpu):
+  skodar.rs and skodar\abi.rs (Streamline's C ABI, from Darner): with frame generator 4
+  (Skodar; dlssfg::ask_generator(Some(4)), read when the host device is made) Streamline is
+  loaded before the device (OCEAN_BAY_SKODAR_PATH, else OCEAN_BAY_STREAMLINE_PATH or
+  OCEAN_BAY_STREAMLINE_DIR, else streamline beside the program; its signature checked), the
+  graphics queue is made through its proxy of the device and the swap chain through its
+  proxy of the factory, with one back buffer more; the frame's depth and motion vector
+  copies (four sets in turn: Streamline reads them after the present) are tagged at the
+  host's own present, and Streamline's swap chain makes, shows and paces the frames. Reflex
+  goes through Skodar's Streamline (its sleep, markers and mode); the layer's own Streamline
+  is not set up then (only one of them can load it). Anything missing: the layer runs as
+  without it, with a line saying why. Off unless asked: nothing asks for 4 yet (the
+  settings' frame_generator choice and its menu row are not ported here).
+  Changed against V4: OceanBay's generator 3 is MVFG, so Skodar is 4, not 3; the RTX 40
+  unlock is OceanBay's (crate::mfg: effective_max_generated, try_unlock_loaded_providers
+  after the device is set) where V4 calls its mfg_unlock; the swap chain's buffer count is
+  OceanBay's buffers() (OCEAN_BAY_SWAP_BUFFERS, Wine) plus Skodar's one.
+  NOT yet seen in play.

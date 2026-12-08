@@ -2212,6 +2212,8 @@ fn create() -> windows::core::Result<Host> {
     // And NVIDIA's driver applies this program's profile to the process,
     // which has the shader heap setting from here on.
     crate::nvprofile::apply();
+    // And Skodar (Streamline), where its frame generation was chosen (GIMZZY V4).
+    crate::skodar::init();
     // SAFETY: plain D3D12 object creation with valid descriptions.
     unsafe {
         // The debug layer under its switch, in every build: a fault that
@@ -2300,10 +2302,14 @@ fn create() -> windows::core::Result<Host> {
         let messages = debug
             .then(|| device.cast::<ID3D12InfoQueue>().ok())
             .flatten();
-        let queue: ID3D12CommandQueue = device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
-            Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
-            ..Default::default()
-        })?;
+        // Through Skodar's (Streamline's) proxy of the device where its frame generation runs.
+        let queue: ID3D12CommandQueue = match crate::skodar::device_made(&device) {
+            Some(native) => native,
+            None => device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
+                Type: D3D12_COMMAND_LIST_TYPE_DIRECT,
+                ..Default::default()
+            })?,
+        };
         let compute: ID3D12CommandQueue = device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
             Type: crate::queues::COMPUTE_TYPE,
             ..Default::default()
@@ -13760,6 +13766,12 @@ fn buffers() -> u32 {
         BUFFERS
     }
 }
+/// The swap chain's back buffers: one more where Skodar's Streamline presents
+/// through it (GIMZZY V4).
+pub(crate) fn swap_chain_buffer_count() -> u32 {
+    crate::dlssfg::swap_chain_buffers(buffers())
+}
+
 /// Whether the swap chain was made to present without waiting for the
 /// screen's refresh and with tearing allowed (the system says it can:
 /// `DXGI_FEATURE_PRESENT_ALLOW_TEARING`). A present that names it goes to the
@@ -14088,7 +14100,7 @@ impl Host {
             // SAFETY: no back buffer is held; every submission was waited for.
             let resized = unsafe {
                 p.swap_chain
-                    .ResizeBuffers(buffers(), width, height, format, swap_chain_flags())
+                    .ResizeBuffers(swap_chain_buffer_count(), width, height, format, swap_chain_flags())
             };
             match resized {
                 Ok(()) => {
@@ -14230,6 +14242,7 @@ impl Host {
                 if flown != 0 {
                     present_ahead(flown, air, called.elapsed());
                 }
+                crate::skodar::presented();
             }
             p.meter.frame(p.hwnd);
             #[cfg(feature = "diagnostics")]
@@ -14309,14 +14322,29 @@ impl Host {
                     Quality: 0,
                 },
                 BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
-                BufferCount: buffers(),
+                BufferCount: swap_chain_buffer_count(),
                 SwapEffect: DXGI_SWAP_EFFECT_FLIP_DISCARD,
                 Flags: swap_chain_flags().0 as u32,
                 ..Default::default()
             };
-            let swap_chain = factory
-                .CreateSwapChainForHwnd(&self.queues[crate::queues::GRAPHICS], hwnd, &desc, None, None)?
-                .cast::<IDXGISwapChain3>()?;
+            // Through Skodar's (Streamline's) proxies where its frame generation runs.
+            let proxied = crate::skodar::swap_chain_factory(&factory).map(|(proxy, queue)| {
+                proxy.CreateSwapChainForHwnd(&queue, hwnd, &desc, None, None).and_then(|s| s.cast::<IDXGISwapChain3>())
+            });
+            let swap_chain = match proxied {
+                Some(Ok(swap_chain)) => {
+                    crate::skodar::swap_chain_made(true, None);
+                    swap_chain
+                }
+                made => {
+                    if let Some(Err(e)) = &made {
+                        crate::skodar::swap_chain_made(false, Some(e));
+                    }
+                    factory
+                        .CreateSwapChainForHwnd(&self.queues[crate::queues::GRAPHICS], hwnd, &desc, None, None)?
+                        .cast::<IDXGISwapChain3>()?
+                }
+            };
             crate::hdr::apply_swap_chain(&swap_chain, format);
             // DXGI's own Alt+Enter puts the swap chain into its full-screen
             // state, where a flip-model swap chain presents nothing until
