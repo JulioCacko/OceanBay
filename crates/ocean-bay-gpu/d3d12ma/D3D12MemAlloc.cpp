@@ -32,6 +32,46 @@
 #ifndef _WIN32
     #include <shared_mutex>
 #endif
+#include <atomic> // ocean-bay: OCEAN_BAY_TEX_SPARES
+
+// ocean-bay patch (GIMZZY V4; OCEAN_BAY_TEX_SPARES, 7 Dec 2026; the layer's, not AMD's): a pool keeps empty heaps as
+// spares up to a bound across all pools, where stock keeps at most one empty heap a pool and gives
+// the next one back at once. Idea credit: the public fork DILIH 1.2 (DropItLikeItsHot,
+// commit 48e671e, GPL-3.0-or-later), whose patched D3D12MA has `SetSpareBlocks`; this is V4's own
+// version. Mode 0 (unset): every path below is the stock one (one relaxed load more per free).
+namespace D3D12MA { namespace ocean_bay_spares {
+// 0 off, 1 report (stock behaviour; what the bound would keep is simulated), 2 live.
+static std::atomic<UINT32> mode{0};
+// Spare heaps kept at most, all pools together (beyond stock's one empty heap a pool).
+static std::atomic<UINT64> cap{0};
+// Set by the layer while the card's use is over its target: nothing is kept.
+static std::atomic<UINT32> pressure{0};
+// Spares now (live), or that would be (report).
+static std::atomic<UINT64> count{0};
+enum {
+    MADE, MADE_NS, DESTROYED, DESTROYED_NS, KEPT, REUSED, OVER_CAP, RELEASED_PRESSURE, RELEASED_BUDGET,
+    WOULD_KEEP, WOULD_AVOID, WOULD_RELEASE, MOST, COUNTERS
+};
+static std::atomic<UINT64> c[COUNTERS];
+static void add(int i, UINT64 n) { c[i].fetch_add(n, std::memory_order_relaxed); }
+static UINT64 now_ns() {
+    static LARGE_INTEGER hz = {};
+    if (hz.QuadPart == 0) QueryPerformanceFrequency(&hz);
+    LARGE_INTEGER t;
+    QueryPerformanceCounter(&t);
+    return (UINT64)((double)t.QuadPart * 1e9 / (double)hz.QuadPart);
+}
+// One more spare, if the bound and the card allow.
+static bool take() {
+    UINT64 n = count.load(std::memory_order_relaxed);
+    do {
+        if (pressure.load(std::memory_order_relaxed) || n >= cap.load(std::memory_order_relaxed)) return false;
+    } while (!count.compare_exchange_weak(n, n + 1, std::memory_order_relaxed));
+    UINT64 most = c[MOST].load(std::memory_order_relaxed);
+    while (n + 1 > most && !c[MOST].compare_exchange_weak(most, n + 1, std::memory_order_relaxed)) {}
+    return true;
+}
+} } // namespace D3D12MA::ocean_bay_spares
 
 // On older mingw versions, using the Agility SDK will cause linker errors unless dxguids.h is included.
 // But on newer mingw versions, the includes aren't necessary thus no need to grab DirectX-Headers.
@@ -5840,7 +5880,16 @@ public:
 
     void WriteBlockInfoToJson(JsonWriter& json);
 
+    // ocean-bay (OCEAN_BAY_TEX_SPARES): gives back this pool's spare heaps (live) or forgets the simulated
+    // ones (report); the layer calls it while the card is over its target.
+    void OceanBayTrim();
+
 private:
+    // ocean-bay (OCEAN_BAY_TEX_SPARES): empty heaps held (live; stock's one included), spares simulated
+    // (report), and a heap made for the allocation being placed now (not a reuse).
+    size_t m_OceanBayEmpty = 0;
+    size_t m_OceanBayVirtual = 0;
+    NormalBlock* m_OceanBayFresh = NULL;
     AllocatorPimpl* const m_hAllocator;
     const D3D12_HEAP_PROPERTIES m_HeapProps;
     const D3D12_HEAP_FLAGS m_HeapFlags;
@@ -8704,6 +8753,8 @@ void BlockVector::Free(Allocation* hAllocation)
         budgetExceeded = budget.UsageBytes >= budget.BudgetBytes;
     }
 
+    const UINT32 spareMode = ocean_bay_spares::mode.load(std::memory_order_relaxed);
+
     // Scope for lock.
     {
         MutexLockWrite lock(m_Mutex, m_hAllocator->UseMutex());
@@ -8714,8 +8765,49 @@ void BlockVector::Free(Allocation* hAllocation)
         D3D12MA_HEAVY_ASSERT(pBlock->Validate());
 
         const size_t blockCount = m_Blocks.size();
+        // ocean-bay (OCEAN_BAY_TEX_SPARES live): an empty heap stock gives back is kept while the bound allows.
+        if (spareMode == 2)
+        {
+            if (pBlock->m_pMetadata->IsEmpty())
+            {
+                const bool stockDeletes = (m_HasEmptyBlock || budgetExceeded) && blockCount > m_MinBlockCount;
+                if (!stockDeletes)
+                {
+                    // Stock's one empty heap (a spare only where the pool's minimum keeps more).
+                    if (++m_OceanBayEmpty > 1) ocean_bay_spares::count.fetch_add(1, std::memory_order_relaxed);
+                    m_HasEmptyBlock = true;
+                }
+                else if (!budgetExceeded && ocean_bay_spares::take())
+                {
+                    ++m_OceanBayEmpty;
+                    m_HasEmptyBlock = true;
+                    ocean_bay_spares::add(ocean_bay_spares::KEPT, 1);
+                }
+                else
+                {
+                    pBlockToDelete = pBlock;
+                    Remove(pBlock);
+                    ocean_bay_spares::add(budgetExceeded ? ocean_bay_spares::RELEASED_BUDGET : ocean_bay_spares::OVER_CAP, 1);
+                }
+            }
+            else if (m_HasEmptyBlock && blockCount > m_MinBlockCount && m_Blocks.back()->m_pMetadata->IsEmpty())
+            {
+                // Stock gives the empty heap at the back now; kept unless the card or the allocator's
+                // budget says otherwise.
+                if (budgetExceeded || ocean_bay_spares::pressure.load(std::memory_order_relaxed))
+                {
+                    pBlockToDelete = m_Blocks.back();
+                    m_Blocks.pop_back();
+                    if (m_OceanBayEmpty >= 2) ocean_bay_spares::count.fetch_sub(1, std::memory_order_relaxed);
+                    if (m_OceanBayEmpty > 0) --m_OceanBayEmpty;
+                    m_HasEmptyBlock = m_OceanBayEmpty > 0;
+                    ocean_bay_spares::add(budgetExceeded ? ocean_bay_spares::RELEASED_BUDGET : ocean_bay_spares::RELEASED_PRESSURE, 1);
+                }
+                // (Else kept: stock's one empty heap held longer; not counted, a free would count it again.)
+            }
+        }
         // pBlock became empty after this deallocation.
-        if (pBlock->m_pMetadata->IsEmpty())
+        else if (pBlock->m_pMetadata->IsEmpty())
         {
             // Already has empty Allocation. We don't want to have two, so delete this one.
             if ((m_HasEmptyBlock || budgetExceeded) &&
@@ -8743,6 +8835,13 @@ void BlockVector::Free(Allocation* hAllocation)
             }
         }
 
+        // ocean-bay (OCEAN_BAY_TEX_SPARES report): a heap stock gives back that the bound would keep.
+        if (spareMode == 1 && pBlockToDelete != NULL && !budgetExceeded && ocean_bay_spares::take())
+        {
+            ++m_OceanBayVirtual;
+            ocean_bay_spares::add(ocean_bay_spares::WOULD_KEEP, 1);
+        }
+
         IncrementallySortBlocks();
     }
 
@@ -8750,7 +8849,53 @@ void BlockVector::Free(Allocation* hAllocation)
     // lock, for performance reason.
     if (pBlockToDelete != NULL)
     {
+        const UINT64 from = spareMode ? ocean_bay_spares::now_ns() : 0;
         D3D12MA_DELETE(m_hAllocator->GetAllocs(), pBlockToDelete);
+        if (spareMode)
+        {
+            ocean_bay_spares::add(ocean_bay_spares::DESTROYED, 1);
+            ocean_bay_spares::add(ocean_bay_spares::DESTROYED_NS, ocean_bay_spares::now_ns() - from);
+        }
+    }
+}
+
+void BlockVector::OceanBayTrim()
+{
+    const UINT32 spareMode = ocean_bay_spares::mode.load(std::memory_order_relaxed);
+    for (;;)
+    {
+        NormalBlock* gone[16];
+        size_t n = 0;
+        {
+            MutexLockWrite lock(m_Mutex, m_hAllocator->UseMutex());
+            if (spareMode == 1 && m_OceanBayVirtual > 0)
+            {
+                ocean_bay_spares::count.fetch_sub(m_OceanBayVirtual, std::memory_order_relaxed);
+                ocean_bay_spares::add(ocean_bay_spares::WOULD_RELEASE, m_OceanBayVirtual);
+                m_OceanBayVirtual = 0;
+            }
+            // Live: every empty heap but stock's one, from the back (the emptiest).
+            while (spareMode == 2 && m_OceanBayEmpty > 1 && n < 16 && m_Blocks.size() > m_MinBlockCount)
+            {
+                size_t i = m_Blocks.size();
+                while (i > 0 && !m_Blocks[i - 1]->m_pMetadata->IsEmpty()) --i;
+                if (i == 0) break;
+                gone[n++] = m_Blocks[i - 1];
+                m_Blocks.remove(i - 1);
+                --m_OceanBayEmpty;
+                ocean_bay_spares::count.fetch_sub(1, std::memory_order_relaxed);
+            }
+            if (spareMode == 2) m_HasEmptyBlock = m_OceanBayEmpty > 0;
+        }
+        for (size_t i = 0; i < n; ++i)
+        {
+            const UINT64 from = ocean_bay_spares::now_ns();
+            D3D12MA_DELETE(m_hAllocator->GetAllocs(), gone[i]);
+            ocean_bay_spares::add(ocean_bay_spares::DESTROYED, 1);
+            ocean_bay_spares::add(ocean_bay_spares::DESTROYED_NS, ocean_bay_spares::now_ns() - from);
+            ocean_bay_spares::add(ocean_bay_spares::RELEASED_PRESSURE, 1);
+        }
+        if (n < 16) return;
     }
 }
 
@@ -9069,7 +9214,24 @@ HRESULT BlockVector::CommitAllocationRequest(
 {
     // We no longer have an empty Allocation.
     if (pBlock->m_pMetadata->IsEmpty())
-        m_HasEmptyBlock = false;
+    {
+        // ocean-bay (OCEAN_BAY_TEX_SPARES live): an empty heap held is taken; one beyond stock's one is a
+        // spare reused (a heap not made). A heap made just now for this allocation is neither.
+        if (ocean_bay_spares::mode.load(std::memory_order_relaxed) == 2 && pBlock != m_OceanBayFresh)
+        {
+            if (m_OceanBayEmpty >= 2)
+            {
+                ocean_bay_spares::count.fetch_sub(1, std::memory_order_relaxed);
+                ocean_bay_spares::add(ocean_bay_spares::REUSED, 1);
+            }
+            if (m_OceanBayEmpty > 0) --m_OceanBayEmpty;
+            m_HasEmptyBlock = m_OceanBayEmpty > 0;
+        }
+        else if (ocean_bay_spares::mode.load(std::memory_order_relaxed) != 2)
+            m_HasEmptyBlock = false;
+    }
+    if (pBlock == m_OceanBayFresh)
+        m_OceanBayFresh = NULL;
 
     *pAllocation = m_hAllocator->GetAllocationObjectAllocator().Allocate(m_hAllocator, size, alignment);
     pBlock->m_pMetadata->Alloc(allocRequest, size, *pAllocation);
@@ -9087,6 +9249,8 @@ HRESULT BlockVector::CreateBlock(
     UINT64 blockSize,
     size_t* pNewBlockIndex)
 {
+    const UINT32 spareMode = ocean_bay_spares::mode.load(std::memory_order_relaxed);
+    const UINT64 spareFrom = spareMode ? ocean_bay_spares::now_ns() : 0;
     NormalBlock* const pBlock = D3D12MA_NEW(m_hAllocator->GetAllocs(), NormalBlock)(
         m_hAllocator,
         this,
@@ -9099,6 +9263,20 @@ HRESULT BlockVector::CreateBlock(
     {
         D3D12MA_DELETE(m_hAllocator->GetAllocs(), pBlock);
         return hr;
+    }
+    // ocean-bay (OCEAN_BAY_TEX_SPARES): a heap made for an allocation (not a pool's minimum), timed; in
+    // report, one a simulated spare would have spared.
+    if (spareMode && pNewBlockIndex != NULL)
+    {
+        ocean_bay_spares::add(ocean_bay_spares::MADE, 1);
+        ocean_bay_spares::add(ocean_bay_spares::MADE_NS, ocean_bay_spares::now_ns() - spareFrom);
+        m_OceanBayFresh = pBlock;
+        if (spareMode == 1 && m_OceanBayVirtual > 0)
+        {
+            --m_OceanBayVirtual;
+            ocean_bay_spares::count.fetch_sub(1, std::memory_order_relaxed);
+            ocean_bay_spares::add(ocean_bay_spares::WOULD_AVOID, 1);
+        }
     }
 
     m_hAllocator->SetResidencyPriority(pBlock->GetHeap(), m_ResidencyPriority);
@@ -10175,6 +10353,11 @@ LPCWSTR Pool::GetName() const
     return m_Pimpl->GetName();
 }
 
+void Pool::OceanBayTrimSpares()
+{
+    m_Pimpl->GetBlockVector()->OceanBayTrim();
+}
+
 HRESULT Pool::BeginDefragmentation(const DEFRAGMENTATION_DESC* pDesc, DefragmentationContext** ppContext)
 {
     D3D12MA_ASSERT(pDesc && ppContext);
@@ -10696,3 +10879,24 @@ VirtualBlock::~VirtualBlock()
 #if defined(__clang__) || defined(__GNUC__)
 #pragma GCC diagnostic pop
 #endif
+
+// ocean-bay (OCEAN_BAY_TEX_SPARES): the switch, the card's pressure and the counts, for `d3d12ma/shim.cpp`
+// and `ocean_bay_gpu::texheap::spares`. Set the mode before the first allocation.
+extern "C" void ocean_bay_d3d12ma_spares_mode(UINT32 mode, UINT64 cap) {
+    D3D12MA::ocean_bay_spares::cap.store(cap, std::memory_order_relaxed);
+    D3D12MA::ocean_bay_spares::mode.store(mode, std::memory_order_relaxed);
+}
+
+extern "C" void ocean_bay_d3d12ma_spares_pressure_flag(UINT32 on) {
+    D3D12MA::ocean_bay_spares::pressure.store(on, std::memory_order_relaxed);
+}
+
+// [0] made, [1] their ns, [2] given back, [3] their ns, [4] kept, [5] reused, [6] given back with
+// the bound full, [7] given back for the card's pressure, [8] given back for the allocator's own
+// budget, [9] would keep, [10] would spare a make, [11] would give back for pressure, [12] most
+// spares at once, [13] spares now (14 values, since the start).
+extern "C" void ocean_bay_d3d12ma_spares_counts(UINT64* out) {
+    for (int i = 0; i < D3D12MA::ocean_bay_spares::COUNTERS; ++i)
+        out[i] = D3D12MA::ocean_bay_spares::c[i].load(std::memory_order_relaxed);
+    out[D3D12MA::ocean_bay_spares::COUNTERS] = D3D12MA::ocean_bay_spares::count.load(std::memory_order_relaxed);
+}

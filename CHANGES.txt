@@ -272,3 +272,16 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   OceanBay's row_prefix / placed_row_prefix (the same bytes, upstream's form, served first)
   stays as it was; with the switch on, both keeps hold their copy.
   NOT yet seen in play.
+- Texture heap spares (crates\ocean-bay-gpu):
+  texheap\spares.rs and the allocator's patch (d3d12ma\D3D12MemAlloc.cpp / .h,
+  `ocean_bay_spares` and Pool::OceanBayTrimSpares; d3d12ma\shim.cpp
+  ocean_bay_d3d12ma_spares_pressure):
+  OCEAN_BAY_TEX_SPARES=1 keeps empty heaps of the placed textures' pools as spares, up to
+  OCEAN_BAY_TEX_SPARES_N (8) and OCEAN_BAY_TEX_SPARES_MB (512), beyond stock D3D12MA's one a
+  pool, so streamed textures coming and going make and destroy fewer 64 MB heaps; report keeps
+  stock behaviour and counts what the bound would keep. While the card's use is over the
+  layer's target (cardmem Figures::target against Figures::used, looked at once a frame by
+  the first texture placed) nothing is kept and the spares are given back. A line every 5 s
+  and at exit. Off unless set: with the switch unset every allocator path is the stock one.
+  OceanBay's D3D12MemAlloc.cpp and .h were V3's as they were, so the patch went in whole.
+  NOT yet seen in play.

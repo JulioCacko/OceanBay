@@ -1049,6 +1049,10 @@ public:
     */
     HRESULT BeginDefragmentation(const DEFRAGMENTATION_DESC* pDesc, DefragmentationContext** ppContext);
 
+    /// ocean-bay patch (OCEAN_BAY_TEX_SPARES): gives back the pool's spare empty heaps (D3D12MemAlloc.cpp,
+    /// `ocean_bay_spares`).
+    void OceanBayTrimSpares();
+
 protected:
     void ReleaseThis() override;
 
