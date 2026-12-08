@@ -866,6 +866,12 @@ pub(crate) fn load_mfg_unlocker() {
             MFG_LOADED.store(true, std::sync::atomic::Ordering::Release);
             crate::mfg::set_external_loaded(true);
             tracing::info!(path = %std::path::Path::new(&path).display(), "MFG unlocker: loaded (a mod; NVIDIA does not support it)");
+            if crate::mfg::arch() == crate::mfg::Arch::AmpereTuring {
+                // Upstream #818 / #1080: its NGX detours break DLSS upscaling on these cards.
+                tracing::warn!(
+                    "MFG unlocker on RTX 20/30: DLSS frame generation works, but DLSS upscaling often fails                      (0xBAD00004); for DLSS upscaling turn the F10 MFG Unlocker row off or remove bin\mfg\MFGUnlocker.dll"
+                );
+            }
         }
     });
 }
