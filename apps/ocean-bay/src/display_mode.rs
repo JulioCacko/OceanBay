@@ -106,9 +106,14 @@ mod tests {
     #[test]
     fn each_listed_size_gets_a_back_buffer_budget() {
         // `hooks` `backbuffer_budget_for` (ocean-bay's): two buffers of the
-        // output and two of the 4K UI plane, as our UI pool had them.
+        // output and two of the 4K UI plane, as our UI pool had them; at 4K
+        // the UI plane is off, two buffers only (Series X's stock, not
+        // Series S's, whose stock is the UI plane over 1080p).
         use crate::hooks::backbuffer_budget_for as budget;
-        assert_eq!(budget(3840, 2160), None);
+        assert_eq!(budget(0, 1080), None);
+        assert_eq!(budget(3840, 2160), Some(0x400_0000));
+        assert_eq!(budget(1920, 1080), Some(0x520_0000));
+        assert_eq!(budget(2560, 1440), Some(0x5E0_0000));
         assert_eq!(budget(3440, 1440), Some(0x6A0_0000));
         assert_eq!(budget(5120, 1440), Some(0x7C0_0000));
         assert_eq!(budget(7680, 2160), Some(0xC00_0000));

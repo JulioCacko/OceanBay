@@ -190,6 +190,12 @@ pub fn legacy_ui() -> bool {
     legacy_ui_at(output_size())
 }
 
+/// [`legacy_ui`] for a `w` x `h` output: whether the title makes its UI
+/// plane's back buffers too (`apps/ocean-bay` hooks' `backbuffer_budget`).
+pub fn legacy_ui_for(w: u32, h: u32) -> bool {
+    legacy_ui_at(Some((w, h)))
+}
+
 /// [`legacy_ui`] for an output of `output` (`None`: the title's own,
 /// 3840x2160). Takes no lock: [`applying`] holds the state's.
 fn legacy_ui_at(output: Option<(u32, u32)>) -> bool {
@@ -1188,10 +1194,9 @@ unsafe fn ui_layout(block: *mut u8, first: bool) {
         }
         match *run {
             (0, _) | (_, 0) => {}
-            (3840, 2160) => write(block, 0x638, Kind::Bool, 0.0),
-            // `OCEAN_BAY_LEGACY_UI=0`: the UI laid out at the output's own shape
-            // (stretched where it is not 16:9), the title's way.
-            _ if std::env::var("OCEAN_BAY_LEGACY_UI").as_deref() == Ok("0") => write(block, 0x638, Kind::Bool, 0.0),
+            // 4K, or `OCEAN_BAY_LEGACY_UI=0`: the UI laid out at the output's
+            // own shape (stretched where it is not 16:9), the title's way.
+            (w, h) if !legacy_ui_for(w, h) => write(block, 0x638, Kind::Bool, 0.0),
             _ => {
                 write(block, 0x638, Kind::Bool, 1.0);
                 write(block, 0x63C, Kind::U32, 3840.0);
