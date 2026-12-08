@@ -16,4 +16,4 @@ NVIDIA, AMD, Microsoft and SDL files in bin\ are under their own licenses, not t
   through GIMZZY V4.0.0: the weather and season fixes (apps\ocean-bay\src\weather.rs), off unless
   OCEAN_BAY_WEATHER_FIX=1.
 - readmet3xt-lab/foxhound (Texbirds' commit 2262afb, GPL-3.0), through DropItLikeItsHot e4d8ad75c and
-  GIMZZY V4.0.0: the BCPack AVX2 lanes (crates\ocean-bay-formats\srccpackvx2.rs).
+  GIMZZY V4.0.0: the BCPack AVX2 lanes (crates\ocean-bay-formats\src\bcpack\avx2.rs).
