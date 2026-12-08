@@ -189,7 +189,8 @@ fn wanted_limit() -> u32 {
 /// The frames shown to each of the title's that Reflex's limiter counts.
 fn shown_each() -> u32 {
     let dlss = crate::streamline::active() && crate::dlssfg::running() == Some(crate::dlssfg::Generator::Dlss);
-    if dlss { crate::dlssfg::generated_each() + 1 } else { 1 }
+    let skodar = crate::skodar::reflex_ready() && crate::dlssfg::running() == Some(crate::dlssfg::Generator::Skodar);
+    if dlss || skodar { crate::dlssfg::generated_each() + 1 } else { 1 }
 }
 
 /// For the settings menu: how the mode stands now.
@@ -212,6 +213,8 @@ pub fn status() -> String {
 enum Backend {
     Nvapi(&'static Api),
     Streamline,
+    /// Streamline's Reflex and PCL as Skodar loaded them (GIMZZY V4, `crate::skodar`).
+    Skodar,
 }
 
 /// The calls while the mode is on. A change of what is asked for is given
@@ -226,6 +229,9 @@ fn api() -> Option<Backend> {
     }
     if crate::streamline::active() {
         return Some(Backend::Streamline);
+    }
+    if crate::skodar::reflex_ready() {
+        return Some(Backend::Skodar);
     }
     API.get()?.as_ref().ok().map(Backend::Nvapi)
 }
@@ -264,6 +270,16 @@ fn give(wanted: u8) {
             tracing::warn!("Reflex: Streamline refused the mode; no sleep and no markers");
         }
         ACTIVE.store(given, Relaxed);
+        GIVEN.store(wanted, Relaxed);
+        return;
+    }
+    if crate::skodar::reflex_ready() {
+        // Skodar's frame generation sees only its own sleep and markers: given with the mode off too.
+        let status = crate::skodar::reflex_mode(u32::from(wanted), limit);
+        if status != 0 {
+            tracing::warn!(status, "Reflex: Skodar's Streamline refused the mode; no sleep and no markers");
+        }
+        ACTIVE.store(status == 0, Relaxed);
         GIVEN.store(wanted, Relaxed);
         return;
     }
@@ -429,6 +445,7 @@ static REFUSED: AtomicU64 = AtomicU64::new(0);
 fn mark(api: Backend, frame: u64, kind: Kind) {
     let given = match api {
         Backend::Streamline => crate::streamline::marker(kind as u32, frame),
+        Backend::Skodar => crate::skodar::reflex_marker(kind as u32, frame) == 0,
         Backend::Nvapi(api) => {
             let mut marker = Marker { version: version::<Marker>(), frame, kind: kind as u32, reserved0: 0, reserved: [0; 56] };
             // SAFETY: the host device and a structure of the version it names.
@@ -473,6 +490,7 @@ pub fn tick_begin() {
         let before = Instant::now();
         let slept_ok = match api {
             Backend::Streamline => crate::streamline::reflex_sleep(frame),
+            Backend::Skodar => crate::skodar::reflex_sleep(frame) == 0,
             // SAFETY: the host device.
             Backend::Nvapi(api) => unsafe { (api.sleep)(api.device as *mut c_void) == 0 },
         };
