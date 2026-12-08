@@ -343,6 +343,8 @@ pub(crate) fn init(device: &ID3D12Device) {
         tracing::info!("Streamline: not set up here; Skodar is the frame generator and loads Streamline itself");
         return;
     }
+    // MFG Unlocker has to hook NGX before Streamline sets it up, or DLSS-G is refused on RTX 20/30.
+    crate::dlss::load_mfg_unlocker();
     let found = API.get_or_init(|| load(device));
     match found {
         Ok(_) => tracing::info!(
