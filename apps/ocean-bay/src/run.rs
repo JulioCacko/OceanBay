@@ -253,6 +253,7 @@ pub fn run(
     if matches!(console, Console::SeriesX) {
         crate::display_mode::install(&hash, image.base(), ocean_bay_hle::settings::output_size());
     }
+    crate::hooks::lod_scale(&hash, image.base());
     crate::hooks::rain_height_range(&hash, image.base());
     crate::copyback::install(&hash, image.base()).map_err(anyhow::Error::msg)?;
     #[cfg(feature = "diagnostics")]
