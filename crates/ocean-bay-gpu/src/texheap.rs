@@ -73,6 +73,10 @@ unsafe impl Send for Allocator {}
 // SAFETY: as above.
 unsafe impl Sync for Allocator {}
 
+/// GIMZZY V4, `OCEAN_BAY_TEX_SPARES=report|1`: empty heaps kept as spares (a
+/// bound, given back while the card is over its target).
+mod spares;
+
 static ALLOCATOR: OnceLock<Option<Allocator>> = OnceLock::new();
 
 fn allocator(host: &crate::host::Host) -> Option<&'static Allocator> {
@@ -91,6 +95,8 @@ fn allocator(host: &crate::host::Host) -> Option<&'static Allocator> {
             };
             match made {
                 Ok(allocator) => {
+                    // `OCEAN_BAY_TEX_SPARES`: the patch's switch, before the first allocation.
+                    spares::made();
                     tracing::info!(
                         "placed textures: host textures cut from D3D12 Memory Allocator's heaps of {} MB in the \
                          layer's pools, a heap made while the card's budget allows",
@@ -118,6 +124,10 @@ pub(crate) fn texture(
     state: D3D12_RESOURCE_STATES,
 ) -> Option<ID3D12Resource> {
     let allocator = allocator(host)?;
+    // `OCEAN_BAY_TEX_SPARES`: the card's pressure, once a frame (off: nothing).
+    if spares::mode() != 0 {
+        spares::frame(allocator.0);
+    }
     let mut texture = std::ptr::null_mut();
     let (mut bytes, mut how, mut saved) = (0u64, 0u32, 0u64);
     let grow = crate::cardmem::may_grow(BLOCK);
