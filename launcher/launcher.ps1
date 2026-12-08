@@ -45,6 +45,8 @@ $texts = @{
         tab_menu = 'Game menu'; grp_m_picture = 'Picture'; grp_m_start = 'At the next start'; grp_m_untested = 'Untested'
         menu_page_note = 'Every option of the F10 menu the other pages do not have, as the menu lists them. A change is written at once; F10 in the game still changes them.'
         menu_page_none = 'Choose the game folder (Game page) to see these options.'; m_menu_set = 'Not written:`n`n{0}'
+        grp_m_presets = 'Presets'; preset_low = 'Low'; preset_medium = 'Medium'; preset_high = 'High'
+        preset_tip = 'Shadows, lighting, reflections, water, trees and particles at {0}, ray tracing {1}, texture detail (Quality page) {2}; also render scale 1/1, motion blur off, gamma 30.'
         grp_game = 'Game'; grp_status = 'Status'; grp_window = 'Window and picture'; grp_frame = 'Frames and light'
         grp_aa = 'Anti-aliasing and upscaling'; grp_memory = 'Card memory'; grp_input = 'Input'; grp_mouse = 'Mouse'; grp_pad = 'Gamepad'
         grp_debug = 'Diagnostics'; grp_pipelines = 'Shaders and pipelines'; grp_extra = 'More variables'
@@ -149,6 +151,8 @@ $texts = @{
         tab_menu = 'Menu do jogo'; grp_m_picture = 'Imagem'; grp_m_start = 'Na próxima abertura'; grp_m_untested = 'Não testados'
         menu_page_note = 'Todas as opções do menu F10 que as outras páginas não têm, como o menu as lista. Uma mudança é gravada na hora; no jogo, o F10 ainda as muda.'
         menu_page_none = 'Escolha a pasta do jogo (página Jogo) para ver estas opções.'; m_menu_set = 'Não gravado:`n`n{0}'
+        grp_m_presets = 'Predefinições'; preset_low = 'Baixo'; preset_medium = 'Médio'; preset_high = 'Alto'
+        preset_tip = 'Sombras, iluminação, reflexos, água, árvores e partículas em {0}, ray tracing {1}, detalhe de texturas (página Qualidade) {2}; também escala de renderização 1/1, desfoque de movimento desligado, gama 30.'
         grp_game = 'Jogo'; grp_status = 'Status'; grp_window = 'Janela e imagem'; grp_frame = 'Quadros e luz'
         grp_aa = 'Antialiasing e upscaling'; grp_memory = 'Memória da placa'; grp_input = 'Entrada'; grp_mouse = 'Mouse'; grp_pad = 'Controle'
         grp_debug = 'Diagnóstico'; grp_pipelines = 'Shaders e pipelines'; grp_extra = 'Mais variáveis'
@@ -1441,6 +1445,8 @@ function Layout-Page($pg) {
 function Select-Page([int]$i) {
     if ($i -lt 0 -or $i -ge $pages.Count) { return }
     $script:pageIndex = $i
+    # (Built or read again before the page is laid out.)
+    if ($pages[$i].Id -eq 'menu') { Update-MenuPage }
     $pages[$i].Panel.Visible = $true
     Layout-Page $pages[$i]
     for ($k = 0; $k -lt $pages.Count; $k++) {
@@ -1453,7 +1459,6 @@ function Select-Page([int]$i) {
     foreach ($it in $pages[$i].Items) { if ($it.K -eq 'card' -and -not $it.Hidden) { $row = $it.Panel; break } }
     Set-Hot $row
     if ($pages[$i].Id -eq 'achievements') { Start-AchShow }
-    if ($pages[$i].Id -eq 'menu') { Update-MenuPage }
     if ($help) { $help.Invalidate() }
 }
 
@@ -1916,6 +1921,31 @@ $menuCovered = @('language', 'resolution', 'frame_rate', 'upscaler', 'upscaler_m
     'frame_generation', 'frame_generator', 'fullscreen', 'texture_detail', 'first_person',
     'controls', 'prompts', 'ds_triggers', 'perf_overlay', 'sensitivity', 'invert_y', 'stream_budget')
 $menuPickers = @{}
+# Presets. All three take the choices shared by the two exports a player sent (sacome's low and high,
+# whose graphics were the same): render scale 1/1, motion blur off, gamma 30, the title's frame target
+# 30, ray-traced shadows of distant lights off. Each then sets the quality rows below to its level, ray
+# tracing, and texture detail (the Quality page's picker, written at Play). Frame generation is left
+# as it is: the exports' DLSS 3x needs an RTX 50 card or the MFG unlocker.
+$menuPresetBase = [ordered]@{ scaling_mode = '1/1'; motion_blur = 'off'; gamma = '30'; desired_fps = '30'; rt_lod_light_shadows = 'off' }
+$menuTierRows = @('directional_shadow_quality', 'global_illumination_quality', 'lighting_quality', 'local_shadow_quality',
+    'mirror_quality', 'particle_quality', 'reflection_quality', 'volumetrics_quality', 'water_quality', 'tree_quality',
+    'decal_quality', 'shadow_soft_shadows')
+$menuTiers = [ordered]@{
+    low = @{ Name = $T.preset_low; Rt = 'off'; Tex = '2 levels down'; TexName = $T.v_2down }
+    medium = @{ Name = $T.preset_medium; Rt = 'reduced'; Tex = '1 level down'; TexName = $T.v_1down }
+    high = @{ Name = $T.preset_high; Rt = 'full'; Tex = 'full'; TexName = $T.v_full }
+}
+function Set-MenuPreset([string]$tier) {
+    $pairs = @($menuPresetBase.Keys | ForEach-Object { '{0}={1}' -f $_, $menuPresetBase[$_] })
+    $pairs += @($menuTierRows | ForEach-Object { '{0}={1}' -f $_, $tier })
+    $pairs += 'ray_tracing=' + $menuTiers[$tier].Rt
+    if ($null -eq (Invoke-MenuTool 'set' $pairs)) {
+        [void][Windows.Forms.MessageBox]::Show(($T.m_menu_set.Replace('`n', "`n") -f $script:menuWhy), 'OceanBay', 'OK', 'Warning')
+        return
+    }
+    Set-Pick $cTex $menuTiers[$tier].Tex
+    Update-MenuPage
+}
 # Runs `ocean-bay settings <what> "<game exe>" <pairs>`: its output's lines, or $null (and why, in
 # $script:menuWhy) when it failed.
 function Invoke-MenuTool([string]$what, [string[]]$pairs = @()) {
@@ -1954,6 +1984,23 @@ function Update-MenuPage {
         return
     }
     $menuBanner.Text.Text = $T.menu_page_note
+    $box = New-Object Windows.Forms.Panel
+    $box.BackColor = $UI.Page
+    $x = 0
+    foreach ($tier in $menuTiers.Keys) {
+        $d = $menuTiers[$tier]
+        $tb = New-OwnerButton 'tile' $d.Name
+        $tb.Tag.Tier = $tier
+        $tb.Size = New-Object Drawing.Size(((Measure-Width $d.Name $FT.Tile) + (Px 28)), (Px 30))
+        $tb.Location = New-Object Drawing.Point($x, 0)
+        $x += $tb.Width + (Px 6)
+        $tb.AccessibleName = '{0}: {1}' -f $T.grp_m_presets, $d.Name
+        $tip.SetToolTip($tb, ($T.preset_tip -f $d.Name.ToLowerInvariant(), $d.Rt, $d.TexName.ToLowerInvariant()))
+        $tb.Add_Click({ Set-MenuPreset $this.Tag.Tier })
+        $box.Controls.Add($tb)
+    }
+    $box.Size = New-Object Drawing.Size(($x - (Px 6)), (Px 30))
+    [void](Add-Head $pgMenu $T.grp_m_presets $box)
     foreach ($group in @(@('picture', $T.grp_m_picture), @('start', $T.grp_m_start), @('untested', $T.grp_m_untested))) {
         $in = @($rows | Where-Object { $_.Page -eq $group[0] })
         if (-not $in) { continue }
