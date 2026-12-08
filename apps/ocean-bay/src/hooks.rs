@@ -329,13 +329,19 @@ fn backbuffer_budget(c: &ocean_bay_game::hooks::Capacities, base: usize) {
     ocean_bay_hle::settings::on_output(move |w, h| patch_backbuffer_budget(&sites, base, w, h));
 }
 
-/// The budget for a `w` x `h` output, or `None` at 4K (the stock).
+/// The budget for a `w` x `h` output: its two buffers, plus the UI plane's
+/// two at 4K where the run has that plane on (`ocean_bay_hle` settings'
+/// `legacy_ui_for`, the same choice its `ui_layout` makes). Sized from the
+/// layout, as upstream's `ui_pool_bytes_for_layout` is: each console's stock
+/// assumes its own layout (Series S's is the UI plane at 4K over 1080p), and
+/// the title stops when more than 2 MiB of the block is left unused.
 pub(crate) fn backbuffer_budget_for(w: u32, h: u32) -> Option<u32> {
-    if (w, h) == (3840, 2160) || w == 0 || h == 0 {
+    if w == 0 || h == 0 {
         return None;
     }
     let surface = |w: u32, h: u32| u64::from(w.div_ceil(128)) * u64::from(h.div_ceil(128)) * 0x10000;
-    u32::try_from((2 * surface(3840, 2160) + 2 * surface(w, h)).next_multiple_of(0x20_0000)).ok()
+    let ui = if ocean_bay_hle::settings::legacy_ui_for(w, h) { 2 * surface(3840, 2160) } else { 0 };
+    u32::try_from((ui + 2 * surface(w, h)).next_multiple_of(0x20_0000)).ok()
 }
 
 /// The back-buffer block's budget patched for a `w` x `h` output, once a run.
@@ -347,6 +353,10 @@ fn patch_backbuffer_budget(sites: &[(usize, u8, u32); 2], base: usize, w: u32, h
     }
     let mut patched = 0;
     for &(rva, opcode, stock) in sites {
+        if stock == size {
+            patched += 1;
+            continue;
+        }
         let code = |n: u32| {
             let mut code = [opcode; 5];
             code[1..].copy_from_slice(&n.to_le_bytes());
@@ -360,7 +370,8 @@ fn patch_backbuffer_budget(sites: &[(usize, u8, u32); 2], base: usize, w: u32, h
             Err(e) => tracing::warn!("hook: back-buffer budget at title+{rva:#x} not patched: {e}"),
         }
     }
-    tracing::info!("hook: back-buffer block of {size:#x} bytes for a {w}x{h} output (the UI plane at 4K), {patched} of 2 budgets patched");
+    let ui = if ocean_bay_hle::settings::legacy_ui_for(w, h) { "with" } else { "without" };
+    tracing::info!("hook: back-buffer block of {size:#x} bytes for a {w}x{h} output ({ui} the UI plane at 4K), {patched} of 2 budgets set");
 }
 
 /// `sub_140BC0380(this, size, slot)` as it was.
