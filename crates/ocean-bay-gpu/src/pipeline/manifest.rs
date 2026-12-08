@@ -48,7 +48,7 @@ const RECORD: usize = 32;
 
 /// Variables of these names change nothing a blob's name follows from:
 /// runtime knobs, logging and this switch itself.
-const RUNTIME_ONLY: [&str; 13] = [
+const RUNTIME_ONLY: [&str; 15] = [
     "OCEAN_BAY_PRELOAD",
     "OCEAN_BAY_KEEP_GRAPHICS_PIPELINES",
     "OCEAN_BAY_KEEP_DRAWN_PIPELINES",
@@ -61,6 +61,8 @@ const RUNTIME_ONLY: [&str; 13] = [
     "OCEAN_BAY_WORKER_STACK_MB",
     "OCEAN_BAY_LOG",
     "OCEAN_BAY_CARD_TIMES",
+    "OCEAN_BAY_TRACY_FINE",
+    "OCEAN_BAY_TRACY_WAIT",
     "OCEAN_BAY_WARM_MANIFEST",
 ];
 /// Nor do those with these prefixes.
@@ -603,6 +605,19 @@ mod tests {
         let env = blob_env(vars.iter().rev().map(|k| (OsString::from(k), OsString::from("v"))));
         let names: Vec<&[u8]> = env.iter().map(|(k, _)| k.as_slice()).collect();
         assert_eq!(names, [&b"OCEAN_BAY_PRELOADX"[..], b"OCEAN_BAY_SHADER_REPLACE", b"Ocean_Bay_Pipeline_Blobs", b"VKD3D_CONFIG"]);
+    }
+
+    #[test]
+    fn changing_tracy_settings_reuses_the_warm_manifest() {
+        let base = parts();
+        let bytes = encode(&base.identity(), vec![(name(1), name(2))]);
+        for (key, value) in [("OCEAN_BAY_TRACY_FINE", "1"), ("OCEAN_BAY_TRACY_WAIT", "10")] {
+            let mut recording = base.clone();
+            recording.env.extend(blob_env([(OsString::from(key), OsString::from(value))].into_iter()));
+            let entries = decode(&bytes, &recording.identity())
+                .unwrap_or_else(|| panic!("{key} invalidated the manifest"));
+            assert_eq!(entries.get(&name(1)), Some(&name(2)));
+        }
     }
 
     /// No runtime knob, by name or prefix, leaves out of the identity a

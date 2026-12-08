@@ -1,6 +1,30 @@
 use super::*;
 use std::sync::atomic::AtomicUsize;
 
+#[test]
+fn sparse_tile_mappings_wait_only_before_unmaps() {
+    let operations = |unmaps| {
+        let calls = std::cell::RefCell::new(Vec::new());
+        let record = |name| calls.borrow_mut().push(name);
+        Host::send_tile_mappings(
+            unmaps,
+            || record("wait for copies"),
+            || record("order graphics after compute"),
+            || record("mark graphics send"),
+            || record("update tile mappings"),
+        );
+        calls.into_inner()
+    };
+    assert_eq!(
+        operations(true),
+        ["wait for copies", "order graphics after compute", "update tile mappings"]
+    );
+    assert_eq!(
+        operations(false),
+        ["mark graphics send", "update tile mappings"]
+    );
+}
+
 fn linear_push_declared(out: &mut Vec<(usize, Vec<(usize, usize)>)>, key: usize, range: (usize, usize)) {
     match out.iter_mut().find(|(k, _)| *k == key) {
         Some((_, ranges)) => {
