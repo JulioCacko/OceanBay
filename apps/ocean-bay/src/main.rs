@@ -176,8 +176,8 @@ enum Command {
         #[command(subcommand)]
         command: save::Save,
     },
-    /// Set options in the game's settings.ini (`key=value`, the keys and
-    /// values the file's comments list); the menu over the game shows them.
+    /// List or set the options of the menu over the game (F10): the game's
+    /// settings.ini, the menu's own file and controls.ini.
     Settings {
         #[command(subcommand)]
         command: SettingsCommand,
@@ -238,13 +238,20 @@ fn parse_budget_mb(value: &str) -> Result<u64, String> {
 
 #[derive(clap::Subcommand)]
 enum SettingsCommand {
-    /// Write the given options; nothing is written if one is refused.
+    /// Write the given options where the menu keeps each; nothing is
+    /// written if one is refused.
     Set {
         /// The game's executable.
         exe: PathBuf,
         /// `key=value`, any number.
         #[arg(required = true)]
         pairs: Vec<String>,
+    },
+    /// Every option of the menu that keeps a value, one tab-separated line
+    /// each: store, key, page, label, value kept, value=name|...
+    List {
+        /// The game's executable.
+        exe: PathBuf,
     },
 }
 
@@ -337,6 +344,7 @@ fn main() -> Result<()> {
         }
         Command::Save { command } => save::run(command),
         Command::Settings { command: SettingsCommand::Set { exe, pairs } } => save::set_settings(&exe, &pairs),
+        Command::Settings { command: SettingsCommand::List { exe } } => save::list_settings(&exe),
         Command::ZipLogs => ziplogs::run(),
         Command::Config => show_config(),
         Command::Nvprofile => std::process::exit(ocean_bay_hle::nvprofile::command()),

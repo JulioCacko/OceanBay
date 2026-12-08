@@ -216,7 +216,7 @@ fn controls_path() -> PathBuf {
     places.into_iter().find(|p| p.is_file()).or(beside).unwrap_or_else(|| PathBuf::from("controls.ini"))
 }
 
-fn controls_value(key: &str) -> Option<String> {
+pub(super) fn controls_value(key: &str) -> Option<String> {
     controls_value_at(&controls_path(), key)
 }
 
@@ -234,7 +234,7 @@ fn controls_value_in(text: &str, key: &str) -> Option<String> {
 }
 
 /// `key = to` in `controls.ini`, its other lines kept.
-fn set_controls_value(key: &str, to: &str) -> std::io::Result<()> {
+pub(super) fn set_controls_value(key: &str, to: &str) -> std::io::Result<()> {
     set_controls_value_at(&controls_path(), key, to)
 }
 
@@ -290,7 +290,7 @@ pub(super) fn current(s: &State, i: usize) -> usize {
 
 /// The value an option has when the file has none: the first, but for the panels' size, whose
 /// default (100 %) is in the middle so that smaller sizes come before it.
-fn default_of(o: &Start) -> usize {
+pub(super) fn default_of(o: &Start) -> usize {
     if o.key == "panel_scale" { o.values.iter().position(|(v, _)| *v == "100").unwrap_or(0) } else { 0 }
 }
 

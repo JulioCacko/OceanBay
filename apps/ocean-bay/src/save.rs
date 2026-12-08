@@ -42,8 +42,9 @@ fn folders(exe: &Path) -> Result<(PathBuf, PathBuf)> {
     Ok((cfg.data_dir.join(format!("{:08X}", title.id)), game.join("Saves")))
 }
 
-/// `ocean-bay settings set <exe> key=value...`: the title's settings file,
-/// as the menu over the game writes it.
+/// `ocean-bay settings set <exe> key=value...`: each option where the menu
+/// over the game keeps it (the title's settings file, the menu's own file
+/// beside it, controls.ini), as the menu writes it.
 pub fn set_settings(exe: &Path, pairs: &[String]) -> Result<()> {
     let pairs: Vec<(String, String)> = pairs
         .iter()
@@ -51,8 +52,16 @@ pub fn set_settings(exe: &Path, pairs: &[String]) -> Result<()> {
         .collect::<Option<_>>()
         .context("each setting is given as key=value")?;
     let file = folders(exe)?.0.join("settings.ini");
-    ocean_bay_hle::settings::set_in_file(&file, &pairs).map_err(anyhow::Error::msg)?;
+    ocean_bay_hle::settings::set_menu_values(&file, &pairs).map_err(anyhow::Error::msg)?;
     println!("{}", file.display());
+    Ok(())
+}
+
+/// `ocean-bay settings list <exe>`: the menu's options with the values kept
+/// (`ocean_bay_hle::settings::menu_rows`), names in English.
+pub fn list_settings(exe: &Path) -> Result<()> {
+    ocean_bay_core::i18n::set_language(Some("en"));
+    print!("{}", ocean_bay_hle::settings::menu_rows(&folders(exe)?.0.join("settings.ini")));
     Ok(())
 }
 
