@@ -869,7 +869,8 @@ pub(crate) fn load_mfg_unlocker() {
             if crate::mfg::arch() == crate::mfg::Arch::AmpereTuring {
                 // Upstream #818 / #1080: its NGX detours break DLSS upscaling on these cards.
                 tracing::warn!(
-                    "MFG unlocker on RTX 20/30: DLSS frame generation works, but DLSS upscaling often fails                      (0xBAD00004); for DLSS upscaling turn the F10 MFG Unlocker row off or remove bin\mfg\MFGUnlocker.dll"
+                    "MFG unlocker on RTX 20/30: DLSS frame generation works, but DLSS upscaling often fails (0xBAD00004); \
+                     for DLSS upscaling turn the F10 MFG Unlocker row off or remove bin\\mfg\\MFGUnlocker.dll"
                 );
             }
         }
