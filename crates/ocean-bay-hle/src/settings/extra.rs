@@ -158,6 +158,10 @@ pub(super) const STARTS: &[Start] = &[
     },
     Start { key: "panel_small_detail", store: Store::Menu, values: ON_OFF, first: Some("OCEAN_BAY_PANEL_SMALL_DETAIL") },
     Start { key: "stretch", store: Store::Menu, values: OFF_ON, first: Some("OCEAN_BAY_STRETCH") },
+    // GIMZZY V4's switches (apps/ocean-bay effects.rs, weather.rs).
+    Start { key: "lens_flare", store: Store::Menu, values: ON_OFF, first: Some("OCEAN_BAY_NO_LENS_FLARE") },
+    Start { key: "aim_vignette", store: Store::Menu, values: ON_OFF, first: Some("OCEAN_BAY_NO_AIM_VIGNETTE") },
+    Start { key: "weather_fix", store: Store::Menu, values: OFF_ON, first: Some("OCEAN_BAY_WEATHER_FIX") },
     Start {
         key: "stream_budget",
         store: Store::Menu,

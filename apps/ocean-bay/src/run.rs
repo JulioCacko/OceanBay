@@ -750,7 +750,7 @@ pub fn menu_choices(exe: &Path, stream: Option<u64>, card: Option<u64>) -> (Opti
     let Ok(storage) = cfg.data_subdir(&format!("{:08X}/storage", title.id)) else { return (stream, card) };
     let settings = storage.with_file_name("settings.ini");
     let value = |key: &str| ocean_bay_hle::settings::menu_value(&settings, key);
-    let vars: [(&str, &'static str, fn(&str) -> Option<&'static str>); 15] = [
+    let vars: [(&str, &'static str, fn(&str) -> Option<&'static str>); 18] = [
         ("controls", "OCEAN_BAY_CONTROLS", |v| match v {
             "mnk" => Some("mnk"),
             "pad" => Some("pad"),
@@ -804,6 +804,9 @@ pub fn menu_choices(exe: &Path, stream: Option<u64>, card: Option<u64>) -> (Opti
         }),
         ("advisor", "OCEAN_BAY_NO_ADVISOR", |v| (v == "0").then_some("1")),
         ("stretch", "OCEAN_BAY_STRETCH", |v| (v == "1").then_some("1")),
+        ("lens_flare", "OCEAN_BAY_NO_LENS_FLARE", |v| (v == "0").then_some("1")),
+        ("aim_vignette", "OCEAN_BAY_NO_AIM_VIGNETTE", |v| (v == "0").then_some("1")),
+        ("weather_fix", "OCEAN_BAY_WEATHER_FIX", |v| (v == "1").then_some("1")),
         ("panel_corner", "OCEAN_BAY_PANEL_CORNER", |v| match v {
             "top-right" => Some("top-right"),
             "bottom-left" => Some("bottom-left"),
