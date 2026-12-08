@@ -807,7 +807,7 @@ pub fn mfg_unlocker_status() -> String {
     use std::sync::atomic::Ordering::Acquire;
     if MFG_LOADED.load(Acquire) {
         if MFG_ALLOWED.load(Acquire) { "loaded".to_owned() } else { "loaded; off after a restart".to_owned() }
-    } else if std::env::var_os("OCEAN_BAY_MFG_UNLOCKER").is_none_or(|p| p.is_empty()) {
+    } else if mfg_unlocker_path().is_none() {
         "not installed: put MFGUnlocker.dll in bin\\mfg".to_owned()
     } else if MFG_ALLOWED.load(Acquire) {
         "not loaded: restart".to_owned()
@@ -816,16 +816,45 @@ pub fn mfg_unlocker_status() -> String {
     }
 }
 
-/// Loads the mod DLL `OCEAN_BAY_MFG_UNLOCKER` names, before NGX's core: MFG
-/// Unlocker (someone else's, not part of this program), which has NGX offer
-/// more generated frames than NVIDIA does on the card.
+/// The mod's DLL: the file `OCEAN_BAY_MFG_UNLOCKER` names, else
+/// `MFGUnlocker.dll` or `winmm.dll` in `mfg` beside `ocean-bay.exe` (where the
+/// menu tells the player to put it). `OCEAN_BAY_MFG_UNLOCKER=1` (the built-in
+/// unlocker's switch, [`crate::mfg::enabled`]) names no file.
+fn mfg_unlocker_path() -> Option<std::path::PathBuf> {
+    if let Some(p) = mfg_named(std::env::var_os("OCEAN_BAY_MFG_UNLOCKER")) {
+        return Some(p);
+    }
+    let dir = std::env::current_exe().ok()?.parent()?.join("mfg");
+    ["MFGUnlocker.dll", "winmm.dll"].into_iter().map(|name| dir.join(name)).find(|p| p.is_file())
+}
+
+/// The file an `OCEAN_BAY_MFG_UNLOCKER` value names: none for an empty value or a switch word.
+fn mfg_named(value: Option<std::ffi::OsString>) -> Option<std::path::PathBuf> {
+    let v = value.filter(|v| !v.is_empty())?;
+    let word = v.to_string_lossy().trim().to_ascii_lowercase();
+    (!matches!(word.as_str(), "0" | "1" | "true" | "on" | "false" | "off")).then(|| v.into())
+}
+
+#[test]
+fn an_unlocker_switch_word_names_no_file() {
+    for word in ["", "1", "on", "TRUE", "0", "off"] {
+        assert_eq!(mfg_named(Some(word.into())), None, "{word}");
+    }
+    assert_eq!(mfg_named(None), None);
+    assert_eq!(mfg_named(Some(r"D:\mods\MFGUnlocker.dll".into())), Some(r"D:\mods\MFGUnlocker.dll".into()));
+}
+
+/// Loads the mod DLL ([`mfg_unlocker_path`]) before NGX's core and before
+/// Streamline (which sets NGX up itself): MFG Unlocker (someone else's, not
+/// part of this program), which has NGX offer frame generation, or more
+/// generated frames, than NVIDIA does on the card.
 pub(crate) fn load_mfg_unlocker() {
     if !MFG_ALLOWED.load(std::sync::atomic::Ordering::Acquire) {
         return;
     }
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        let Some(path) = std::env::var_os("OCEAN_BAY_MFG_UNLOCKER").filter(|p| !p.is_empty()) else {
+        let Some(path) = mfg_unlocker_path() else {
             return;
         };
         let wide: Vec<u16> = std::os::windows::ffi::OsStrExt::encode_wide(path.as_os_str()).chain([0]).collect();
@@ -835,6 +864,7 @@ pub(crate) fn load_mfg_unlocker() {
             tracing::warn!(path = %std::path::Path::new(&path).display(), error = %std::io::Error::last_os_error(), "MFG unlocker: not loaded");
         } else {
             MFG_LOADED.store(true, std::sync::atomic::Ordering::Release);
+            crate::mfg::set_external_loaded(true);
             tracing::info!(path = %std::path::Path::new(&path).display(), "MFG unlocker: loaded (a mod; NVIDIA does not support it)");
         }
     });
