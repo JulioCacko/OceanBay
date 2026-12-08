@@ -517,6 +517,9 @@ pub fn frame_built() {
 /// origin event. A record that has its token is shown again with no origin
 /// event; its present takes a number of its own.
 pub fn frame_posted(token: u64) {
+    if token == 0 {
+        crate::submitphases::render_frame_begins(); // `OCEAN_BAY_HEAP_FEED_CUT=report`
+    }
     let built = BUILT.swap(0, Relaxed);
     if token != 0 {
         NOT_BEGUN.fetch_add(u64::from(built != 0), Relaxed);

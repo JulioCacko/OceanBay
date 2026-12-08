@@ -72,7 +72,17 @@ pub(crate) enum Place {
     Wait,
     /// The frame event wait (`frame::wait`, sleeping to the tick).
     FrameWait,
+    // GIMZZY V4 (`OCEAN_BAY_SUBMIT_PHASES`, `crate::submitphases`; its names
+    // follow this order).
+    /// `Host::submit`: the heap feed's send (`crate::heapfeed::send`).
+    FeedSend,
+    /// `Host::submit`: tile mappings (`crate::sparse::send`).
+    SparseSend,
+    /// `crate::list::detach`.
+    Detach,
 }
+
+const _: () = assert!(Place::Detach as usize + 1 == crate::submitphases::PLACES);
 
 /// A wait or host call inside a place ([`within`]).
 #[derive(Clone, Copy, Debug)]
@@ -95,7 +105,8 @@ thread_local! {
 
 /// Places and kinds counted: more than [`Place`] has, with [`Kind`]'s after.
 const COUNTED: usize = 32;
-const KINDS: usize = 28;
+const KINDS: usize = 29;
+const _: () = assert!((Place::Detach as usize) < KINDS && KINDS + 3 <= COUNTED);
 /// Nanoseconds and entries by place (its own time, without the places
 /// entered inside it) and by kind (inside its place's), since the last
 /// [`report`] (`OCEAN_BAY_CARD_TIMES`).
@@ -116,11 +127,12 @@ fn timed(next: Option<usize>) -> Option<usize> {
 
 /// A line of the submit path's time by stage, per frame, since the last.
 pub(crate) fn report(frames: f64) {
-    const PLACES: [Place; 26] = {
+    const PLACES: [Place; 29] = {
         use Place::*;
         [
             Lock, Plan, Blocked, Sweep, Begin, AskOnce, Steps, Preludes, Flush, Snapshots, PiecesSend, TextureSend, SmallSend,
             CardBefore, Execute, After, Sync, Queue, Join, Most, Land, Release, Present, Signal, Wait, FrameWait,
+            FeedSend, SparseSend, Detach,
         ]
     };
     const KIND: [Kind; 3] = [Kind::Landings, Kind::Lock, Kind::Host];
@@ -173,6 +185,9 @@ fn of(place: Place) -> Zone {
         Place::Signal => at!("the title's queue Signal"),
         Place::Wait => at!("the title's queue Wait"),
         Place::FrameWait => at!("frame event wait"),
+        Place::FeedSend => at!("submit: heapfeed send"),
+        Place::SparseSend => at!("submit: sparse send"),
+        Place::Detach => at!("list detach"),
     })
 }
 
@@ -183,32 +198,37 @@ pub(crate) struct Opened {
     outer: Option<Zone>,
     /// Timed (`OCEAN_BAY_CARD_TIMES`), and the stage it interrupts.
     timed: Option<Option<usize>>,
+    /// `OCEAN_BAY_SUBMIT_PHASES` (`crate::submitphases`): the place to go back to.
+    phase: crate::submitphases::Mark,
 }
 
 /// In `place` until the guard goes.
 pub(crate) fn enter(place: Place) -> Opened {
+    let phase = crate::submitphases::enter(place as u8, false);
     let timed = crate::cardzones::times().then(|| timed(Some(place as usize)));
     if !ocean_bay_tracy::ON {
-        return Opened { zone: None, outer: None, timed };
+        return Opened { zone: None, outer: None, timed, phase };
     }
     let zone = of(place);
     let outer = STAGE.with(|s| s.take());
-    Opened { zone: Some(zone), outer, timed }
+    Opened { zone: Some(zone), outer, timed, phase }
 }
 
 /// `Host::submit` until the guard goes: its first stage is the lock.
 pub(crate) fn submission() -> Opened {
+    let phase = crate::submitphases::enter(Place::Lock as u8, true);
     let timed = crate::cardzones::times().then(|| timed(Some(Place::Lock as usize)));
     if !ocean_bay_tracy::ON {
-        return Opened { zone: None, outer: None, timed };
+        return Opened { zone: None, outer: None, timed, phase };
     }
     let zone = ocean_bay_tracy::zone!("submission");
     let outer = STAGE.with(|s| s.replace(Some(of(Place::Lock))));
-    Opened { zone: Some(zone), outer, timed }
+    Opened { zone: Some(zone), outer, timed, phase }
 }
 
 impl Drop for Opened {
     fn drop(&mut self) {
+        crate::submitphases::leave(self.phase);
         if let Some(outer) = self.timed {
             timed(outer);
         }
@@ -226,6 +246,7 @@ impl Drop for Opened {
 
 /// The next stage of a submission (or the next part of a place).
 pub(crate) fn to(place: Place) {
+    crate::submitphases::to(place as u8);
     if crate::cardzones::times() {
         timed(Some(place as usize));
     }

@@ -244,3 +244,20 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   OCEAN_BAY_PRELOAD_THREADS and waits only with OCEAN_BAY_PIPELINE_WAIT=1), the blob queue's
   128 MB limit, the F9 compact state (the overlay has its small panel), V4's overlay theme.
   NOT yet seen in play.
+- The submit path's phases and the heap feed's cut, reports only (crates\ocean-bay-gpu):
+  submitphases.rs: OCEAN_BAY_SUBMIT_PHASES=report times the submitting threads by the places
+  submitzones already marks (three more: the heap feed's send, the tile mappings' send, list
+  detach), the heap feed's lock wait and its copy_send apart, the title's ExecuteCommandLists
+  and present whole; a line every 5 s, at exit, and for a frame whose submit time is 8 ms over
+  the median of the 31 before. OCEAN_BAY_HEAP_FEED_CUT=report counts, at each send, the copies
+  queued after the render thread began a later frame than the one submitted (what a frame cut
+  would hold back) and the submitting frame's copies they overlap. Both off unless set; they
+  change nothing that is sent. The frame's end is frame::wait's origin; the render thread's
+  frame begin is reflex::frame_posted with token 0.
+  OceanBay's heap feed joins touching copies as it queues them: a joined copy has its last
+  piece's frame and its first piece's kind. Both feed paths are counted (send, and
+  take_for_send of the batched copy send, whose copy_send is not timed: other copies share it);
+  copy-queue lists are counted where a copy_send_refs starts with heap copies.
+  OCEAN_BAY_CARD_TIMES' kinds moved up to make room for the three places.
+  Not taken: V4's feed merge (heapfeed\merge.rs, copy_send_disjoint) and its counters.
+  NOT yet seen in play.
