@@ -195,7 +195,16 @@ pub(crate) struct Queued {
     /// Number of [`Staging`] arena cuts coalesced into this copy, so
     /// [`Staging::taken`] decrements `waiting` once per cut.
     pieces: u32,
+    /// GIMZZY V4, `OCEAN_BAY_HEAP_FEED_CUT=report`: frames the render thread had
+    /// begun when it was queued (`crate::submitphases::stamp`, 0 without; a
+    /// joined copy: its last piece's), and its announcement kind (`Event` as
+    /// u8, [`FILL`] for the first fill; a joined copy: its first piece's).
+    frame: u64,
+    event: u8,
 }
+
+/// The first fill's kind in [`Queued::event`].
+const FILL: u8 = EVENTS as u8;
 
 /// The card buffer and what it is of.
 struct Heap {
@@ -385,7 +394,8 @@ impl Feed {
     /// Appends a queued copy, coalescing with the previous entry when both
     /// come from the same staging arena and touch contiguously in both upload
     /// offset and card-buffer destination.
-    fn push_queued(&mut self, buffer: ID3D12Resource, offset: u64, arena: Option<usize>, at: u64, len: u64) {
+    fn push_queued(&mut self, buffer: ID3D12Resource, offset: u64, arena: Option<usize>, at: u64, len: u64, event: u8) {
+        let frame = crate::submitphases::stamp();
         if let Some(prev) = self.queued.last_mut()
             && prev.buffer == buffer
             && let Some(merged_len) =
@@ -393,10 +403,11 @@ impl Feed {
         {
             prev.len = merged_len;
             prev.pieces += 1;
+            prev.frame = frame;
             return;
         }
         let was_empty = self.queued.is_empty();
-        self.queued.push(Queued { buffer, offset, arena, at, len, pieces: 1 });
+        self.queued.push(Queued { buffer, offset, arena, at, len, pieces: 1, frame, event });
         if was_empty {
             QUEUED.store(true, Ordering::Release);
         }
@@ -408,7 +419,7 @@ impl Feed {
     /// first; what of it is not used stays there for the caller to drop
     /// with the lock let go. `Err`: the range needs upload memory not yet
     /// made, and nothing was taken or queued.
-    fn queue(&mut self, start: usize, from: usize, to: usize, made: &mut Option<Made>) -> Result<(), Want> {
+    fn queue(&mut self, start: usize, from: usize, to: usize, made: &mut Option<Made>, event: u8) -> Result<(), Want> {
         let len = (to - from) as u64;
         let Piece { buffer, offset, data, arena } = self.staging.cut_from(len, made)?;
         // With the check: taken into the model, and from there into the
@@ -420,11 +431,11 @@ impl Feed {
             // SAFETY: `data` is mapped upload memory of `to - from` bytes,
             // apart from the model.
             unsafe { std::ptr::copy_nonoverlapping(beside.as_ptr(), data, to - from) };
-            self.push_queued(buffer, offset, arena, (from - start) as u64, len);
+            self.push_queued(buffer, offset, arena, (from - start) as u64, len, event);
             return Ok(());
         }
         take(from, data, to - from);
-        self.push_queued(buffer, offset, arena, (from - start) as u64, len);
+        self.push_queued(buffer, offset, arena, (from - start) as u64, len, event);
         Ok(())
     }
 }
@@ -459,7 +470,7 @@ pub(crate) fn fill(shadow: &Arc<Shadow>) -> bool {
         if check_on() {
             feed.model = Some(vec![0; end - start]);
         }
-        if let Err(want) = feed.queue(start, start, end, &mut made) {
+        if let Err(want) = feed.queue(start, start, end, &mut made, FILL) {
             #[cfg(feature = "diagnostics")]
             {
                 feed.model = None;
@@ -687,7 +698,7 @@ pub fn written(address: usize, len: usize, event: Event) {
             let pieces = outside(from, to, &feed.cards_own);
             let mut kept = 0;
             for (a, b) in pieces {
-                match feed.queue(start, a, b, &mut made) {
+                match feed.queue(start, a, b, &mut made, event as u8) {
                     Ok(()) => {
                         kept += b - a;
                         count(2 * event as usize, 1);
@@ -1770,6 +1781,26 @@ fn lie_line(frames: f64) {
     );
 }
 
+/// The feed's lock for a send; `OCEAN_BAY_SUBMIT_PHASES=report` times the wait (GIMZZY V4).
+fn feed_timed() -> std::sync::MutexGuard<'static, Feed> {
+    let Some(t) = crate::submitphases::on().then(std::time::Instant::now) else { return feed() };
+    let feed = feed();
+    crate::submitphases::feed_locked(t.elapsed().as_nanos() as u64);
+    feed
+}
+
+/// `OCEAN_BAY_HEAP_FEED_CUT=report`: what a frame cut would hold back of a
+/// send's copies (GIMZZY V4; nothing is held back).
+fn cut_seen(queued: &[Queued]) {
+    if crate::submitphases::cut_report() {
+        let seen: Vec<crate::submitphases::CopySeen> = queued
+            .iter()
+            .map(|q| crate::submitphases::CopySeen { frame: q.frame, event: q.event, at: q.at, len: q.len })
+            .collect();
+        crate::submitphases::cut_seen(&seen, |c| crate::host::copy_runs_core(c.len(), |i| c[i]).len());
+    }
+}
+
 /// Whether copies wait for a submission ([`send`]).
 pub(crate) fn queued() -> bool {
     QUEUED.load(Ordering::Acquire)
@@ -1794,7 +1825,7 @@ fn take_queued_pieces<T>(
 /// can batch them with disjoint `small_send` copies in one `copy_send` call.
 pub(crate) fn take_for_send(number: u64) -> Option<(Vec<Queued>, ID3D12Resource)> {
     let (queued, buffer) = {
-        let mut feed = feed();
+        let mut feed = feed_timed();
         QUEUED.store(false, Ordering::Release);
         if feed.queued.is_empty() {
             return None;
@@ -1807,6 +1838,7 @@ pub(crate) fn take_for_send(number: u64) -> Option<(Vec<Queued>, ID3D12Resource)
     if crate::cardzones::times() {
         lie(&queued);
     }
+    cut_seen(&queued);
     Some((queued, buffer))
 }
 
@@ -1816,7 +1848,7 @@ pub(crate) fn take_for_send(number: u64) -> Option<(Vec<Queued>, ID3D12Resource)
 /// its lists are sent (`Host::behind_copies`).
 pub(crate) fn send(host: &crate::host::Host, number: u64) {
     let (queued, buffer) = {
-        let mut feed = feed();
+        let mut feed = feed_timed();
         QUEUED.store(false, Ordering::Release);
         if feed.queued.is_empty() {
             return;
@@ -1829,6 +1861,7 @@ pub(crate) fn send(host: &crate::host::Host, number: u64) {
     if crate::cardzones::times() {
         lie(&queued);
     }
+    cut_seen(&queued);
     // Borrow both destination (`&buffer`) and source (`&q.buffer`) via `CopyRef`
     // so `copy_send_refs` performs zero per-copy COM AddRef/Release traffic.
     let copies: Vec<CopyRef<'_>> = queued
@@ -1842,7 +1875,12 @@ pub(crate) fn send(host: &crate::host::Host, number: u64) {
             len: q.len,
         })
         .collect();
+    // `OCEAN_BAY_SUBMIT_PHASES=report`: `copy_send` timed.
+    let t = crate::submitphases::on().then(std::time::Instant::now);
     host.copy_send_refs(number, &copies);
+    if let Some(t) = t {
+        crate::submitphases::feed_sent(t.elapsed().as_nanos() as u64, queued.len() as u64, queued.iter().map(|q| q.len).sum());
+    }
     // A buffer of its own is kept until this submission has finished (its
     // queue ran behind the copy); an arena's piece by its arena.
     for q in queued {

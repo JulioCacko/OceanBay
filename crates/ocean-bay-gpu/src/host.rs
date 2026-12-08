@@ -334,7 +334,7 @@ fn ordered_copies(items: &[(usize, u64, u64, u32)]) -> bool {
     true
 }
 
-fn copy_runs_core(n: usize, get: impl Fn(usize) -> (usize, u64, u64)) -> Vec<Vec<usize>> {
+pub(crate) fn copy_runs_core(n: usize, get: impl Fn(usize) -> (usize, u64, u64)) -> Vec<Vec<usize>> {
     if n == 0 {
         return Vec::new();
     }
@@ -7777,6 +7777,9 @@ impl Host {
         };
         let mut runs = copy_stream::prepare(copies.len(), info, || copy_runs(copies));
         let count = runs.len();
+        if matches!(copies[0].class, CopyClass::Heap) {
+            crate::submitphases::feed_runs(count as u64); // `OCEAN_BAY_SUBMIT_PHASES=report`
+        }
         if count == 0 {
             return;
         }
@@ -10622,6 +10625,7 @@ impl Host {
             // The fed heap's copies (`crate::heapfeed`), whichever threads
             // queued them: to the copy queue, and this submission's lists behind
             // them where they are sent ([`Host::behind_copies`]).
+            crate::submitzones::to(crate::submitzones::Place::FeedSend);
             if crate::heapfeed::queued() {
                 crate::heapfeed::send(self, this_submission);
             }
@@ -10633,6 +10637,7 @@ impl Host {
         // Tile mappings of reserved buffers (`crate::sparse`): the memory of
         // what the lists of this submission and later ones use, on the
         // graphics queue ahead of them.
+        crate::submitzones::to(crate::submitzones::Place::SparseSend);
         crate::sparse::send(self);
         crate::submitzones::to(crate::submitzones::Place::CardBefore);
         let back = declared_writes(runs);
