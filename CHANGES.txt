@@ -298,3 +298,46 @@ removed for it; a V4 default that changes what everyone gets is not taken withou
   results is emptied once). hdr.rs no longer reads DARNER_HDR, DARNER_HDR_PAPER_WHITE and
   DARNER_HDR_MAX_NITS: another fork's prefix is not carried here; OCEAN_BAY_HDR,
   OCEAN_BAY_HDR_PAPER_WHITE and OCEAN_BAY_HDR_MAX_NITS are as they were.
+- Weather, effects, file opens, prefetch, join wake (apps\ocean-bay, crates\ocean-bay-hle):
+  weather.rs and the Weather table of the game crate's hooks.rs (sov87's weather fix, through
+  V4): weather and seasons move on instead of sticking, all eleven sites compared before
+  anything is written. Off unless OCEAN_BAY_WEATHER_FIX=1 or the F10 row asks for it: V4
+  turns it on by default, and its notes say it can move a save's season forward.
+  effects.rs: OCEAN_BAY_NO_LENS_FLARE=1 and OCEAN_BAY_NO_AIM_VIGNETTE=1, off by default.
+  modules\files\opens.rs: the title's opens for reading go through the system file cache
+  (no FILE_FLAG_NO_BUFFERING, sequential scan), on by default as in V4;
+  OCEAN_BAY_FILES_BUFFERED=0 passes the title's flags through. DirectStorage's own opens
+  keep theirs (open_w_as_given).
+  modules\dstorage\prefetch.rs: OCEAN_BAY_DSTORAGE_PREFETCH_RECORD=1 records the reads of a
+  run, OCEAN_BAY_DSTORAGE_PREFETCH_MB=<n> reads them ahead into the file cache on the next;
+  off unless set. Its figures go to the log at the end of a run.
+  joinwake.rs, graphnodes.rs: OCEAN_BAY_JOIN_WAKE=report|1|all wakes sleeping job workers
+  when the main thread waits on a task graph; JOIN_WAKE=1 joins the defaults table, as V4 has
+  it (OCEAN_BAY_JOIN_WAKE=0 or OCEAN_BAY_DEFAULTS=off leaves it out).
+  OCEAN_BAY_GRAPH_NODES=report says which node a long join waited for. V4's hook guard module
+  is not here, so joinwake.rs carries its own small guard.
+  kernel.rs: the compiled pipelines are saved at the CRT exit as well.
+  Already here, not taken again: first person, the view-finish guard, the multi-CCD
+  placement, the save list's dedup, the pad hiding the cursor (mouse.rs), the DualSense
+  effects in their own form. Not taken: V4's range lock (the same two places are hooked
+  already), its owned-products default, its restart code 199.
+  NOT yet seen in play.
+- Water, photos, console close (apps\ocean-bay\src\copyback.rs, crates\ocean-bay-hle):
+  the title zeroes the shallow-water simulation's set A through CPU pointers that are
+  readback buffers here, so the card's ten textures kept whatever their memory held (foam in
+  a ring around the player); they are now zeroed on the card (texevents::zeroed).
+  OCEAN_BAY_WATER_CLEAR=0 leaves them as before. On by default, as in V4.
+  modules\display.rs: XAppCaptureTakeScreenshot saves the frame shown two presents later as a
+  PNG in OCEAN_BAY_PHOTO_DIR, else "ocean-bay photos" in the user's Pictures folder, so the
+  title's photo mode saves its photos.
+  modules\lifecycle.rs: closing the console window saves the compiled pipelines first (at
+  most 500 ms).
+  NOT yet seen in play.
+- F10 rows (crates\ocean-bay-hle\src\settings, locales): Display > Picture: Lens flare and
+  Vignette when aiming (both on); Memory > World: Weather fix (off, its text says to back up
+  saves first). frame_generator gains skodar (4), which takes effect at the next start.
+  Texts in all eleven languages. V4's other new rows are not taken: they set switches this
+  tree does not have, change defaults it keeps, or repeat rows it has.
+  NOT yet seen in play.
+- Rows keep is backed out again: OceanBay keeps the same first bytes of every loaded
+  placement already (row_prefix, upstream's form), and V4's copy had no caller here.
