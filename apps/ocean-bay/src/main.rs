@@ -248,7 +248,35 @@ enum SettingsCommand {
     },
 }
 
+/// Started with no arguments (a double-click): opens the launcher window instead of printing the
+/// usage into a console that closes at once. False when no launcher is found or it would not start.
+fn open_launcher() -> bool {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let Ok(exe) = std::env::current_exe() else { return false };
+    // A release folder has bin\ocean-bay.exe beside launcher.ps1; a clone has target\release\
+    // beside launcher\.
+    let up = exe.parent().and_then(|bin| bin.parent());
+    let script = [
+        up.map(|root| root.join("launcher.ps1")),
+        up.and_then(|target| target.parent()).map(|repo| repo.join("launcher").join("launcher.ps1")),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|p| p.is_file());
+    let Some(script) = script else { return false };
+    std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-WindowStyle", "Hidden", "-File"])
+        .arg(script)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .is_ok()
+}
+
 fn main() -> Result<()> {
+    if std::env::args_os().len() == 1 && open_launcher() {
+        return Ok(());
+    }
     let defaulted = defaults::apply();
     agility::choose();
     ocean_bay_core::logging::init();
