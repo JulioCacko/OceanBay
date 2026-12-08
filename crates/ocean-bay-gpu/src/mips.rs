@@ -1937,11 +1937,6 @@ struct Loading {
     /// Original bytes, including tile padding that no GPU readback can supply.
     /// Discarded when a resource object can start changing the texture.
     row_prefix: Option<Arc<[u8]>>,
-    /// GIMZZY V4, `OCEAN_BAY_ROWS_KEEP` ([`rowskeep`]): the first bytes of the
-    /// placement as the title placed them, for its CPU row reader; forgotten
-    /// for good when a resource object is made at the handle (`had_object`).
-    rows_kept: Option<Arc<[u8]>>,
-    had_object: bool,
     /// Its upload while the drain has not sent it ([`sent`]): where
     /// [`level_image`] reads its levels; and whether the drain has sent its
     /// upload and exchange (its texture is in its resting state from then).
@@ -2014,7 +2009,7 @@ pub fn hand_out_loaded(l: &Loaded) -> u64 {
         next_change: 0,
         cpu_slices: BTreeMap::new(),
         cpu_image: None,
-        loaded: Some(Box::new(Loading { field: false, told: false, objects: 0, row_prefix, rows_kept: None, had_object: false, unsent: None, sent: false })),
+        loaded: Some(Box::new(Loading { field: false, told: false, objects: 0, row_prefix, unsent: None, sent: false })),
     };
     let mut ops = Vec::new();
     match (&shape, &hosted) {
@@ -2070,44 +2065,6 @@ pub fn hand_out_loaded(l: &Loaded) -> u64 {
         NOTES.with(|n| n.borrow_mut().push((handle, l.memory, l.size as usize)));
     }
     handle
-}
-
-pub mod rowskeep;
-
-/// GIMZZY V4, `OCEAN_BAY_ROWS_KEEP` ([`rowskeep`]): keeps `bytes` (the first
-/// bytes of loaded handle `handle`'s placement, copied by the caller from the
-/// title's memory right after [`hand_out_loaded`], before any resource
-/// object can be asked for) for the title's CPU row reader. Nothing when the
-/// switch is off, the handle is not a live loaded one, or an object was made
-/// at it already.
-pub fn keep_rows(handle: u64, bytes: &[u8]) {
-    if rowskeep::mode() == rowskeep::OFF || bytes.is_empty() {
-        return;
-    }
-    let kept = with_mips(|m| {
-        let Ok(r) = record(m, handle) else { return false };
-        let Some(l) = r.loaded.as_mut() else { return false };
-        if l.had_object {
-            return false;
-        }
-        l.rows_kept = Some(Arc::from(bytes));
-        true
-    });
-    if kept {
-        rowskeep::count(rowskeep::Ev::Kept, 1);
-        rowskeep::count(rowskeep::Ev::KeptBytes, bytes.len() as u64);
-    }
-}
-
-/// The bytes [`keep_rows`] kept for loaded handle `handle`, and the
-/// placement's size; None when nothing is kept (switch off, not kept, or
-/// forgotten at an object).
-pub fn kept_rows(handle: u64) -> Option<(Arc<[u8]>, u64)> {
-    with_mips(|m| {
-        let r = record(m, handle).ok()?;
-        let bytes = r.loaded.as_ref()?.rows_kept.clone()?;
-        Some((bytes, r.range.size))
-    })
 }
 
 /// Whether `handle` is a loaded handle that lives.
@@ -2211,12 +2168,6 @@ pub(crate) fn object_asked(handle: u64, words: &[u32; 14], layout: u32) -> AtHan
         };
         if let Some(l) = r.loaded.as_mut() {
             l.objects += 1;
-            // `OCEAN_BAY_ROWS_KEEP`: an object may change the texels from here
-            // on, so the placement's first bytes are no longer the memory's.
-            l.had_object = true;
-            if l.rows_kept.take().is_some() {
-                rowskeep::count(rowskeep::Ev::DroppedObject, 1);
-            }
         }
         Ok(hosted)
     });
