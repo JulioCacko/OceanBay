@@ -1,3 +1,6 @@
+// Copyright (C) 2026 the Kelvaroq contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // 136986812880cead, compute: CS_GatherDensityAreaForReadBack. A group is 4 x 4 x 4 cells of a grid; cell (x,
 // y, z) = 4 * group + (lane & 3, (lane >> 2) & 3, lane >> 4) lies at org + stp * (x, y, z) (table 0 +0xca0 at
 // 0x10 and 0x20; 0x40-0xa8). Per cell (0xb4-0x350): the ray from the eye (-C, C table 1 +0x60 at 0xc0) to the
@@ -33,7 +36,7 @@
 // 0xe14-0x10b0 and 0x10c8-0x1368.
 //
 // Each table slot is read from its list (t252) once, and each constant of table 0 +0xca0 once: the table's
-// list does not change within a dispatch (ocean-bay-gpu draw.rs, table_lists), and the console reloads the
+// list does not change within a dispatch (kelvaroq-gpu draw.rs, table_lists), and the console reloads the
 // constants (0x6e8, 0x7c0, 0x850, 0x908, ...) for want of registers. The constants it computes in vector
 // registers and reads back by v_readfirstlane (0x104-0x5d4: differences and reciprocals of constants) and its
 // spills through v37 (0x3f0-0x450, read at 0x928-0xa40) are plain values here.
@@ -102,8 +105,6 @@
 //
 // Names are from what the console code does with each value; what the title calls them is not known.
 
-#include "view_heap_layout.hlsli"
-
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
 
 ByteAddressBuffer table_lists : register(t252, space1);
@@ -114,6 +115,8 @@ SamplerState samp1 : register(s1, space0);   // table 0 +0x300's (0x70c: 0, 0xc0
 SamplerState samp2 : register(s2, space0);   // table 0 +0x320's (0xbc8: 0x1b6, 0xc00000, 0x18500000, 0)
 SamplerState samp3 : register(s3, space0);   // table 0 +0x400's (0xc4c: 0, 0xc00000, 0x14500000, 0)
 
+static const uint NULL_SLOT = 999999u;
+static const uint HEAP_VIEW_SLOT = 606783u;
 static const uint MAX_BYTE = 2147483584u;
 
 uint table_entry(uint table, uint b) { return table_lists.Load(((table + b) >> 5u) << 2u); }
@@ -279,9 +282,6 @@ void light(Cbv e, Buffer<float4> colours, uint i, float3 q, inout float3 s)
     s = ns;
 }
 
-// [WaveSize(32)]: host waves of 32 lanes on every card, as on NVIDIA, where this was made and tested
-// (an AMD card would otherwise be free to run it in waves of 64).
-[WaveSize(32)]
 [numthreads(64, 1, 1)]
 void main(uint3 gid : SV_GroupID, uint lane : SV_GroupIndex)
 {

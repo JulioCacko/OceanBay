@@ -1,3 +1,6 @@
+// Copyright (C) 2026 the Kelvaroq contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // b8f3f7979d6bbc50, compute: CS_WriteRasterClassificationResults_71bbdf9d_Wrapped. Sorts the screen's 16 x 16
 // tiles into the lists of their classes: one thread a tile, 1024 a group (16 console waves of 64).
 //
@@ -22,6 +25,11 @@
 // of its mask, stores (y << 8) | x | (word << 16) in the four components of table 0 +0x780's typed buffer at
 // element (dword c of table 1 +0x20) + dword 800 + c + dword c * 32 + w + its count below (0x1060-0x110c).
 // The program writes memory there alone.
+//
+// Unless KELVAROQ_CUT_WIDE_TILES is defined, the word stored is the widened one (kelvaroq_shader::wide_tiles):
+// x | (y << 9) | (word << 16 with bit 16 cleared), so that a render wider than 4096 pixels keeps its tiles past
+// x = 255 apart; the decodes of the 32 programs that read the lists take it, in their replacements and in
+// their translations alike.
 //
 // The interface is the translation's: user data b0 space0, 8 dwords (4: table 0, root parameter 0; 5: table 1,
 // root parameter 1; 6: Other(260)); t252, t253 space1; views from the heap typed as the translation's handles
@@ -103,13 +111,13 @@
 //   the console descriptors').
 // - The bounds kept above, for want of a bound in the listing.
 
-#include "view_heap_layout.hlsli"
-
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };   // ud[1].x table 0 (dword 4), .y table 1 (dword 5), .z Other(260)
 
 ByteAddressBuffer table_lists : register(t252, space1);
 ByteAddressBuffer view_shifts : register(t253, space1);
 
+static const uint NULL_SLOT = 999999u;
+static const uint HEAP_VIEW_SLOT = 606783u;
 static const uint MAX_BYTE = 2147483584u;
 static const uint MAX_ELEMENT = 134217727u;
 
@@ -291,7 +299,13 @@ void main(uint3 group_id : SV_GroupID)
         uint fe = list_word(table1, 32u);
         uint fs = view_shift(fe);
         RWByteAddressBuffer fv = ResourceDescriptorHeap[min(fe, NULL_SLOT)];
+#ifdef KELVAROQ_CUT_WIDE_TILES
         uint value = (y << 8u) | x | (word << 16u);
+#else
+        // The widened tile word (kelvaroq_shader::wide_tiles): x on bits 0-8, y on 9-16, flags 1-15
+        // on 17-31; bit 0, set on every listed tile, left for the readers to put back.
+        uint value = x | (y << 9u) | ((word << 16u) & 0xfffe0000u);
+#endif
         [unroll]
         for (uint c = 0u; c < 25u; c += 1u)     // 0x1108
         {

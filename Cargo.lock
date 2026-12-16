@@ -74,10 +74,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
 
 [[package]]
-name = "bitflags"
-version = "2.13.2"
+name = "aws-lc-rs"
+version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+checksum = "048006790404103c488e6c5616b3e7e702a71292aadda08e8f7698a9e0d2eb53"
+dependencies = [
+ "aws-lc-sys",
+ "zeroize",
+]
+
+[[package]]
+name = "aws-lc-sys"
+version = "0.47.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8bfbe32ac36b3c428696ce315464181bc4029d689fd58e3f2a4e58c252242f52"
+dependencies = [
+ "cc",
+ "cmake",
+ "dunce",
+ "fs_extra",
+ "pkg-config",
+]
 
 [[package]]
 name = "blake3"
@@ -99,6 +116,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "02f0e023adb368345ce0ca6cdfc0f24a06554468d0e8503e14a0841de79bfa69"
 dependencies = [
  "find-msvc-tools",
+ "jobserver",
+ "libc",
  "shlex",
 ]
 
@@ -149,6 +168,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "cmake"
+version = "0.1.58"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c0f78a02292a74a88ac736019ab962ece0bc380e3f977bf72e376c5d78ff0678"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "colorchoice"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -170,26 +198,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "errno"
-version = "0.3.15"
+name = "dunce"
+version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
-dependencies = [
- "libc",
- "windows-sys",
-]
+checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
-name = "fastrand"
-version = "2.5.0"
+name = "fast-bcpack"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
+checksum = "36114b8e8d6cb7ce2321b4374279e3d2f4160b83ddd597f693a46bfa581bd75f"
 
 [[package]]
 name = "find-msvc-tools"
 version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+
+[[package]]
+name = "fs_extra"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
 
 [[package]]
 name = "generator"
@@ -239,6 +269,178 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
 
 [[package]]
+name = "itoa"
+version = "1.0.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
+name = "jobserver"
+version = "0.1.35"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
+dependencies = [
+ "getrandom",
+ "libc",
+]
+
+[[package]]
+name = "kelvaroq-base"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "thiserror",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "kelvaroq-engine"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "aws-lc-rs",
+ "blake3",
+ "clap",
+ "kelvaroq-base",
+ "kelvaroq-game",
+ "kelvaroq-hle",
+ "kelvaroq-image",
+ "kelvaroq-loader",
+ "kelvaroq-shader",
+ "kelvaroq-telemetry",
+ "kelvaroq-translator",
+ "memchr",
+ "object",
+ "tracing",
+ "walkdir",
+ "windows-sys",
+]
+
+[[package]]
+name = "kelvaroq-formats"
+version = "0.3.1"
+dependencies = [
+ "blake3",
+ "fast-bcpack",
+]
+
+[[package]]
+name = "kelvaroq-game"
+version = "0.3.1"
+dependencies = [
+ "kelvaroq-formats",
+ "memchr",
+ "zlib-rs",
+]
+
+[[package]]
+name = "kelvaroq-gpu"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "cc",
+ "kelvaroq-base",
+ "kelvaroq-formats",
+ "kelvaroq-game",
+ "kelvaroq-shader",
+ "kelvaroq-telemetry",
+ "kelvaroq-translator",
+ "kelvaroq-translator-bridge",
+ "libmimalloc-sys",
+ "tracing",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "kelvaroq-hle"
+version = "0.3.1"
+dependencies = [
+ "blake3",
+ "kelvaroq-base",
+ "kelvaroq-formats",
+ "kelvaroq-game",
+ "kelvaroq-gpu",
+ "kelvaroq-image",
+ "kelvaroq-loader",
+ "kelvaroq-telemetry",
+ "opus-pure",
+ "serde_json",
+ "tracing",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "kelvaroq-image"
+version = "0.3.1"
+dependencies = [
+ "blake3",
+ "object",
+ "thiserror",
+]
+
+[[package]]
+name = "kelvaroq-loader"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "iced-x86",
+ "kelvaroq-base",
+ "kelvaroq-image",
+ "thiserror",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
+name = "kelvaroq-shader"
+version = "0.3.1"
+dependencies = [
+ "blake3",
+ "kelvaroq-telemetry",
+ "thiserror",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "kelvaroq-telemetry"
+version = "0.3.1"
+dependencies = [
+ "tracing",
+ "tracy-client",
+ "tracy-client-sys",
+ "windows-sys",
+]
+
+[[package]]
+name = "kelvaroq-translator"
+version = "0.3.1"
+dependencies = [
+ "blake3",
+ "kelvaroq-telemetry",
+ "kelvaroq-translator-bridge",
+ "thiserror",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "kelvaroq-translator-bridge"
+version = "0.3.1"
+dependencies = [
+ "kelvaroq-shader",
+ "kelvaroq-translator",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -260,12 +462,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "linux-raw-sys"
-version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
-
-[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -273,9 +469,9 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "loom"
-version = "0.7.3"
+version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1611ddbf89dc6ae42cfbd51fc207836140130257646eab8d6d2fb16577db2d2"
+checksum = "419e0dc8046cb947daa77eb95ae174acfbddb7673b4151f56d1eed8e93fbfaca"
 dependencies = [
  "cfg-if",
  "generator",
@@ -300,15 +496,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
-name = "mimalloc"
-version = "0.1.52"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
-dependencies = [
- "libmimalloc-sys",
-]
-
-[[package]]
 name = "nu-ansi-term"
 version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -324,148 +511,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "11dbdb66876026054e4ffc8d757d862bdf5df5aebd5c0b95a41f17832a94f7d2"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "ocean-bay"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "blake3",
- "clap",
- "memchr",
- "mimalloc",
- "ocean-bay-core",
- "ocean-bay-game",
- "ocean-bay-gpu",
- "ocean-bay-hle",
- "ocean-bay-loader",
- "ocean-bay-pe",
- "ocean-bay-shader",
- "ocean-bay-tracy",
- "tracing",
- "walkdir",
-]
-
-[[package]]
-name = "ocean-bay-core"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "thiserror",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "ocean-bay-formats"
-version = "0.2.0"
-
-[[package]]
-name = "ocean-bay-game"
-version = "0.2.0"
-dependencies = [
- "memchr",
- "ocean-bay-core",
- "ocean-bay-formats",
- "ocean-bay-loader",
- "thiserror",
- "tracing",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "ocean-bay-gpu"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "blake3",
- "cc",
- "ocean-bay-core",
- "ocean-bay-formats",
- "ocean-bay-pipeline",
- "ocean-bay-shader",
- "ocean-bay-tracy",
- "tracing",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "ocean-bay-hle"
-version = "0.2.0"
-dependencies = [
- "blake3",
- "ocean-bay-core",
- "ocean-bay-formats",
- "ocean-bay-game",
- "ocean-bay-gpu",
- "ocean-bay-loader",
- "ocean-bay-pe",
- "ocean-bay-tracy",
- "opus-pure",
- "tempfile",
- "tracing",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "ocean-bay-loader"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "blake3",
- "iced-x86",
- "ocean-bay-core",
- "ocean-bay-pe",
- "ocean-bay-tracy",
- "thiserror",
- "tracing",
- "windows-sys",
-]
-
-[[package]]
-name = "ocean-bay-pe"
-version = "0.2.0"
-dependencies = [
- "object",
- "thiserror",
-]
-
-[[package]]
-name = "ocean-bay-pipeline"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "blake3",
- "ocean-bay-core",
- "ocean-bay-tracy",
- "tracing",
-]
-
-[[package]]
-name = "ocean-bay-shader"
-version = "0.2.0"
-dependencies = [
- "blake3",
- "ocean-bay-tracy",
- "thiserror",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "ocean-bay-tracy"
-version = "0.2.0"
-dependencies = [
- "tracy-client",
- "tracy-client-sys",
- "windows-sys",
 ]
 
 [[package]]
@@ -491,6 +536,12 @@ name = "pin-project-lite"
 version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+
+[[package]]
+name = "pkg-config"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "proc-macro2"
@@ -534,19 +585,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
-name = "rustix"
-version = "1.1.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
-dependencies = [
- "bitflags",
- "errno",
- "libc",
- "linux-raw-sys",
- "windows-sys",
-]
-
-[[package]]
 name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -566,6 +604,48 @@ name = "scoped-tls"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294"
+
+[[package]]
+name = "serde"
+version = "1.0.229"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
+name = "serde_core"
+version = "1.0.229"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+dependencies = [
+ "serde_derive",
+]
+
+[[package]]
+name = "serde_derive"
+version = "1.0.229"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "serde_json"
+version = "1.0.154"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+dependencies = [
+ "itoa",
+ "memchr",
+ "serde",
+ "serde_core",
+ "zmij",
+]
 
 [[package]]
 name = "sharded-slab"
@@ -614,19 +694,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
-]
-
-[[package]]
-name = "tempfile"
-version = "3.27.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
-dependencies = [
- "fastrand",
- "getrandom",
- "once_cell",
- "rustix",
- "windows-sys",
 ]
 
 [[package]]
@@ -962,17 +1029,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6bbff5f0aada427a1e5a6da5f1f98158182f26556f345ac9e04d36d0ebed650"
 
 [[package]]
-name = "xtask"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "clap",
- "walkdir",
- "windows-sys",
-]
+name = "zeroize"
+version = "1.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 
 [[package]]
 name = "zlib-rs"
 version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112"
+
+[[package]]
+name = "zmij"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"

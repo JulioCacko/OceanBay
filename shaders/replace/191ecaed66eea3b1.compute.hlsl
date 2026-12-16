@@ -1,3 +1,6 @@
+// Copyright (C) 2026 the Kelvaroq contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // 191ecaed66eea3b1, compute: CS_ShadowRenderTiledCascades_9945271c_Wrapped. One group per tile of 16 x 16
 // pixels in the title's tile list: the tile's word (table 0 +0x780, a typed buffer, at the index table 1
 // +0x20 gives for the list plus the group) holds its x and y in tiles and 16 bits of flags. For each pixel
@@ -7,6 +10,8 @@
 // of depth samples, and writes two targets (table 0 +0x7e0: one value in all four channels, its square
 // root; +0x7c0: four values). A tile with a pixel whose result is the mark -1 (0x7d94) gets bit 14 of
 // its flag word set. What each value means is not read here beyond what the code does with it.
+// Unless KELVAROQ_CUT_WIDE_TILES is defined, the tile's word is the widened one (kelvaroq_shader::wide_tiles):
+// x on nine bits, y from bit 9, flag bit 0 put back.
 //
 // The code: the console program (its disassembly; addresses below are the console's) run for one lane.
 // Each console instruction is one statement, with its address; the registers are variables: v<n> and
@@ -35,13 +40,14 @@
 //   take more samples and give v7 again for every lane of the console wave in EXEC: the result of a lane
 //   depends on its console wave's other lanes there. The console wave is threads 64 w .. 64 w + 63 of the
 //   group (the group is 16 x 16, x fastest: four rows of 16). Here each thread at that point with its bit
-//   set atomically sets its wave's word of wave_flags (cleared at the start, before a barrier), a
-//   barrier, and every thread reads its wave's word as the count's test. Every thread reaches the
-//   barriers, which are at group scope.
+//   set writes 1 to its wave's word of wave_flags (cleared at the start, before a barrier), a barrier,
+//   and every thread reads its wave's word as the count's test. The code is at the top level, so every
+//   thread meets the barriers: three in all, none in a branch.
 // - 0x7d9c-0x7e68: the count of lanes with VCC (v6 = -1) set, and the first lane's read, OR and write of
 //   the tile's flag word (0x7df0-0x7e68: at the tile's x plus its y times the tiles across, past twice
-//   the tile count; not the word the tile was read from). Each host wave contributes to one group
-//   flag; the group's first thread performs the single read-modify-write for the tile.
+//   the tile count; not the word the tile was read from). The word and the value are the same for the whole group; here the first lane of
+//   each host wave that holds such a thread writes it (WaveActiveAnyTrue, WaveIsFirstLane), so no
+//   operation depends on the host's wave width or on how threads are put into host waves.
 // The prologue (0x00-0x110) and that epilogue are written by hand; the lines between, 0xfc-0x7dc0
 // without 0x104-0x10c, are the console's instructions in order.
 //
@@ -51,7 +57,7 @@
 // from the heap typed as the translation's handles. [numthreads(256, 1, 1)] as the translation; no
 // [WaveSize]: nothing depends on it.
 //
-// Arithmetic as the translation does it (ocean-bay-shader emit/lower.rs): v_mul_legacy_f32 is mul_legacy
+// Arithmetic as the translation does it (kelvaroq-shader emit/lower.rs): v_mul_legacy_f32 is mul_legacy
 // (0 times anything is +0); v_fma_f32, v_fmac_f32, v_fmaak_f32 are mad; v_mad_f32 and v_madak_f32 a
 // multiply then an add; v_max_f32 / v_min_f32 order -0 below +0 (vmax, vmin); v_med3_f32 gives the least
 // of three with a NaN among them; v_rcp_f32 is 1 / x; v_fract_f32 never reaches 1.0; v_sin_f32 and
@@ -95,11 +101,39 @@
 // - v_rcp_f32, v_rsq_f32, v_sqrt_f32, v_log_f32, v_exp_f32, v_sin_f32, v_cos_f32 and the conversions are
 //   the host's, which may differ from the console's in the last bits and out of range; the host's sampler
 //   filters its own way.
+//
+// Loop form (cut form: KELVAROQ_CUT_SHADOW_LOOPS). The depth march repeats one step, which the console
+// unrolls, changing registers from one step to the next. Four series of five consecutive steps are written
+// once, in a bounded loop: 0x353c-0x3a28 and 0x4030-0x44a4 on the first path, 0x6bc4-0x70b0 and
+// 0x76b8-0x7b2c on the second. The loop's body is the first step of the series, instruction by
+// instruction; at the end of a round, a parallel copy puts into its registers the values the next step
+// reads, and after the last round a copy puts them where the kept step that follows reads them. Each step
+// therefore does the console's floating-point operations, in the same order, with the same `precise` and
+// the same constants; only the form of the control and the choice of registers change. Only the threads
+// that do the march (live and the step's mask) enter a loop. The three barriers stay at the top level,
+// outside the loops and any branch; the four places that depend on the wave are unchanged. The other
+// steps (start and end of each march, the three steps before each exchange) keep the flat form: the
+// console's scheduling mixes into them operations that are not part of the step.
+// Why: the flat form costs the driver's compiler much memory and time, above all on NVIDIA RTX 50 cards;
+// each step written once less is that much less code to compile.
+// Exactness:
+// - symbolic execution, per thread, of all of `main` in both forms, for every combination of the cases of
+//   each series (thread outside the march; thread present but outside the mask; normal march; march
+//   through the 0xffffffff branch), 256 combinations: the marks of the two exchanges, the two writes of
+//   the targets and the tile's mark are the same expressions;
+// - compilation with the build's flags: the flat form (KELVAROQ_CUT_SHADOW_LOOPS) and the form with
+//   unrolled loops (control definition KELVAROQ_SHADOW_LOOPS_UNROLLED: [unroll] instead of [loop]) have the
+//   same operations. With dxc 1.9.2602, on the normalised disassemblies (value names and metadata
+//   removed), the floating-point operations, the conversions and the dx.op calls (samples, loads, writes,
+//   barriers, wave) are the same, constants included; only the phis, the branches, the bitcasts and the
+//   flag logic (icmp, zext, and, or, xor on booleans) differ, which the symbolic execution above covers.
+//   The compiled flat form is, byte for byte, that of the earlier source (same preprocessor output).
+//   Shipped container: 154,120 bytes instead of 173,464 (-11%).
+// At launch, KELVAROQ_SHADOW_LOOPS=0 brings back the flat form (cut/KELVAROQ_SHADOW_LOOPS).
+// KELVAROQ_WIDE_TILES=0 brings back the container shipped before the tiles were widened: flat as well.
 
 // ---------------------------------------------------------------------------------------------------
 // Bindings: the translation's interface (README "Bindings").
-
-#include "view_heap_layout.hlsli"
 
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };   // ud[1].x table 0, .y table 1, .w Other(260)
 
@@ -121,13 +155,22 @@ SamplerState samp_4 : register(s4, space0);               // 0x1b6, 0x00c00000, 
 #define SAMPLER_00003092_00c00000_18500000_00000000 samp_3
 #define SAMPLER_000001b6_00c00000_14000000_00000000 samp_4
 
-static const uint TITLE_SLOTS_END = TITLE_LIMIT;  // the null slot that ends the title's slots
+static const uint NULL_SLOT = 999999u;        // the heap's null slot
+static const uint TITLE_SLOTS_END = 606782u;  // the null slot that ends the title's slots
+static const uint HEAP_VIEW_SLOT = 606783u;   // the raw view of the title's graphics heap
 static const uint MAX_BYTE = 2147483584u;     // the translation's bound on a raw byte offset
 static const uint MAX_INDEX = 134217727u;     // and on a typed element index
 
 // The two group words of each exchange (one per console wave).
 groupshared uint wave_flags[8];
-groupshared uint mark_tile;
+
+// The march's loops (header, "Loop form"): [loop] in the shipped form; the control definition
+// KELVAROQ_SHADOW_LOOPS_UNROLLED unrolls them, to compare the compilation with the flat form.
+#ifdef KELVAROQ_SHADOW_LOOPS_UNROLLED
+#define SHADOW_MARCH_LOOP [unroll]
+#else
+#define SHADOW_MARCH_LOOP [loop]
+#endif
 
 // ---------------------------------------------------------------------------------------------------
 // Views. A view is named by its table (0: user data 4, 1: user data 5) and the byte offset of its
@@ -142,7 +185,7 @@ uint list_word(uint t, uint b) { return table_lists.Load(((table_base(t) + b) >>
 uint view_shift(uint e) { return view_shifts.Load(min(e, 2097151u) << 2u); }
 
 ByteAddressBuffer heap_bab(uint i) { ByteAddressBuffer r = ResourceDescriptorHeap[i]; return r; }
-Buffer<uint> heap_buffer(uint i) { Buffer<uint> r = ResourceDescriptorHeap[i]; return r; }
+Buffer<float4> heap_buffer(uint i) { Buffer<float4> r = ResourceDescriptorHeap[i]; return r; }
 RWBuffer<float4> heap_rwbuffer(uint i) { RWBuffer<float4> r = ResourceDescriptorHeap[i]; return r; }
 Texture2D<float4> heap_texture(uint i) { Texture2D<float4> r = ResourceDescriptorHeap[i]; return r; }
 Texture2DArray<float4> heap_texture_array(uint i) { Texture2DArray<float4> r = ResourceDescriptorHeap[i]; return r; }
@@ -181,7 +224,7 @@ uint view_dword(uint2 w, uint k) { return heap_bab(w.x).Load((w.y + k) << 2u); }
 static const uint STRIDE_0_260 = 48u, STRIDE_0_60 = 32u, STRIDE_0_1e0 = 32u, STRIDE_0_220 = 4u, STRIDE_1_e0 = 16u;
 
 // Typed views: table 0 +0xa0 (read), +0x780 (read and written).
-uint typed_x(uint e, uint i) { return heap_buffer(min(e, NULL_SLOT)).Load(min(i, MAX_INDEX)); }
+uint typed_x(uint e, uint i) { return asuint(heap_buffer(min(e, NULL_SLOT)).Load(min(i, MAX_INDEX)).x); }
 uint typed_rw_x(uint e, uint i) { return asuint(heap_rwbuffer(min(e, NULL_SLOT))[min(i, MAX_INDEX)].x); }
 void typed_rw_store(uint e, uint i, uint w) { heap_rwbuffer(min(e, NULL_SLOT))[min(i, MAX_INDEX)] = asfloat(uint4(w, w, w, w)); }
 
@@ -193,7 +236,7 @@ RWTexture2D<float4> rwtex(uint e) { return heap_rwtexture(min(e, NULL_SLOT)); }
 Texture2D<float4> heap_tex(uint x) { return heap_texture(min(x >> 5u, TITLE_SLOTS_END)); }
 
 // ---------------------------------------------------------------------------------------------------
-// The console's operations, as the translation computes them (ocean-bay-shader emit/lower.rs).
+// The console's operations, as the translation computes them (kelvaroq-shader emit/lower.rs).
 
 float fadd(float a, float b) { precise float r = a + b; return r; }
 float fsub(float a, float b) { precise float r = a - b; return r; }
@@ -397,14 +440,21 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         uint k = (view_dword(w0, 0u) & 31u) << 3u;    // 0x98, 0xa0
         uint2 w1 = raw_const(e_1_20, sh_1_20, k);              // 0xa4
         uint tile = typed_rw_x(e_0_780, view_dword(w1, 0u) + group); // 0xb0, 0xb8
+#ifdef KELVAROQ_CUT_WIDE_TILES
         s87 = (tile & 0xffu) << 4u;                   // 0xc8, 0xe4: x of the tile's first pixel
         s86 = ((tile >> 8u) & 0xffu) << 4u;           // 0xd0, 0xe0: its y
         s85 = tile >> 16u;                            // 0xd8: the tile's flags
+#else
+        // The widened tile word (kelvaroq_shader::wide_tiles): x on bits 0-8, y on 9-16, flags 1-15
+        // on 17-31, bit 0 of the flags put back.
+        s87 = (tile & 0x1ffu) << 4u;                   // 0xc8, 0xe4: x of the tile's first pixel
+        s86 = ((tile >> 9u) & 0xffu) << 4u;           // 0xd0, 0xe0: its y
+        s85 = (tile >> 16u) | 1u;                      // 0xd8: the tile's flags
+#endif
     }
 
     // The words of the two exchanges below, cleared before either is written.
     if (gi < 8u) wave_flags[gi] = 0u;
-    if (gi == 0u) mark_tile = 0u;
     GroupMemoryBarrierWithGroupSync();
 
     if (live) {
@@ -2920,6 +2970,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         ex = m18; // 03538
     }
     live = live || j_0353c; // 0353c
+#ifdef KELVAROQ_CUT_SHADOW_LOOPS
     if (live) {
         ex = m16 && !ex; scc = ex; // 0353c
         if (ex) v28 = asuint(fmad(asfloat(v14), asfloat(v19), asfloat(v28))); // 03540
@@ -3169,6 +3220,74 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         if (ex) v29 = asuint(fmad(asfloat(v9), asfloat(v18), 1.0f)); // 03a1c
         ex = m18; // 03a24
     }
+#else
+    // ---- 0x353c-0x3a28: 5 steps of the march, one body repeated 5 times. The body
+    // is the step at 0x353c-0x3638 as the console runs it (that step's addresses); the following
+    // steps do the same operations in other registers. At the end of a round, a parallel copy
+    // puts into the registers the body reads the values the next step reads; after the last round,
+    // a copy puts them where the step at 0x3a28 reads them. Only the threads that do the march enter
+    // (m16 true); for the others, the flat form changes no value read afterwards. ----
+    bool march_a0 = live && m16;
+    if (march_a0) {
+        bool step_in = false, step_out = false;
+        SHADOW_MARCH_LOOP for (uint step = 0u; step < 5u; ++step) {
+            live = live || step_in;
+            if (live) {
+                ex = m16 && !ex; scc = ex; // 0353c
+                if (ex) v28 = asuint(fmad(asfloat(v14), asfloat(v19), asfloat(v28))); // 03540
+                if (ex) v27 = asuint(mul_legacy(asfloat(v14), asfloat(v19))); // 03544
+                if (ex) v20 = asuint(fsub(1.0f, asfloat(v20))); // 03548
+                if (ex) v28 = asuint(fsub(asfloat(v28), asfloat(v29))); // 0354c
+                m2 = ex && (abs(asfloat(v28)) < asfloat(v27)); // 03550
+                if (ex) v27 = m2 ? v20 : 0x3f800000u; // 03558
+                ex = m16; // 03560
+                if (ex) v20 = asuint(fadd(asfloat(v22), asfloat(v25))); // 03564
+                if (ex) v22 = asuint(fadd(asfloat(v23), asfloat(v26))); // 03568
+                if (ex) v23 = asuint(mul_legacy(asfloat(v25), asfloat(v12))); // 0356c
+                if (ex) v25 = asuint(mul_legacy(asfloat(v26), asfloat(v12))); // 03570
+                s16 = 0x1b6u; // 03574
+                s17 = 0xc00000u; // 03578
+                s18 = 0x14000000u; // 03580
+                if (ex) v26 = asuint(fmad(asfloat(v23), asfloat(v24), asfloat(v20))); // 03584
+                if (ex) v28 = asuint(fmad(asfloat(v25), asfloat(v24), asfloat(v22))); // 0358c
+                s19 = 0x0u; // 03594
+                if (ex) v9 = asuint(fadd(asfloat(v9), asfloat(v18))); // 03598
+                if (ex) v18 = asuint(mul_legacy(asfloat(v18), asfloat(v12))); // 0359c
+                if (ex) v7 = asuint(mul_legacy(asfloat(v7), asfloat(v27))); // 035a0
+                if (ex) { float4 t = heap_tex(heap0).SampleLevel(SAMPLER_000001b6_00c00000_14000000_00000000, float2(asfloat(v26), asfloat(v28)), 0.0f); v26 = asuint(t.x); } // 035a4
+                if (ex) v19 = asuint(mul_legacy(asfloat(v19), asfloat(v12))); // 035b0
+                if (ex) v27 = asuint(fmad(asfloat(v18), asfloat(v24), asfloat(v9))); // 035b4
+                m2 = ex && (0.0f > asfloat(v26)); // 035c0
+                if (ex) v29 = 0x7fffffffu & v26; // 035c8
+                m16 = m0 || m2; scc = m16; // 035d0
+                if (ex) v28 = m16 ? 0x3f800000u : 0x0u; // 035d4
+                m16 = ex; // 035dc
+                if (ex) v28 = asuint(mul_legacy(asfloat(v28), asfloat(v17))); // 035e0
+                if (ex) v28 = m2 ? v13 : v28; // 035e4
+                ex = ex && (0xffffffffu == v16); // 035ec
+                step_out = step_out || (!ex); live = !(!ex); // 035f0
+            }
+            if (live) {
+                if (ex) v26 = asuint(fadd(asfloat(s55), 1.0f)); // 035f4
+                if (ex) v30 = m2 ? v15 : v21; // 035fc
+                m18 = ex; // 03604
+                if (ex) v31 = asuint(fsub(asfloat(v26), asfloat(v29))); // 03608
+                if (ex) v32 = asuint(fsub(asfloat(v26), asfloat(v27))); // 0360c
+                if (ex) v26 = 0x3f800000u; // 03610
+                if (ex) v30 = asuint(mul_legacy(asfloat(v30), asfloat(v31))); // 03614
+                ex = ex && (asfloat(v32) < asfloat(v30)); // 03618
+                m2 = ex && (asfloat(v29) < asfloat(v27)); // 0361c
+                if (ex) v26 = m2 ? 0x0u : 0xbf800000u; // 03624
+                if (ex) v26 = asuint(fmad(asfloat(v28), asfloat(v26), 1.0f)); // 0362c
+                ex = m18; // 03634
+            }
+            { uint c_v20 = v20; uint c_v22 = v22; uint c_v23 = v23; uint c_v25 = v25; uint c_v26 = v26; uint c_v27 = v27; uint c_v28 = v28; v20 = c_v28; v22 = c_v20; v23 = c_v22; v25 = c_v23; v26 = c_v25; v27 = c_v26; v28 = c_v27; } // le pas suivant
+            step_in = step_out; step_out = false;
+        }
+        { uint x_v18 = v18; uint x_v19 = v19; uint x_v20 = v20; uint x_v22 = v22; uint x_v23 = v23; uint x_v25 = v25; uint x_v26 = v26; uint x_v27 = v27; uint x_v28 = v28; uint x_v29 = v29; uint x_v9 = v9; v18 = x_v29; v19 = x_v28; v20 = x_v22; v22 = x_v23; v23 = x_v9; v25 = x_v26; v26 = x_v25; v27 = x_v18; v28 = x_v19; v29 = x_v27; v9 = x_v20; } // the registers of the step at 0x3a28
+        j_03a28 = step_in;
+    }
+#endif
     live = live || j_03a28; // 03a28
     if (live) {
         ex = m16 && !ex; scc = ex; // 03a28
@@ -3470,9 +3589,9 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
     // ---- exchange 0: the s_bcnt1 of VCC at 03f88 and its branch, over the console wave of 64 (threads
     // 64 w .. 64 w + 63 of the group): a thread that is at 03f88 with its VCC bit set marks its console
     // wave's word; after the barrier every thread reads its wave's word. ----
-    if (live && vcc) InterlockedOr(wave_flags[gi >> 6u], 1u);
+    if (live && vcc) wave_flags[0u * 4u + (gi >> 6u)] = 1u;
     GroupMemoryBarrierWithGroupSync();
-    bool wave_any0 = wave_flags[gi >> 6u] != 0u;
+    bool wave_any0 = wave_flags[0u * 4u + (gi >> 6u)] != 0u;
     if (live) {
         scc = wave_any0; s16 = scc ? 1u : 0u; // s_bcnt1 of VCC over the console wave: the exchange above // 03f88
         j_0468c = j_0468c || (!scc); live = !(!scc); // 03f8c
@@ -3511,6 +3630,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         ex = m2; // 0402c
     }
     live = live || j_04030; // 04030
+#ifdef KELVAROQ_CUT_SHADOW_LOOPS
     if (live) {
         ex = m0 && !ex; scc = ex; // 04030
         if (ex) v19 = asuint(fmad(asfloat(v9), asfloat(v14), asfloat(v19))); // 04034
@@ -3755,6 +3875,73 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         if (ex) v27 = asuint(fmad(asfloat(v26), asfloat(v27), 1.0f)); // 04498
         ex = m2; // 044a0
     }
+#else
+    // ---- 0x4030-0x44a4: 5 steps of the march, one body repeated 5 times. The body
+    // is the step at 0x4030-0x4114 as the console runs it (that step's addresses); the following
+    // steps do the same operations in other registers. At the end of a round, a parallel copy
+    // puts into the registers the body reads the values the next step reads; after the last round,
+    // a copy puts them where the step at 0x44a4 reads them. Only the threads that do the march enter
+    // (m0 true); for the others, the flat form changes no value read afterwards. ----
+    bool march_a1 = live && m0;
+    if (march_a1) {
+        bool step_in = false, step_out = false;
+        SHADOW_MARCH_LOOP for (uint step = 0u; step < 5u; ++step) {
+            live = live || step_in;
+            if (live) {
+                ex = m0 && !ex; scc = ex; // 04030
+                if (ex) v19 = asuint(fmad(asfloat(v9), asfloat(v14), asfloat(v19))); // 04034
+                if (ex) v25 = asuint(mul_legacy(asfloat(v9), asfloat(v14))); // 04038
+                if (ex) v18 = asuint(fsub(1.0f, asfloat(v18))); // 0403c
+                if (ex) v19 = asuint(fsub(asfloat(v19), asfloat(v23))); // 04040
+                vcc = ex && (abs(asfloat(v19)) < asfloat(v25)); // 04044
+                if (ex) v30 = vcc ? v18 : 0x3f800000u; // 0404c
+                ex = m0; // 04050
+                if (ex) v18 = asuint(fadd(asfloat(v26), asfloat(v29))); // 04054
+                if (ex) v25 = asuint(fmul(asfloat(v12), asfloat(v29))); // 04058
+                if (ex) v19 = asuint(fadd(asfloat(v27), asfloat(v28))); // 0405c
+                if (ex) v23 = asuint(fmul(asfloat(v12), asfloat(v28))); // 04060
+                s0 = 0x1b6u; // 04064
+                s1 = 0xc00000u; // 04068
+                if (ex) v26 = asuint(fmad(asfloat(v25), asfloat(v24), asfloat(v18))); // 04070
+                s2 = 0x14000000u; // 04078
+                if (ex) v27 = asuint(fmad(asfloat(v23), asfloat(v24), asfloat(v19))); // 0407c
+                s3 = 0x0u; // 04084
+                if (ex) v20 = asuint(fadd(asfloat(v20), asfloat(v22))); // 04088
+                if (ex) v22 = asuint(fmul(asfloat(v12), asfloat(v22))); // 0408c
+                if (ex) v7 = asuint(mul_legacy(asfloat(v30), asfloat(v7))); // 04090
+                if (ex) { float4 t = heap_tex(heap0).SampleLevel(SAMPLER_000001b6_00c00000_14000000_00000000, float2(asfloat(v26), asfloat(v27)), 0.0f); v26 = asuint(t.x); } // 04094
+                if (ex) v9 = asuint(fmul(asfloat(v12), asfloat(v9))); // 040a0
+                m0 = ex; // 040a4
+                if (ex) v29 = asuint(fmad(asfloat(v22), asfloat(v24), asfloat(v20))); // 040a8
+                vcc = ex && (0.0f > asfloat(v26)); // 040b4
+                if (ex) v28 = 0x7fffffffu & v26; // 040b8
+                if (ex) v27 = vcc ? 0x3f800000u : 0x0u; // 040c0
+                if (ex) v27 = asuint(mul_legacy(asfloat(v27), asfloat(v17))); // 040c8
+                if (ex) v27 = vcc ? v13 : v27; // 040cc
+                ex = ex && (0xffffffffu == v16); // 040d0
+                step_out = step_out || (!ex); live = !(!ex); // 040d4
+            }
+            if (live) {
+                if (ex) v26 = asuint(fadd(asfloat(s55), 1.0f)); // 040d8
+                if (ex) v30 = vcc ? v15 : v21; // 040e0
+                m2 = ex; // 040e4
+                if (ex) v31 = asuint(fsub(asfloat(v26), asfloat(v28))); // 040e8
+                if (ex) v32 = asuint(fsub(asfloat(v26), asfloat(v29))); // 040ec
+                if (ex) v26 = 0x3f800000u; // 040f0
+                if (ex) v30 = asuint(mul_legacy(asfloat(v30), asfloat(v31))); // 040f4
+                ex = ex && (asfloat(v32) < asfloat(v30)); // 040f8
+                vcc = ex && (asfloat(v28) < asfloat(v29)); // 040fc
+                if (ex) v26 = vcc ? 0x0u : 0xbf800000u; // 04100
+                if (ex) v26 = asuint(fmad(asfloat(v27), asfloat(v26), 1.0f)); // 04108
+                ex = m2; // 04110
+            }
+            { uint c_v18 = v18; uint c_v19 = v19; uint c_v23 = v23; uint c_v25 = v25; uint c_v26 = v26; uint c_v27 = v27; uint c_v28 = v28; uint c_v29 = v29; v18 = c_v27; v19 = c_v29; v23 = c_v28; v26 = c_v18; v27 = c_v19; v28 = c_v23; v29 = c_v25; v30 = c_v26; } // le pas suivant
+            step_in = step_out; step_out = false;
+        }
+        { uint x_v18 = v18; uint x_v19 = v19; uint x_v23 = v23; uint x_v26 = v26; uint x_v27 = v27; uint x_v28 = v28; uint x_v29 = v29; uint x_v30 = v30; v18 = x_v26; v19 = x_v27; v23 = x_v28; v25 = x_v29; v26 = x_v18; v27 = x_v30; v28 = x_v23; v29 = x_v19; } // the registers of the step at 0x44a4
+        j_044a4 = step_in;
+    }
+#endif
     live = live || j_044a4; // 044a4
     if (live) {
         ex = m0 && !ex; scc = ex; // 044a4
@@ -5548,6 +5735,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         ex = m18; // 06bc0
     }
     live = live || j_06bc4; // 06bc4
+#ifdef KELVAROQ_CUT_SHADOW_LOOPS
     if (live) {
         ex = m16 && !ex; scc = ex; // 06bc4
         if (ex) v29 = asuint(fmad(asfloat(v14), asfloat(v19), asfloat(v29))); // 06bc8
@@ -5797,6 +5985,74 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         if (ex) v29 = asuint(fmad(asfloat(v9), asfloat(v18), 1.0f)); // 070a4
         ex = m18; // 070ac
     }
+#else
+    // ---- 0x6bc4-0x70b0: 5 steps of the march, one body repeated 5 times. The body
+    // is the step at 0x6bc4-0x6cc0 as the console runs it (that step's addresses); the following
+    // steps do the same operations in other registers. At the end of a round, a parallel copy
+    // puts into the registers the body reads the values the next step reads; after the last round,
+    // a copy puts them where the step at 0x70b0 reads them. Only the threads that do the march enter
+    // (m16 true); for the others, the flat form changes no value read afterwards. ----
+    bool march_b0 = live && m16;
+    if (march_b0) {
+        bool step_in = false, step_out = false;
+        SHADOW_MARCH_LOOP for (uint step = 0u; step < 5u; ++step) {
+            live = live || step_in;
+            if (live) {
+                ex = m16 && !ex; scc = ex; // 06bc4
+                if (ex) v29 = asuint(fmad(asfloat(v14), asfloat(v19), asfloat(v29))); // 06bc8
+                if (ex) v27 = asuint(mul_legacy(asfloat(v14), asfloat(v19))); // 06bcc
+                if (ex) v20 = asuint(fsub(1.0f, asfloat(v20))); // 06bd0
+                if (ex) v28 = asuint(fsub(asfloat(v29), asfloat(v28))); // 06bd4
+                m2 = ex && (abs(asfloat(v28)) < asfloat(v27)); // 06bd8
+                if (ex) v27 = m2 ? v20 : 0x3f800000u; // 06be0
+                ex = m16; // 06be8
+                if (ex) v20 = asuint(fadd(asfloat(v22), asfloat(v25))); // 06bec
+                if (ex) v22 = asuint(fadd(asfloat(v23), asfloat(v26))); // 06bf0
+                if (ex) v23 = asuint(mul_legacy(asfloat(v25), asfloat(v12))); // 06bf4
+                if (ex) v25 = asuint(mul_legacy(asfloat(v26), asfloat(v12))); // 06bf8
+                s16 = 0x1b6u; // 06bfc
+                s17 = 0xc00000u; // 06c00
+                s18 = 0x14000000u; // 06c08
+                if (ex) v26 = asuint(fmad(asfloat(v23), asfloat(v24), asfloat(v20))); // 06c0c
+                if (ex) v28 = asuint(fmad(asfloat(v25), asfloat(v24), asfloat(v22))); // 06c14
+                s19 = 0x0u; // 06c1c
+                if (ex) v9 = asuint(fadd(asfloat(v9), asfloat(v18))); // 06c20
+                if (ex) v18 = asuint(mul_legacy(asfloat(v18), asfloat(v12))); // 06c24
+                if (ex) v7 = asuint(mul_legacy(asfloat(v7), asfloat(v27))); // 06c28
+                if (ex) { float4 t = heap_tex(heap1).SampleLevel(SAMPLER_000001b6_00c00000_14000000_00000000, float2(asfloat(v26), asfloat(v28)), 0.0f); v26 = asuint(t.x); } // 06c2c
+                if (ex) v19 = asuint(mul_legacy(asfloat(v19), asfloat(v12))); // 06c38
+                if (ex) v27 = asuint(fmad(asfloat(v18), asfloat(v24), asfloat(v9))); // 06c3c
+                m2 = ex && (0.0f > asfloat(v26)); // 06c48
+                if (ex) v29 = 0x7fffffffu & v26; // 06c50
+                m16 = m0 || m2; scc = m16; // 06c58
+                if (ex) v28 = m16 ? 0x3f800000u : 0x0u; // 06c5c
+                m16 = ex; // 06c64
+                if (ex) v28 = asuint(mul_legacy(asfloat(v28), asfloat(v17))); // 06c68
+                if (ex) v28 = m2 ? v13 : v28; // 06c6c
+                ex = ex && (0xffffffffu == v16); // 06c74
+                step_out = step_out || (!ex); live = !(!ex); // 06c78
+            }
+            if (live) {
+                if (ex) v26 = asuint(fadd(asfloat(s51), 1.0f)); // 06c7c
+                if (ex) v30 = m2 ? v15 : v21; // 06c84
+                m18 = ex; // 06c8c
+                if (ex) v31 = asuint(fsub(asfloat(v26), asfloat(v29))); // 06c90
+                if (ex) v32 = asuint(fsub(asfloat(v26), asfloat(v27))); // 06c94
+                if (ex) v26 = 0x3f800000u; // 06c98
+                if (ex) v30 = asuint(mul_legacy(asfloat(v30), asfloat(v31))); // 06c9c
+                ex = ex && (asfloat(v32) < asfloat(v30)); // 06ca0
+                m2 = ex && (asfloat(v29) < asfloat(v27)); // 06ca4
+                if (ex) v26 = m2 ? 0x0u : 0xbf800000u; // 06cac
+                if (ex) v26 = asuint(fmad(asfloat(v28), asfloat(v26), 1.0f)); // 06cb4
+                ex = m18; // 06cbc
+            }
+            { uint c_v20 = v20; uint c_v22 = v22; uint c_v23 = v23; uint c_v25 = v25; uint c_v26 = v26; uint c_v27 = v27; uint c_v28 = v28; uint c_v29 = v29; v20 = c_v28; v22 = c_v20; v23 = c_v22; v25 = c_v23; v26 = c_v25; v27 = c_v26; v28 = c_v29; v29 = c_v27; } // le pas suivant
+            step_in = step_out; step_out = false;
+        }
+        { uint x_v18 = v18; uint x_v19 = v19; uint x_v20 = v20; uint x_v22 = v22; uint x_v23 = v23; uint x_v25 = v25; uint x_v26 = v26; uint x_v27 = v27; uint x_v28 = v28; uint x_v29 = v29; uint x_v9 = v9; v18 = x_v28; v19 = x_v29; v20 = x_v22; v22 = x_v23; v23 = x_v9; v25 = x_v26; v26 = x_v25; v27 = x_v18; v28 = x_v19; v29 = x_v27; v9 = x_v20; } // the registers of the step at 0x70b0
+        j_070b0 = step_in;
+    }
+#endif
     live = live || j_070b0; // 070b0
     if (live) {
         ex = m16 && !ex; scc = ex; // 070b0
@@ -6098,9 +6354,9 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
     // ---- exchange 1: the s_bcnt1 of VCC at 07610 and its branch, over the console wave of 64 (threads
     // 64 w .. 64 w + 63 of the group): a thread that is at 07610 with its VCC bit set marks its console
     // wave's word; after the barrier every thread reads its wave's word. ----
-    if (live && vcc) InterlockedOr(wave_flags[4u + (gi >> 6u)], 1u);
+    if (live && vcc) wave_flags[1u * 4u + (gi >> 6u)] = 1u;
     GroupMemoryBarrierWithGroupSync();
-    bool wave_any1 = wave_flags[4u + (gi >> 6u)] != 0u;
+    bool wave_any1 = wave_flags[1u * 4u + (gi >> 6u)] != 0u;
     if (live) {
         scc = wave_any1; s16 = scc ? 1u : 0u; // s_bcnt1 of VCC over the console wave: the exchange above // 07610
         j_07d14 = j_07d14 || (!scc); live = !(!scc); // 07614
@@ -6139,6 +6395,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         ex = m2; // 076b4
     }
     live = live || j_076b8; // 076b8
+#ifdef KELVAROQ_CUT_SHADOW_LOOPS
     if (live) {
         ex = m0 && !ex; scc = ex; // 076b8
         if (ex) v18 = asuint(fmad(asfloat(v9), asfloat(v14), asfloat(v18))); // 076bc
@@ -6383,6 +6640,73 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         if (ex) v27 = asuint(fmad(asfloat(v26), asfloat(v27), 1.0f)); // 07b20
         ex = m2; // 07b28
     }
+#else
+    // ---- 0x76b8-0x7b2c: 5 steps of the march, one body repeated 5 times. The body
+    // is the step at 0x76b8-0x779c as the console runs it (that step's addresses); the following
+    // steps do the same operations in other registers. At the end of a round, a parallel copy
+    // puts into the registers the body reads the values the next step reads; after the last round,
+    // a copy puts them where the step at 0x7b2c reads them. Only the threads that do the march enter
+    // (m0 true); for the others, the flat form changes no value read afterwards. ----
+    bool march_b1 = live && m0;
+    if (march_b1) {
+        bool step_in = false, step_out = false;
+        SHADOW_MARCH_LOOP for (uint step = 0u; step < 5u; ++step) {
+            live = live || step_in;
+            if (live) {
+                ex = m0 && !ex; scc = ex; // 076b8
+                if (ex) v18 = asuint(fmad(asfloat(v9), asfloat(v14), asfloat(v18))); // 076bc
+                if (ex) v25 = asuint(mul_legacy(asfloat(v9), asfloat(v14))); // 076c0
+                if (ex) v19 = asuint(fsub(1.0f, asfloat(v19))); // 076c4
+                if (ex) v18 = asuint(fsub(asfloat(v18), asfloat(v23))); // 076c8
+                vcc = ex && (abs(asfloat(v18)) < asfloat(v25)); // 076cc
+                if (ex) v30 = vcc ? v19 : 0x3f800000u; // 076d4
+                ex = m0; // 076d8
+                if (ex) v18 = asuint(fadd(asfloat(v26), asfloat(v29))); // 076dc
+                if (ex) v25 = asuint(fmul(asfloat(v12), asfloat(v29))); // 076e0
+                if (ex) v19 = asuint(fadd(asfloat(v27), asfloat(v28))); // 076e4
+                if (ex) v23 = asuint(fmul(asfloat(v12), asfloat(v28))); // 076e8
+                s0 = 0x1b6u; // 076ec
+                s1 = 0xc00000u; // 076f0
+                if (ex) v26 = asuint(fmad(asfloat(v25), asfloat(v24), asfloat(v18))); // 076f8
+                s2 = 0x14000000u; // 07700
+                if (ex) v27 = asuint(fmad(asfloat(v23), asfloat(v24), asfloat(v19))); // 07704
+                s3 = 0x0u; // 0770c
+                if (ex) v20 = asuint(fadd(asfloat(v20), asfloat(v22))); // 07710
+                if (ex) v22 = asuint(fmul(asfloat(v12), asfloat(v22))); // 07714
+                if (ex) v7 = asuint(mul_legacy(asfloat(v30), asfloat(v7))); // 07718
+                if (ex) { float4 t = heap_tex(heap1).SampleLevel(SAMPLER_000001b6_00c00000_14000000_00000000, float2(asfloat(v26), asfloat(v27)), 0.0f); v26 = asuint(t.x); } // 0771c
+                if (ex) v9 = asuint(fmul(asfloat(v12), asfloat(v9))); // 07728
+                m0 = ex; // 0772c
+                if (ex) v29 = asuint(fmad(asfloat(v22), asfloat(v24), asfloat(v20))); // 07730
+                vcc = ex && (0.0f > asfloat(v26)); // 0773c
+                if (ex) v28 = 0x7fffffffu & v26; // 07740
+                if (ex) v27 = vcc ? 0x3f800000u : 0x0u; // 07748
+                if (ex) v27 = asuint(mul_legacy(asfloat(v27), asfloat(v17))); // 07750
+                if (ex) v27 = vcc ? v13 : v27; // 07754
+                ex = ex && (0xffffffffu == v16); // 07758
+                step_out = step_out || (!ex); live = !(!ex); // 0775c
+            }
+            if (live) {
+                if (ex) v26 = asuint(fadd(asfloat(s51), 1.0f)); // 07760
+                if (ex) v30 = vcc ? v15 : v21; // 07768
+                m2 = ex; // 0776c
+                if (ex) v31 = asuint(fsub(asfloat(v26), asfloat(v28))); // 07770
+                if (ex) v32 = asuint(fsub(asfloat(v26), asfloat(v29))); // 07774
+                if (ex) v26 = 0x3f800000u; // 07778
+                if (ex) v30 = asuint(mul_legacy(asfloat(v30), asfloat(v31))); // 0777c
+                ex = ex && (asfloat(v32) < asfloat(v30)); // 07780
+                vcc = ex && (asfloat(v28) < asfloat(v29)); // 07784
+                if (ex) v26 = vcc ? 0x0u : 0xbf800000u; // 07788
+                if (ex) v26 = asuint(fmad(asfloat(v27), asfloat(v26), 1.0f)); // 07790
+                ex = m2; // 07798
+            }
+            { uint c_v18 = v18; uint c_v19 = v19; uint c_v23 = v23; uint c_v25 = v25; uint c_v26 = v26; uint c_v27 = v27; uint c_v28 = v28; uint c_v29 = v29; v18 = c_v29; v19 = c_v27; v23 = c_v28; v26 = c_v18; v27 = c_v19; v28 = c_v23; v29 = c_v25; v30 = c_v26; } // le pas suivant
+            step_in = step_out; step_out = false;
+        }
+        { uint x_v18 = v18; uint x_v19 = v19; uint x_v23 = v23; uint x_v26 = v26; uint x_v27 = v27; uint x_v28 = v28; uint x_v29 = v29; uint x_v30 = v30; v18 = x_v26; v19 = x_v27; v23 = x_v28; v25 = x_v29; v26 = x_v19; v27 = x_v30; v28 = x_v23; v29 = x_v18; } // the registers of the step at 0x7b2c
+        j_07b2c = step_in;
+    }
+#endif
     live = live || j_07b2c; // 07b2c
     if (live) {
         ex = m0 && !ex; scc = ex; // 07b2c
@@ -6534,10 +6858,10 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
     // ---- 0x7d9c-0x7e68: where any thread of the console wave has VCC set at 0x7d94 (v6 = -1 under the
     // EXEC of 0xff0), the first lane sets bit 14 of the tile's word in the buffer at table 0 +0x780,
     // index tx + ty * nx + 2 * nx * ny (nx, ny: the width and height of table 1 +0x80, dwords 0x44 and
-    // 0x48, in tiles of 16, rounded up). Reduce the host waves before one thread updates the word. ----
-    if (WaveActiveAnyTrue(live && scc) && WaveIsFirstLane()) InterlockedOr(mark_tile, 1u);
-    GroupMemoryBarrierWithGroupSync();
-    if (gi == 0u && mark_tile != 0u)
+    // 0x48, in tiles of 16, rounded up). The word and the value written are the same for every thread
+    // of the group; here the first lane of each host wave that holds such a thread writes it. ----
+    bool mark = live && scc;
+    if (WaveActiveAnyTrue(mark) && WaveIsFirstLane())
     {
         uint2 wh = raw_const(e_1_80, sh_1_80, 0x44u);                          // 0x7dfc
         uint nx = (uint(asfloat(view_dword(wh, 0u))) + 15u) >> 4u;      // 0x7e08, 0x7e1c, 0x7e24

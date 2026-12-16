@@ -1,3 +1,6 @@
+// Copyright (C) 2026 the Kelvaroq contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // b96880482a17f632, compute: CS_ProjDecalReduceClassification_Vectorized. One group per tile of 8 x 8
 // pixels in the list of tiles the classification left (table 1 +0x60, a word a tile): for each pixel,
 // the triangle the visibility texture (table 1 +0x20) names is rebuilt from its object's index and
@@ -47,18 +50,18 @@
 //
 // Names are from what the console code does with each value; what the title calls them is not known.
 
-#include "view_heap_layout.hlsli"
-
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
 
 // The lists of host view slots view tables are read through (README "Descriptors").
 ByteAddressBuffer table_lists : register(t252, space1);
 // The bytes (0, 4, 8 or 12) by which the raw view at each host view heap slot begins before the
-// console's view (ocean_bay_shader::emit::SLOT_SHIFTS): added to every byte offset through a view from
+// console's view (kelvaroq_shader::emit::SLOT_SHIFTS): added to every byte offset through a view from
 // the heap, except where the sum passes 2^32, as the translation does.
 ByteAddressBuffer view_shifts : register(t253, space1);
 
-static const uint TITLE_SLOTS_END = TITLE_LIMIT;  // the null slot that ends the title's slots
+static const uint NULL_SLOT = 999999u;        // the heap's null slot
+static const uint TITLE_SLOTS_END = 606782u;  // the null slot that ends the title's slots
+static const uint HEAP_VIEW_SLOT = 606783u;   // the raw view of the title's graphics heap
 static const uint MAX_BYTE = 2147483584u;     // the translation's bound on a raw byte offset
 static const uint MAX_ELEMENT = 134217727u;   // the translation's bound on a typed element index
 
@@ -167,8 +170,7 @@ float3 octahedral(precise float x, precise float y)
     precise float y2 = ((0.0f <= y) ? -t : t) + y;
     precise float x2 = ((0.0f <= x) ? -t : t) + x;
     precise float l = mad(z, z, mad(x2, x2, mul_legacy(y2, y2)));
-    precise float r = (l > 0.0f && isfinite(l)) ? rsqrt(l) : 0.0f;
-    if (!isfinite(r)) r = 0.0f;
+    precise float r = rsqrt(l);
     return float3(mul_legacy(x2, r), mul_legacy(y2, r), mul_legacy(r, z));
 }
 
@@ -196,8 +198,7 @@ bool pixel_hit(Bindings g, uint px, uint py, uint tile_texture)
     // 0xec: the visibility texel: x the triangle (19 bits), y the instance (high 16) and object + 1
     // (low 16), z and w two barycentrics (24 bits each).
     uint4 vis = asuint(tex(tile_texture).Load(int3(px, py, 0)));
-    bool has_obj = (vis.y & 0xffffu) != 0u;
-    if (vis.y == 0u || !has_obj) return false;
+    if (vis.y == 0u) return false;
 
     // 0x110-0x1b8.
     uint obj = (vis.y & 0xffffu) - 1u;
@@ -267,8 +268,7 @@ bool pixel_hit(Bindings g, uint px, uint py, uint tile_texture)
             int bx = int(asfloat(decals.Load(at(g.decals, r))));
             uint half_word = decals.Load(at(g.decals, r + part));
             precise float scale = asfloat(decals.Load(at(g.decals, r + 12u)));
-            precise float rad = mad(f16tof32(half_word), scale, 0.0f);
-            precise float inv = (rad == 0.0f) ? asfloat(0x7f800000u) : (1.0f / rad);   // v_fma_mix_f32, v_rcp_f32
+            precise float inv = 1.0f / mad(f16tof32(half_word), scale, 0.0f);   // v_fma_mix_f32, v_rcp_f32
             uint box = asuint(boxes.Load(int3(bx, view, 0)).x);
             precise float dy = mul_legacy(mad(float((box >> 11u) & 0x3ffu) + 0.5f, -cell.y, rel.y), inv);
             precise float dx = mul_legacy(mad(float(box >> 21u) + 0.5f, -cell.x, rel.x), inv);

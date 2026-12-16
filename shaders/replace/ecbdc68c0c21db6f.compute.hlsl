@@ -1,3 +1,6 @@
+// Copyright (C) 2026 the Kelvaroq contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // ecbdc68c0c21db6f, compute: the BoundsCheck variant of CS_ClassifyTilesOptimised_v2 (d3c330847c597f3c), the
 // classifier of 16x16 screen tiles against the water volumes' records that feeds the underwater mask
 // (pass_water_underwater_mask_build_b_q 0x14291D3A0). Its console code is d3c330847c597f3c's but for the far
@@ -97,13 +100,13 @@
 //
 // Names are from what the console code does with each value; what the title calls them is not known.
 
-#include "view_heap_layout.hlsli"
-
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
 
 ByteAddressBuffer table_lists : register(t252, space1);
 ByteAddressBuffer view_shifts : register(t253, space1);
 
+static const uint NULL_SLOT = 999999u;
+static const uint HEAP_VIEW_SLOT = 606783u;
 static const uint MAX_BYTE = 2147483584u;
 static const uint MAX_ELEMENT = 134217727u;
 static const uint RECORD_BYTES = 44u;
@@ -192,12 +195,12 @@ void main(uint3 group : SV_GroupID, uint index : SV_GroupIndex)
     float yb = mad(sy1, -2.0f, 1.0f);
 
     uint me = table_entry(0x80u);                                // 0xac
-    ByteAddressBuffer mat_buf = ResourceDescriptorHeap[cbv_slot(me)];
+    ByteAddressBuffer matrix = ResourceDescriptorHeap[cbv_slot(me)];
     uint mb = cbv_byte(me);
-    float3 r0 = asfloat(mat_buf.Load3(min(mb, MAX_BYTE)));        // 0xd8
-    float3 r1 = asfloat(mat_buf.Load3(min(mb + 16u, MAX_BYTE)));
-    float3 r2 = asfloat(mat_buf.Load3(min(mb + 32u, MAX_BYTE)));
-    float4 r3 = asfloat(mat_buf.Load4(min(mb + 48u, MAX_BYTE)));
+    float3 r0 = asfloat(matrix.Load3(min(mb, MAX_BYTE)));        // 0xd8
+    float3 r1 = asfloat(matrix.Load3(min(mb + 16u, MAX_BYTE)));
+    float3 r2 = asfloat(matrix.Load3(min(mb + 32u, MAX_BYTE)));
+    float4 r3 = asfloat(matrix.Load4(min(mb + 48u, MAX_BYTE)));
     float3 lt = to_world(xl, yt, r0, r1, r2, r3);
     float3 rt = to_world(xr, yt, r0, r1, r2, r3);
     float3 rb = to_world(xr, yb, r0, r1, r2, r3);

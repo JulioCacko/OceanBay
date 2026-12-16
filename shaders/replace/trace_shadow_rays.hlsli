@@ -1,3 +1,6 @@
+// Copyright (C) 2026 the Kelvaroq contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // trace_shadow_rays.hlsli: the trace of the light shadow passes' CS_TraceShadowRays programs, shared by
 // the replacements of _Full (07c93bfb77fecebb), _Eighth (96ccb14ef981fd85), _Quarter (0e64f14fae060d04),
 // _Half (002e93a6cc2aa355) and FullAdaptive (dbdbf36298727135). Each program runs it twice per trace, on two
@@ -26,8 +29,6 @@
 // The names are the decompile's numbers of 07c9's translation, its descriptor-heap
 // arrays put back as ResourceDescriptorHeap (README "Descriptors").
 
-#include "view_heap_layout.hlsli"
-
 struct BindlessCBV_1_1_1
 {
     float4 _m0[4096];
@@ -37,24 +38,30 @@ struct BindlessCBV_1_1_1
 // the heap view (the raw view of the title's graphics heap as the card reads it in place, at the view heap
 // slot after the null slot that ends the title's slots) at the offset in its low 28 bits times 16; otherwise
 // the dword is the slot of a raw view that begins at them. Row `row` of them (16 bytes).
+static const uint HEAP_VIEW_SLOT = 606783u;
 float4 table_cbv(uint e, uint row)
 {
     bool placed = (e >> 31u) != 0u;
-    ByteAddressBuffer b = ResourceDescriptorHeap[min(placed ? HEAP_VIEW_SLOT : e, NULL_SLOT)];
+    ByteAddressBuffer b = ResourceDescriptorHeap[min(placed ? HEAP_VIEW_SLOT : e, 999999u)];
     return asfloat(b.Load4((placed ? (e << 4u) : 0u) + (row << 4u)));
 }
 // The bytes (0, 4, 8 or 12) by which the raw view at each host view heap slot begins before the
-// console's view (ocean_bay_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
+// console's view (kelvaroq_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
 // view from the heap, except where the sum passes 2^32, as the translation does.
 ByteAddressBuffer view_shifts : register(t253, space1);
 uint shifted(uint slot, uint off) { uint s = view_shifts.Load<uint>(min(slot, 2097151u) * 4); uint b = off + s; return b < s ? off : b; }
-// Whether view heap slot `slot` (a light record's) shows a host ray-tracing structure: one of the title's
-// slots whose shift is the structure mark (ocean_bay_shader::emit::SHIFT_STRUCTURE), which the layer writes with
-// the slot's structure view and only then. Any other slot is not traced (the ray misses): a texture, buffer
-// or null view read as a structure is undefined, and on AMD RDNA 2 the walk took its bytes as a node
-// address and page-faulted or hung the GPU at the world's first frames.
-static const uint SHIFT_STRUCTURE = 0x80u;
-bool shows_structure(uint slot) { return slot < TITLE_LIMIT && view_shifts.Load<uint>(slot * 4) == SHIFT_STRUCTURE; }
+// Bit 31 of a slot's word in view_shifts: the host slot shows a host top level, made from a structure view the
+// title wrote there (kelvaroq-gpu's submission::descriptor::host::STRUCTURE_SHOWN). The host takes it off before
+// any other view lands in the slot and puts it on only once a structure's view has, so a slot without it holds a
+// texture, a buffer or a null view, whose descriptor a ray query must not read as a structure.
+static const uint STRUCTURE_SHOWN = 0x80000000u;
+// Whether a trace's heap copy may take its structure from view-heap slot `slot`: a title slot (below 606782,
+// where the translation clamps view slots) that shows a host top level. A slot the light record names before
+// its structure is in place, or after the slot went to another view, is not traced: the ray misses.
+bool heap_structure_at(uint slot)
+{
+    return slot < 606782u && (view_shifts.Load<uint>(min(slot, 2097151u) * 4) & STRUCTURE_SHOWN) != 0u;
+}
 ByteAddressBuffer heap_srv_raw(uint i) { ByteAddressBuffer r = ResourceDescriptorHeap[i]; return r; }
 RWByteAddressBuffer heap_uav_raw(uint i) { RWByteAddressBuffer r = ResourceDescriptorHeap[i]; return r; }
 Texture2D<float4> heap_tex2d(uint i) { Texture2D<float4> r = ResourceDescriptorHeap[i]; return r; }
@@ -171,7 +178,7 @@ uint shadow_rays_body_at(ShadowRaysCandidate c, ShadowRaysPass p, SamplerState s
                 uint _11804 = p.records;
                 precise float _11805 = 1.0f - c.i;
                 precise float _11829 = _11805 - c.j;
-                uint _11832 = min(min(((asuint(asfloat(heap_srv_raw(_11804).Load<uint>(shifted(_11804, (min((_11682 + 12u), 2147483584u) >> 2u) * 4 + 0)))) << 5u) >> 5u), TITLE_LIMIT), NULL_SLOT);
+                uint _11832 = min(min(((asuint(asfloat(heap_srv_raw(_11804).Load<uint>(shifted(_11804, (min((_11682 + 12u), 2147483584u) >> 2u) * 4 + 0)))) << 5u) >> 5u), 606782u), 999999u);
                 uint _11835 = min(0u, 2147483584u) >> 2u;
                 float2 _11842 = asfloat(uint2(heap_srv_raw(NonUniformResourceIndex(_11832)).Load<uint>(shifted(_11832, _11835 * 4 + 0)), heap_srv_raw(NonUniformResourceIndex(_11832)).Load<uint>(shifted(_11832, (_11835 + 1u) * 4 + 0))));
                 uint _11849 = ((asuint(_11842.x) << 4u) & 2097136u) | 12u;
@@ -188,7 +195,7 @@ uint shadow_rays_body_at(ShadowRaysCandidate c, ShadowRaysPass p, SamplerState s
                 uint _11923 = asuint(asfloat(heap_srv_raw(NonUniformResourceIndex(_11832)).Load<uint>(shifted(_11832, (min((2147483644u & _11914), 2147483584u) >> 2u) * 4 + 0))));
                 uint _11932 = (1u == (1u & (_11914 >> 1u))) ? (_11923 >> 16u) : (65535u & _11923);
                 bool _11933 = 1u == (1u & (asuint(asfloat(heap_srv_raw(_11804).Load<uint>(shifted(_11804, (min((_11682 + 4u), 2147483584u) >> 2u) * 4 + 0)))) >> 6u));
-                uint _11938 = min(min(((asuint(asfloat(heap_srv_raw(_11804).Load<uint>(shifted(_11804, (min((_11682 + 16u), 2147483584u) >> 2u) * 4 + 0)))) << 5u) >> 5u), TITLE_LIMIT), NULL_SLOT);
+                uint _11938 = min(min(((asuint(asfloat(heap_srv_raw(_11804).Load<uint>(shifted(_11804, (min((_11682 + 16u), 2147483584u) >> 2u) * 4 + 0)))) << 5u) >> 5u), 606782u), 999999u);
                 uint _11944 = asuint(asfloat(heap_srv_raw(NonUniformResourceIndex(_11938)).Load<uint>(shifted(_11938, (12u >> 2u) * 4 + 0))));
                 uint _11946 = _11944 >> 3u;
                 uint _11947 = 15u & _11944;
@@ -342,7 +349,7 @@ uint shadow_rays_body_at(ShadowRaysCandidate c, ShadowRaysPass p, SamplerState s
                 // The texture's size and levels (console 0x2D60-0x2E80, a waterfall loop over the lanes'
                 // descriptors): the lane's own texture, indexed per lane.
                 uint _12242;
-                uint2 _12192 = spvTextureSize(heap_tex2d(NonUniformResourceIndex(min(min((_12178 >> 5u), TITLE_LIMIT), NULL_SLOT))), 0u, _12242);
+                uint2 _12192 = spvTextureSize(heap_tex2d(NonUniformResourceIndex(min(min((_12178 >> 5u), 606782u), 999999u))), 0u, _12242);
                 uint _12195 = _12192.x - 1u;
                 uint _12184 = ((_12195 << 30u) >> 30u) | ((((_12195 >> 2u) & 16383u) | ((_12192.y - 1u) << 14u)) << 2u);
                 uint _12229 = (((((_12192.x - 1u) >> 2u) & 16383u) | ((_12192.y - 1u) << 14u)) >> 14u) & 65535u;
@@ -359,7 +366,7 @@ uint shadow_rays_body_at(ShadowRaysCandidate c, ShadowRaysPass p, SamplerState s
                 float _12279 = ((asuint(_12274) & 2147483647u) == 0u) ? 0.0f : max(0.0f, _12274);
                 uint _12282 = asuint(_12271) | asuint(_12279);
                 float _12286 = ((_12282 & 2147483647u) == 0u) ? asfloat(_12282) : min(_12271, _12279);
-                float4 _12294 = heap_tex2d(NonUniformResourceIndex(min(min((_12178 >> 5u), TITLE_LIMIT), NULL_SLOT))).SampleLevel(s0, float2(_12177, _12180), _12286);
+                float4 _12294 = heap_tex2d(NonUniformResourceIndex(min(min((_12178 >> 5u), 606782u), 999999u))).SampleLevel(s0, float2(_12177, _12180), _12286);
                 float _12296 = _12294.w;
                 bool _12299 = _12296 >= asfloat(heap_srv_raw(_12109).Load<uint>(shifted(_12109, (min((_11682 + 84u), 2147483584u) >> 2u) * 4 + 0)));
                 bool _12301 = 1u == (1u & (_11689 >> 18u));
@@ -519,7 +526,7 @@ uint shadow_rays_body_at(ShadowRaysCandidate c, ShadowRaysPass p, SamplerState s
                     precise float _12585 = _12584 + _12581;
                     precise float _12586 = _12402.z + _12583;
                     precise float _12587 = _12386.z + _12585;
-                    _12602 = uint(_12299 && (_12301 && (0.125f <= heap_tex2d(NonUniformResourceIndex(min(min(((asuint(asfloat(heap_srv_raw(_12555).Load<uint>(shifted(_12555, (min(((1936u + _12364) + _12371), 2147483584u) >> 2u) * 4 + 0)))) << 5u) >> 5u), TITLE_LIMIT), NULL_SLOT))).SampleLevel(s0, float2(_12586, _12587), _12286).w)));
+                    _12602 = uint(_12299 && (_12301 && (0.125f <= heap_tex2d(NonUniformResourceIndex(min(min(((asuint(asfloat(heap_srv_raw(_12555).Load<uint>(shifted(_12555, (min(((1936u + _12364) + _12371), 2147483584u) >> 2u) * 4 + 0)))) << 5u) >> 5u), 606782u), 999999u))).SampleLevel(s0, float2(_12586, _12587), _12286).w)));
                     _12603 = asuint(_12404);
                     _12604 = _12452;
                 }
@@ -620,7 +627,7 @@ ShadowRaysHit shadow_rays_trace_at(RaytracingAccelerationStructure scene, float3
     {
         return h;
     }
-    RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_CULL_BACK_FACING_TRIANGLES> q;
+    RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_CULL_BACK_FACING_TRIANGLES | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc ray = { origin, t0, direction, tmax };
     q.TraceRayInline(scene, RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_CULL_BACK_FACING_TRIANGLES, 0xD5u, ray);
     while (q.Proceed())

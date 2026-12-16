@@ -1,13 +1,17 @@
+// Copyright (C) 2026 the Kelvaroq contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // f22a76fcb967ee59, compute: ScreenProbes_TraceRays_RayBinning_BVH_Mixed_ShaderBinning_WithFar.
 //
 // The layer's translation of the console program with its query sites as host ray queries (the translator's
 // substitution of the walks, emit/sites.rs, by the program's entry in emit/sites/table.rs), turned into
-// HLSL (dxil-spirv, then SPIRV-Cross) with its bindings restored as
+// HLSL (by way of SPIR-V) with its bindings restored as
 // the translation makes them (README "Bindings"): heap views through ResourceDescriptorHeap typed as the
 // translation's handles, at the slots it reads from the table lists (t252 space1), with this host's view
 // heap clamps (null slot 999999); user data b0 space0, 16 dwords as the translation without a table entry
 // numbers them (the substituted translation numbers every dword the code reads the same); each RayQuery
-// with the flags the DXIL allocates it with; [WaveSize(32)] [numthreads(32, 1, 1)]; the structure views in
+// with the flags the DXIL allocates it with, plus RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES (README "Ray tracing");
+// [WaveSize(32)] [numthreads(32, 1, 1)]; the structure views in
 // f22a76fcb967ee59.compute.views (view 0 at t248 space1, table at root parameter 1 dword 8; view 1 at t249
 // space1, table at root parameter 1 dword 24; view 2 at t250 space1, table at root parameter 1 dword 48).
 // Every name is a number of the decompile. Each TraceRayInline is marked with its site.
@@ -39,7 +43,7 @@
 // - Slots. Each table entry's slot is read from its list (t252) once, with its heap index and, for a raw view, its
 //   shift (t253), at the nearest point that dominates every use (in the innermost block that holds the uses, before
 //   the statement that holds the first), and the handle is used again at the console's reads of the entry; the list
-//   does not change within a dispatch (ocean-bay-gpu draw.rs, table_lists): 15 entries (slot_T<n>_<k>, the descriptor
+//   does not change within a dispatch (kelvaroq-gpu draw.rs, table_lists): 15 entries (slot_T<n>_<k>, the descriptor
 //   at byte 0x<k> of T<n>), T5 +0x0, 0x40, 0x80, 0xa0, 0xe0, 0x100, 0x120, 0x140, 0x160, 0x180, 0x1c0 (each loaded
 //   once by the console code, `s_load_dwordx4` at 0x60, 0x28, 0x310, 0x140, 0xb4, 0x4f74, 0x47ac, 0x4f3c, 0x4e48,
 //   0x4e58, 0x278) and T4 +0xe0, 0x260, 0x380, 0xec0 (0xac, 0x5f8, 0x3ec, 0x4954). The translation read the slots 44
@@ -176,8 +180,6 @@
 //   Committed: triangle pointer v33, t max v28, cap flag v51. The candidate: t v48, the
 //   kind v52, the bit v54 (0), triangle pointer v31.
 
-#include "view_heap_layout.hlsli"
-
 static uint _587;
 
 ByteAddressBuffer table_lists : register(t252, space1);
@@ -209,11 +211,11 @@ struct SPIRV_Cross_Input
 };
 
 groupshared uint _48[512];
-static RayQuery<RAY_FLAG_CULL_BACK_FACING_TRIANGLES> _1183;
-static RayQuery<RAY_FLAG_CULL_BACK_FACING_TRIANGLES> _1492;
-static RayQuery<RAY_FLAG_CULL_BACK_FACING_TRIANGLES> _1618;
-static RayQuery<RAY_FLAG_FORCE_NON_OPAQUE> _1984;
-static RayQuery<RAY_FLAG_FORCE_NON_OPAQUE> _2174;
+static RayQuery<RAY_FLAG_CULL_BACK_FACING_TRIANGLES | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> _1183;
+static RayQuery<RAY_FLAG_CULL_BACK_FACING_TRIANGLES | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> _1492;
+static RayQuery<RAY_FLAG_CULL_BACK_FACING_TRIANGLES | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> _1618;
+static RayQuery<RAY_FLAG_FORCE_NON_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> _1984;
+static RayQuery<RAY_FLAG_FORCE_NON_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> _2174;
 
 void comp_main()
 {
@@ -228,7 +230,7 @@ void comp_main()
     // them), `view_` its heap index, `shift_` its raw view's shift (t253), `base_` a constant view's byte offset in
     // the heap view where its constants lie in place.
     uint slot_T5_40 = table_lists.Load<uint>(((_79 + 64u) >> 5u) << 2u);
-    uint view_T5_40 = min(slot_T5_40, NULL_SLOT);
+    uint view_T5_40 = min(slot_T5_40, 999999u);
     // A word read at the same index for the whole wave (`buffer_load_format_x` at 0x38: descriptor s[0:3], index v5 = s8
     // at 0x24), which the console takes into s6 (`v_readfirstlane_b32` at 0x48).
     uint _103 = asuint(heap_Buffer_float4(view_T5_40).Load(min((gl_WorkGroupID.x + _61.x), 134217727u)).x);
@@ -237,7 +239,7 @@ void comp_main()
     if (((_103 >> 27u) + 4294967295u) >= _73)
     {
         uint slot_T5_0 = table_lists.Load<uint>((_79 >> 5u) << 2u);
-        uint view_T5_0 = min(slot_T5_0, NULL_SLOT);
+        uint view_T5_0 = min(slot_T5_0, 999999u);
         uint _131 = asuint(heap_Buffer_float4(view_T5_0).Load(min(((_103 & 134217727u) + _73), 134217727u)).x);
         _136 = _131 >> 16u;
         _137 = 65535u & _131;
@@ -253,7 +255,7 @@ void comp_main()
         uint _175 = (_137 << 7u) + _136;
         uint _176 = _137 * 12u;
         uint slot_T5_e0 = table_lists.Load<uint>(((_79 + 224u) >> 5u) << 2u);
-        uint view_T5_e0 = min(slot_T5_e0, NULL_SLOT);
+        uint view_T5_e0 = min(slot_T5_e0, 999999u);
         uint shift_T5_e0 = view_shifts.Load<uint>((min((min(slot_T5_e0, 2097151u) << 2u), 2147483584u) >> 2u) * 4 + 0);
         uint _178 = _176 + shift_T5_e0;
         uint _182 = _178 >> 2u;
@@ -262,7 +264,7 @@ void comp_main()
         float _196 = _193.y;
         uint _197 = asuint(_196);
         uint slot_T4_e0 = table_lists.Load<uint>(((_110 + 224u) >> 5u) << 2u);
-        uint view_T4_e0 = min(slot_T4_e0, NULL_SLOT);
+        uint view_T4_e0 = min(slot_T4_e0, 999999u);
         uint _203 = asuint(heap_Buffer_float4(view_T4_e0).Load(_175).x);
         uint _3492;
         uint _3493;
@@ -305,7 +307,7 @@ void comp_main()
             precise float _238 = 0.5f + float((_195 >> 13u) & 8191u);
             precise float _240 = 0.5f + float(8191u & _195);
             uint slot_T5_a0 = table_lists.Load<uint>(((_79 + 160u) >> 5u) << 2u);
-            uint view_T5_a0 = min(slot_T5_a0, NULL_SLOT);
+            uint view_T5_a0 = min(slot_T5_a0, 999999u);
             uint shift_T5_a0 = view_shifts.Load<uint>((min((min(slot_T5_a0, 2097151u) << 2u), 2147483584u) >> 2u) * 4 + 0);
             uint _241 = 76u + shift_T5_a0;
             float _249 = asfloat(heap_ByteAddressBuffer(view_T5_a0).Load<uint>(_241));
@@ -381,7 +383,7 @@ void comp_main()
             uint _551;
             uint slot_T5_1c0 = table_lists.Load<uint>(((_79 + 448u) >> 5u) << 2u);
             bool inplace_T5_1c0 = (slot_T5_1c0 >> 31u) != 0u;
-            uint view_T5_1c0 = min((inplace_T5_1c0 ? HEAP_VIEW_SLOT : slot_T5_1c0), NULL_SLOT);
+            uint view_T5_1c0 = min((inplace_T5_1c0 ? 606783u : slot_T5_1c0), 999999u);
             uint base_T5_1c0 = inplace_T5_1c0 ? (slot_T5_1c0 << 4u) : 0u;
             if (_448 ? (!_478) : true)
             {
@@ -390,7 +392,7 @@ void comp_main()
             else
             {
                 uint slot_T5_80 = table_lists.Load<uint>(((_79 + 128u) >> 5u) << 2u);
-                uint view_T5_80 = min(slot_T5_80, NULL_SLOT);
+                uint view_T5_80 = min(slot_T5_80, 999999u);
                 float4 _496 = heap_Buffer_float4(view_T5_80).Load(_175);
                 float _497 = _496.x;
                 uint _521 = min((base_T5_1c0 + 272u), 2147483584u) >> 2u;
@@ -440,7 +442,7 @@ void comp_main()
             precise float _664 = _653 + asfloat(_630);
             uint _665 = asuint(_664);
             uint slot_T4_380 = table_lists.Load<uint>(((_110 + 896u) >> 5u) << 2u);
-            uint view_T4_380 = min(slot_T4_380, NULL_SLOT);
+            uint view_T4_380 = min(slot_T4_380, 999999u);
             uint shift_T4_380 = view_shifts.Load<uint>((min((min(slot_T4_380, 2097151u) << 2u), 2147483584u) >> 2u) * 4 + 0);
             uint _666 = 1200u + shift_T4_380;
             uint _675 = 1204u + shift_T4_380;
@@ -647,7 +649,7 @@ void comp_main()
                 bool _3969;
                 bool _4438;
                 uint slot_T4_260 = table_lists.Load<uint>(((_110 + 608u) >> 5u) << 2u);
-                uint view_T4_260 = min(slot_T4_260, NULL_SLOT);
+                uint view_T4_260 = min(slot_T4_260, 999999u);
                 uint shift_T4_260 = view_shifts.Load<uint>((min((min(slot_T4_260, 2097151u) << 2u), 2147483584u) >> 2u) * 4 + 0);
                 if (_1071)
                 {
@@ -3281,7 +3283,7 @@ void comp_main()
                                             if (4294967295u != _2510)
                                             {
                                                 uint slot_T5_120 = table_lists.Load<uint>(((_79 + 288u) >> 5u) << 2u);
-                                                uint view_T5_120 = min(slot_T5_120, NULL_SLOT);
+                                                uint view_T5_120 = min(slot_T5_120, 999999u);
                                                 heap_RWBuffer_float4(view_T5_120)[min((((_2506 + (((_2464 * uint(float(_2379))) * _2464) * _2474)) + (_2474 * _2508)) + ((_2474 * _2510) * _2464)), 134217727u)] = 8.9683101716788292539118693330555e-44f.xxxx;
                                             }
                                         }
@@ -3500,7 +3502,7 @@ void comp_main()
                                                         _3033 = _2961 <= _3031;
                                                         _3035 = _3030 || (_3032 || _3033);
                                                         uint slot_T4_ec0 = table_lists.Load<uint>(((_110 + 3776u) >> 5u) << 2u);
-                                                        uint view_T4_ec0 = min(slot_T4_ec0, NULL_SLOT);
+                                                        uint view_T4_ec0 = min(slot_T4_ec0, 999999u);
                                                         if (!_3035)
                                                         {
                                                             if (int(4294967295u) < int((_3018 | _3031) | _3024))
@@ -4004,12 +4006,12 @@ void comp_main()
         precise float _3571 = 2047.0f * _3570;
         uint _3634 = (_175 << 1u) + _175;
         uint slot_T5_160 = table_lists.Load<uint>(((_79 + 352u) >> 5u) << 2u);
-        uint view_T5_160 = min(slot_T5_160, NULL_SLOT);
+        uint view_T5_160 = min(slot_T5_160, 999999u);
         heap_RWBuffer_float4(view_T5_160)[_3634] = asfloat((((_3493 << 27u) | ((0u != _3506) ? 32768u : 0u)) | (uint((_3570 == 0.0f) ? 0.0f : _3571) << 16u)) | (32767u & ((_3492 & 4294901760u) | ((((_3518 > 2139095040u) ? (((_3518 >> 13u) & 1023u) | 32256u) : ((_3518 < 947912704u) ? (_3543 + (((_3542 >> _3544) & 1u) & (uint((_3542 & ((1u << _3544) - 1u)) != 0u) | (_3543 & 1u)))) : ((_3518 == 2139095040u) ? 31744u : ((_3526 >= 31744u) ? 31744u : _3526)))) | ((_3501 >> 16u) & 32768u)) & 65535u)))).xxxx;
         heap_RWBuffer_float4(view_T5_160)[1u + _3634] = asfloat(((130048u & (_3504 << 10u)) | (_3497 << 17u)) | (1023u & _3496)).xxxx;
         heap_RWBuffer_float4(view_T5_160)[2u + _3634] = asfloat(((((((0u != _3505) ? 268435456u : 0u) | ((0u != _3502) ? 1073741824u : 0u)) | ((0u != _3507) ? 2147483648u : 0u)) | uint((_3510 == 0.0f) ? 0.0f : _3511)) | (268433408u & (_3500 << 11u))) | ((0u != _3499) ? 536870912u : 0u)).xxxx;
         uint slot_T5_180 = table_lists.Load<uint>(((_79 + 384u) >> 5u) << 2u);
-        uint view_T5_180 = min(slot_T5_180, NULL_SLOT);
+        uint view_T5_180 = min(slot_T5_180, 999999u);
         heap_RWBuffer_float4(view_T5_180)[_175] = asfloat(_3495).xxxx;
         _3652 = _3494;
     }
@@ -4021,11 +4023,11 @@ void comp_main()
     if (_3653)
     {
         uint slot_T5_140 = table_lists.Load<uint>(((_79 + 320u) >> 5u) << 2u);
-        uint view_T5_140 = min(slot_T5_140, NULL_SLOT);
+        uint view_T5_140 = min(slot_T5_140, 999999u);
         heap_RWBuffer_float4(view_T5_140)[(_137 << 7u) + _136] = asfloat(_3652).xxxx;
     }
     uint slot_T5_100 = table_lists.Load<uint>(((_79 + 256u) >> 5u) << 2u);
-    uint view_T5_100 = min(slot_T5_100, NULL_SLOT);
+    uint view_T5_100 = min(slot_T5_100, 999999u);
     uint shift_T5_100 = view_shifts.Load<uint>((min((min(slot_T5_100, 2097151u) << 2u), 2147483584u) >> 2u) * 4 + 0);
     uint _3680;
     uint _3677 = 0u;

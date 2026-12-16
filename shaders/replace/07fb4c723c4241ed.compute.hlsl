@@ -1,3 +1,6 @@
+// Copyright (C) 2026 the Kelvaroq contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // 07fb4c723c4241ed, compute: CS_CombineFacingCountWithNearPlaneContribution_neither, the underwater mask's
 // combine for the 16x16 tiles of the list it is given (pass_water_underwater_mask_build_b_q 0x14291D3A0).
 // One group a tile, one thread a pixel (numthreads 16, 16, 1; tid the thread's place in its group).
@@ -71,13 +74,13 @@
 // - the targets are written as the translation types them, RWTexture2D<float4>, the word as the bits of x:
 //   that the bits reach the R16_UINT texel unchanged rests on the format of the host's view.
 
-#include "view_heap_layout.hlsli"
-
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
 
 ByteAddressBuffer table_lists : register(t252, space1);
 ByteAddressBuffer view_shifts : register(t253, space1);
 
+static const uint NULL_SLOT = 999999u;
+static const uint HEAP_VIEW_SLOT = 606783u;
 static const uint MAX_BYTE = 2147483584u;
 static const uint MAX_ELEMENT = 134217727u;
 

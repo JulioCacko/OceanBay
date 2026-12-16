@@ -1,28 +1,41 @@
+# Copyright (C) 2026 the Kelvaroq contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 [workspace]
 resolver = "3"
-members = ["crates/*", "apps/*", "xtask"]
+members = ["crates/*", "apps/*"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.1"
 edition = "2024"
 rust-version = "1.88"
 license = "GPL-3.0-or-later"
 publish = false
 
 [workspace.dependencies]
-# Internal crates
-ocean-bay-core = { path = "crates/ocean-bay-core" }
-ocean-bay-pe = { path = "crates/ocean-bay-pe" }
-ocean-bay-loader = { path = "crates/ocean-bay-loader" }
-ocean-bay-hle = { path = "crates/ocean-bay-hle" }
-ocean-bay-gpu = { path = "crates/ocean-bay-gpu" }
-ocean-bay-shader = { path = "crates/ocean-bay-shader" }
-ocean-bay-formats = { path = "crates/ocean-bay-formats" }
-ocean-bay-pipeline = { path = "crates/ocean-bay-pipeline" }
-ocean-bay-game = { path = "crates/ocean-bay-game" }
-ocean-bay-tracy = { path = "crates/ocean-bay-tracy" }
+# The workspace's own crates
+# The call sites name the common crate `kelvaroq_core`: this key keeps them as
+# they are (and the translator's code, which keys the players' cache) until
+# their own rename.
+kelvaroq-core = { path = "crates/kelvaroq-base", package = "kelvaroq-base" }
+kelvaroq-image = { path = "crates/kelvaroq-image" }
+kelvaroq-loader = { path = "crates/kelvaroq-loader" }
+kelvaroq-hle = { path = "crates/kelvaroq-hle" }
+kelvaroq-gpu = { path = "crates/kelvaroq-gpu" }
+kelvaroq-shader = { path = "crates/kelvaroq-shader" }
+# The shader translator rewritten from its specification, beside `kelvaroq-shader` until it
+# takes its place.
+kelvaroq-translator = { path = "crates/kelvaroq-translator" }
+# The two translators side by side: the rewritten one's results in the current one's types, for
+# the engine's facade, and their comparison, for the tests (feature `compare`).
+kelvaroq-translator-bridge = { path = "crates/kelvaroq-translator-bridge" }
+kelvaroq-formats = { path = "crates/kelvaroq-formats" }
+kelvaroq-game = { path = "crates/kelvaroq-game" }
+# The call sites still name the telemetry crate `kelvaroq_tracy`: this key keeps
+# them as they are until their own rename.
+kelvaroq-tracy = { path = "crates/kelvaroq-telemetry", package = "kelvaroq-telemetry" }
 
-# External crates
+# From crates.io
 anyhow = "1.0.104"
 thiserror = "2.0.21"
 clap = { version = "4.6.9", features = ["derive"] }
@@ -33,18 +46,20 @@ windows-sys = "0.61.2"
 windows = "0.62.2"
 windows-core = "0.62.2"
 blake3 = "1.8.7"
+# BCPack streams (MIT OR Apache-2.0, THIRD_PARTY.md), pinned: its output is held to the
+# engine's own decoder byte for byte (kelvaroq-formats `bcpack::library_tests`).
+fast-bcpack = "=0.2.0"
 memchr = "2.8.3"
-# x86-64 instruction decoding, for the loader's search of title code (MIT).
+# Decodes x86-64 instructions when the loader searches the title's code (MIT).
 iced-x86 = { version = "1.22.0", default-features = false, features = ["std", "decoder", "instr_info"] }
-# SIMD-accelerated pure-Rust zlib/deflate (Zlib license, runtime AVX2/SSE4.2 dispatch).
-tempfile = "3.27.0"
+# zlib and deflate in Rust, vectorised and picking AVX2 or SSE4.2 at run time (Zlib licence).
 zlib-rs = { version = "0.6.8", default-features = false, features = ["std"] }
 walkdir = "2.5.1"
-# Opus decoding for the console's audio decoder (BSD-3-Clause, pure Rust).
+# Decodes Opus for the console's audio decoder, in Rust only (BSD-3-Clause).
 opus-pure = "0.2.4"
-# The `ocean-bay` binary's global allocator (MIT; Microsoft's mimalloc, built
-# from C++ source with the host compiler, no malloc override).
-mimalloc = { version = "0.1.52", default-features = false }
+# mimalloc 3.3.2 (MIT, Microsoft), the engine's heap on PCs with memory to spare, built from its C
+# sources by its bindings (MIT); pinned: the version reviewed.
+libmimalloc-sys = { version = "=0.1.49", default-features = false }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
@@ -63,24 +78,32 @@ min_max = "allow"
 undocumented_unsafe_blocks = "allow"
 
 [profile.dev.package."*"]
-# Dependencies (hashing, parsing) are hot paths when chewing through
-# gigabytes of game data; keep them fast even in debug builds.
+# Hashing and parsing crates run over gigabytes of the title's data: they
+# stay optimised in debug builds too.
 opt-level = 2
 
 [profile.release]
 debug = "line-tables-only"
-# Across crates: every title call enters `ocean-bay-hle` and crosses into
-# `ocean-bay-gpu`, and without this nothing is inlined over that line.
-lto = "thin"
+# Fat LTO with one code-generation unit inlines across crates and modules: the
+# title's calls land in `kelvaroq-hle` and go on into `kelvaroq-gpu`, a boundary
+# nothing crosses inlined otherwise. The build is slower; the code is faster.
+lto = "fat"
+codegen-units = 1
 
-# The development build: release code generation plus the `diagnostics`
-# feature (`cargo build --profile diag -p ocean-bay --features diagnostics`),
-# kept in its own folder so it does not evict the plain release build.
+# The diagnostics build: optimised like release, with the `diagnostics` feature
+# (`cargo build --profile diag -p kelvaroq-engine --features diagnostics`); its
+# own target folder leaves the release build in place.
 [profile.diag]
 inherits = "release"
+# Thin LTO and the default units, as before: only the shipped release is built fat.
+lto = "thin"
+codegen-units = 16
 
-# The profiling build: release code generation plus the `tracy` feature
-# (`cargo build --profile tracy -p ocean-bay --features tracy`), in its own
-# folder beside release and diag.
+# The profiling build: optimised like release, with the `tracy` feature
+# (`cargo build --profile tracy -p kelvaroq-engine --features tracy`), in a
+# third target folder next to release and diag.
 [profile.tracy]
 inherits = "release"
+# Thin LTO and the default units, as before: only the shipped release is built fat.
+lto = "thin"
+codegen-units = 16
