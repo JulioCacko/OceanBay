@@ -12,8 +12,8 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo::rustc-check-cfg=cfg(ocean_bay_pc_bind)");
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
-        println!("cargo:rustc-link-arg-bin=ocean-bay-engine=/EXPORT:D3D12SDKVersion,DATA");
-        println!("cargo:rustc-link-arg-bin=ocean-bay-engine=/EXPORT:D3D12SDKPath,DATA");
+        println!("cargo:rustc-link-arg-bin=oceanbay-engine=/EXPORT:D3D12SDKVersion,DATA");
+        println!("cargo:rustc-link-arg-bin=oceanbay-engine=/EXPORT:D3D12SDKPath,DATA");
     }
     replacements();
     branding::run();

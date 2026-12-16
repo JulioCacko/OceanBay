@@ -49,8 +49,8 @@ pub fn run() {
     let res = resources(&ico, &version, description);
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("ocean-bay-engine.res");
     std::fs::write(&out, res).expect("writing the resources");
-    println!("cargo:rustc-link-arg-bin=ocean-bay-engine={}", out.display());
-    println!("cargo:rustc-link-arg-bin=ocean-bay-engine=/MANIFEST:NO");
+    println!("cargo:rustc-link-arg-bin=oceanbay-engine={}", out.display());
+    println!("cargo:rustc-link-arg-bin=oceanbay-engine=/MANIFEST:NO");
 }
 
 fn pad4(v: &mut Vec<u8>) {
