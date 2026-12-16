@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class OverlayKey {
     internal const string FileName = "overlay.toml";
     internal const int Insert = 0x2D;
@@ -20,7 +20,7 @@ internal static class OverlayKey {
             Key("Backquote",0xC0),Key("LeftBracket",0xDB),Key("Backslash",0xDC),Key("RightBracket",0xDD),Key("Quote",0xDE)}).ToArray();
 
     internal static string PathIn(string home) { return Path.Combine(home,FileName); }
-    internal const string SimpleCloseSwitch = "KELVAROQ_F9_SIMPLE_CLOSE";
+    internal const string SimpleCloseSwitch = "OCEANBAY_F9_SIMPLE_CLOSE";
     internal static bool SimpleCloseEnabled {
         get { return Product.Enabled(SimpleCloseSwitch); }
     }

@@ -11,7 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Steam {
     internal const string Tag = "OceanBay";
 
@@ -213,10 +213,10 @@ internal static class Steam {
         var top = new Node { Type = 0, Key = "", Children = new List<Node> { shortcuts } };
         byte[] bytes = Write(top);
         if (File.Exists(file)) {
-            string backup = file + ".kelvaroq-" + DateTime.Now.ToString("yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture) + ".bak";
+            string backup = file + ".ocean-bay-" + DateTime.Now.ToString("yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture) + ".bak";
             if (!File.Exists(backup)) File.Copy(file,backup);
         }
-        string temp = file + ".kelvaroq-new";
+        string temp = file + ".ocean-bay-new";
         File.WriteAllBytes(temp,bytes);
         if (File.Exists(file)) File.Replace(temp,file,null); else File.Move(temp,file);
     }

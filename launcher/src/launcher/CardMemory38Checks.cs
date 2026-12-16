@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CardMemory38Checks {
     internal static void Run(string root) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("cardMemory38: " + what); };

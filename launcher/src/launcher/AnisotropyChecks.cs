@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void AnisotropyChecks(string root,string home) {
         const string S = "aniso", key = "anisotropic_filtering";
@@ -134,7 +134,7 @@ internal sealed partial class Shell {
                     need(i == 0 ? written == null : written as string == levels[i],code + ": " + levels[i] + " written as " + json(written));
                     need(ChoicesOf(row())[i].IsChecked == true,code + ": " + levels[i] + " picked once drawn again");
                 }
-                build(GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"anisotropic_filtering\":\"8\"}"),0);
+                build(GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"anisotropic_filtering\":\"8\"}"),0);
                 need(ChoicesOf(row())[3].IsChecked == true,code + ": the file's 8 picked");
                 string keyword = code == "fr" ? "nettet\u00E9" : "sharpness";
                 need(shell.M("search.menu.anisotropy").Split(',').Select(w => w.Trim()).Contains(keyword)
@@ -146,7 +146,7 @@ internal sealed partial class Shell {
 
                 foreach (var forced in new Dictionary<string,int> { {"16",4}, {" 2 ",1}, {"0",0}, {"AUTO",0} }) {
                     Environment.SetEnvironmentVariable(AnisotropyVariable,forced.Key);
-                    var file = GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"anisotropic_filtering\":\"8\"}");
+                    var file = GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"anisotropic_filtering\":\"8\"}");
                     build(file,0);
                     need(ChoicesOf(row())[forced.Value].IsChecked == true && !RowOpen(row(),name)
                         && RowSays(row(),GameMenu.Format(shell.M("menu.status.forced"),AnisotropyVariable)),code + ": " + AnisotropyVariable + "=" + json(forced.Key) + " locks the row at its level, named");
@@ -154,7 +154,7 @@ internal sealed partial class Shell {
                 }
                 foreach (string ignored in new[]{"32","x8",""}) {
                     Environment.SetEnvironmentVariable(AnisotropyVariable,ignored);
-                    build(GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"anisotropic_filtering\":\"8\"}"),0);
+                    build(GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"anisotropic_filtering\":\"8\"}"),0);
                     need(RowOpen(row(),name) && ChoicesOf(row())[3].IsChecked == true,code + ": " + AnisotropyVariable + "=" + json(ignored) + " leaves the file's choice, free");
                 }
                 Environment.SetEnvironmentVariable(AnisotropyVariable,null);

@@ -7,7 +7,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class AslrChecks {
     [DllImport("kernel32.dll",SetLastError=true)]
     static extern bool GetProcessMitigationPolicy(IntPtr process,int policy,out uint flags,IntPtr size);
@@ -19,7 +19,7 @@ internal static class AslrChecks {
     }
     internal static int Probe(string[] args) {
         if (args.Length != 3 || args[2] != "two words") return 11;
-        if (Environment.GetEnvironmentVariable("KELVAROQ_ASLR_TEXT") != "é = Ω") return 12;
+        if (Environment.GetEnvironmentVariable("OCEANBAY_ASLR_TEXT") != "é = Ω") return 12;
         if (!String.Equals(Environment.CurrentDirectory,Path.GetDirectoryName(typeof(AslrChecks).Assembly.Location),StringComparison.OrdinalIgnoreCase)) return 13;
         if (Console.ReadLine() != "probe") return 14;
         using (var me = Process.GetCurrentProcess()) {
@@ -40,9 +40,9 @@ internal static class AslrChecks {
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false)
         };
-        start.EnvironmentVariables["KELVAROQ_ASLR_TEXT"] = "é = Ω";
-        start.EnvironmentVariables["KELVAROQ_TEST_HEADLESS"] = "1";
-        start.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] = start.WorkingDirectory;
+        start.EnvironmentVariables["OCEANBAY_ASLR_TEXT"] = "é = Ω";
+        start.EnvironmentVariables["OCEANBAY_TEST_HEADLESS"] = "1";
+        start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = start.WorkingDirectory;
         using (var parent = Process.GetCurrentProcess())
         using (var child = EngineChild.Start(start)) {
             try {

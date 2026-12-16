@@ -4,10 +4,10 @@ using System.Linq;
 using System.Windows.Automation;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void SetupStorageChecks(string root,string home,Preferences initial) {
-        const string feature = "KELVAROQ_SETUP_STORAGE";
+        const string feature = "OCEANBAY_SETUP_STORAGE";
         Action<bool,string> need = (ok,why) => {
             if (!ok) throw new InvalidOperationException("setupStorage: " + why);
         };
@@ -53,7 +53,7 @@ internal sealed partial class Shell {
                 p = Preferences.Load(home);
                 need(Directory.Exists(dest) && (cache ? p.ActiveCache : p.ActiveData) == dest,"saved selection");
             }
-            need(p.ActiveData == Path.Combine(parent,"Kelvaroq-data") && p.ActiveCache == Path.Combine(parent,"Kelvaroq-cache") &&
+            need(p.ActiveData == Path.Combine(parent,"OceanBay-data") && p.ActiveCache == Path.Combine(parent,"OceanBay-cache") &&
                 File.ReadAllText(Path.Combine(p.ActiveData,"save")) == "original","separate subfolders");
             need(refused(() => StorageChoice.Select(initial,home,parent,true)) == "destinationExists","no overwrite");
             foreach (string code in Locale.Codes) {

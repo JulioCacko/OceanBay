@@ -12,13 +12,13 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Forms = System.Windows.Forms;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     List<string> Sections() {
         var list = new List<string> { "general" };
         if (Hardware.Enabled || (demo && mfgDriverPreview)) list.Add("hardware");
-        if (demo || Product.Enabled("KELVAROQ_LAUNCHER_STORAGE") || Product.Enabled("KELVAROQ_SAVE_HISTORY")) list.Add("storage");
-        if (Product.Enabled("KELVAROQ_LAUNCHER_UPDATES")) list.Add("updates");
+        if (demo || Product.Enabled("OCEANBAY_LAUNCHER_STORAGE") || Product.Enabled("OCEANBAY_SAVE_HISTORY")) list.Add("storage");
+        if (Product.Enabled("OCEANBAY_LAUNCHER_UPDATES")) list.Add("updates");
         if (Diagnostics.Enabled) list.Add("diagnostics");
         if (AgentsOffered) list.Add("agents");
         list.Add("about");
@@ -89,7 +89,7 @@ internal sealed partial class Shell {
 
     void GeneralSection(Panel panel) {
         var card = Card(panel,T("appearance"),null);
-        if (demo || Product.Enabled("KELVAROQ_LAUNCHER_I18N")) {
+        if (demo || Product.Enabled("OCEANBAY_LAUNCHER_I18N")) {
             var combo = new ComboBox { MinWidth = 220 };
             combo.Items.Add(T("system")); foreach (string s in Locale.Names) combo.Items.Add(s);
             combo.SelectedIndex = Array.IndexOf(Locale.Codes,prefs.language) + 1;
@@ -291,11 +291,11 @@ internal sealed partial class Shell {
     void StorageSection(Panel panel) {
         ShadersCard(panel);
         DiskUseCard(panel);
-        if (demo || Product.Enabled("KELVAROQ_LAUNCHER_STORAGE")) {
+        if (demo || Product.Enabled("OCEANBAY_LAUNCHER_STORAGE")) {
             var card = Card(panel,T("storageFolders"),null);
             StorageRow(card,true); StorageRow(card,false);
         }
-        if (demo || Product.Enabled("KELVAROQ_SAVE_HISTORY")) {
+        if (demo || Product.Enabled("OCEANBAY_SAVE_HISTORY")) {
             var retention = Card(panel,T("retention"),null);
             Count(retention,true); Count(retention,false);
         }
@@ -307,7 +307,7 @@ internal sealed partial class Shell {
     }
     async void StorageRow(Panel card,bool cache) {
         string path = cache ? prefs.cache : prefs.ActiveData;
-        string shown = demo ? (cache ? @"D:\Kelvaroq\cache" : @"D:\Kelvaroq\data") : Product.Shown(path);
+        string shown = demo ? (cache ? @"D:\OceanBay\cache" : @"D:\OceanBay\data") : Product.Shown(path);
         var size = new Border { Width = 70, Height = 14, Background = Motion.Shimmer(pal),
             HorizontalAlignment = HorizontalAlignment.Left };
         var below = new StackPanel();
@@ -317,7 +317,7 @@ internal sealed partial class Shell {
         var actions = new WrapPanel { Margin = new Thickness(0,12,0,0) };
         Add(actions,Btn(T("open"),delegate { Reveal(path); },"Button","\uE838"));
         if (!cache && PlayerProfiles.InUse(prefs) == null) WhilePlaying(Add(actions,Btn(T("move"),delegate { MoveStorage(false); },"Button","\uE8DE")));
-        if (cache || Product.Enabled("KELVAROQ_SAVE_HISTORY")) WhilePlaying(Add(actions,Btn(T(cache ? "clear" : "clearData"),delegate {
+        if (cache || Product.Enabled("OCEANBAY_SAVE_HISTORY")) WhilePlaying(Add(actions,Btn(T(cache ? "clear" : "clearData"),delegate {
             if (demo) return;
             Ask(T(cache ? "clear" : "clearData").TrimEnd('\u2026'),T(cache ? "confirmClear" : "confirmData"),T(cache ? "clear" : "clearData").TrimEnd('\u2026'),delegate {
                 Work(() => Task.Run(delegate {
@@ -377,7 +377,7 @@ internal sealed partial class Shell {
             Ask(T("diskCleanTitle"),T("diskCleanConfirm",Size(freeable)),T("diskCleanTitle"),delegate { CleanDisk(places); },true);
         },"Button","\uE74D"));
         diskClean.IsEnabled = freeable > 0;
-        if (demo || Product.Enabled("KELVAROQ_LAUNCHER_STORAGE")) WhilePlaying(Add(actions,Btn(T("diskMove"),delegate { MoveStorage(true,RefreshSection); },"Button","\uE8DE")));
+        if (demo || Product.Enabled("OCEANBAY_LAUNCHER_STORAGE")) WhilePlaying(Add(actions,Btn(T("diskMove"),delegate { MoveStorage(true,RefreshSection); },"Button","\uE8DE")));
         if (freeable <= 0) { var none = Text(T("diskNothing"),12.5,P("Muted")); none.Margin = new Thickness(0,0,0,8); host.Children.Add(none); }
         WhilePlaying(diskClean);
     }
@@ -430,7 +430,7 @@ internal sealed partial class Shell {
         }
     }
     void MoveFormerFolders() {
-        if (demo || !Product.Enabled("KELVAROQ_LAUNCHER_STORAGE")) return;
+        if (demo || !Product.Enabled("OCEANBAY_LAUNCHER_STORAGE")) return;
         List<FormerFolders.Outcome> outcomes = null;
         QueueSettings(() => outcomes = FormerFolders.Run(prefs,home,Product.Local,
             () => playing || working || warmGame != null || (EngineRunningProbe != null ? EngineRunningProbe() : Product.Engines() != EngineState.None),
@@ -470,10 +470,10 @@ internal sealed partial class Shell {
     void DiagnosticsSection(Panel panel) {
         var card = Card(panel,T("diagnostics"),T("diagnosticsHint"));
         Row(card,T("exportDiagnostics"),T("reportUnavailable"),ExportButton());
-        Row(card,T("logsFolder"),demo ? @"%APPDATA%\Kelvaroq" : Product.Shown(home),Btn(T("open"),delegate { Reveal(home); },"Button","\uE838"));
+        Row(card,T("logsFolder"),demo ? @"%APPDATA%\OceanBay" : Product.Shown(home),Btn(T("open"),delegate { Reveal(home); },"Button","\uE838"));
         ClearLogsRow(card);
-        Row(card,T("sessionLog"),T("sessionLogHint"),Switch(T("sessionLog"),prefs.sessionLog && Product.Enabled("KELVAROQ_LAUNCHER_SESSION_LOG"),
-            Product.Enabled("KELVAROQ_LAUNCHER_SESSION_LOG"),on => { prefs.sessionLog = on; Persist(); }));
+        Row(card,T("sessionLog"),T("sessionLogHint"),Switch(T("sessionLog"),prefs.sessionLog && Product.Enabled("OCEANBAY_LAUNCHER_SESSION_LOG"),
+            Product.Enabled("OCEANBAY_LAUNCHER_SESSION_LOG"),on => { prefs.sessionLog = on; Persist(); }));
         Row(card,T("journalWindow"),T("journalWindowHint"),JournalSwitch());
         SettingsFold(card,TracesFold,adv => {
             Row(adv,T("cardDiagnostics"),T("cardDiagnosticsHint"),Switch(T("cardDiagnostics"),prefs.cardDiagnostics,true,on => { prefs.cardDiagnostics = on; Persist(); }),

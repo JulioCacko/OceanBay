@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: ISC
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class Icons {
     internal const string LucideVersion = "1.88.0";
     static readonly Dictionary<string,string> paths = new Dictionary<string,string> {

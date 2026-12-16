@@ -7,7 +7,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     string detailsTab = "overview";
 

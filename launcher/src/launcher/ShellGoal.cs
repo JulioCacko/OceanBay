@@ -8,7 +8,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     string GoalOf(GameEntry g) { return GraphicsGoal.Offered ? GraphicsGoal.Of(g != null ? g.goal : prefs.goal) : GraphicsGoal.Quality; }
     Tuning TunedFor(GameEntry g) { return GraphicsGoal.For(Tuned,GoalOf(g)); }

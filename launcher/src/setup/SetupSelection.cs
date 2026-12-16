@@ -8,7 +8,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class SetupWindow {
     readonly Installed personalCopy, sharedCopy;
     bool? chosenScope;
@@ -46,7 +46,7 @@ internal sealed partial class SetupWindow {
         content.Children.Add(Card(panel,18));
     }
 
-    static bool CanRetarget { get { return Environment.GetEnvironmentVariable("KELVAROQ_SETUP_RETARGET") != "0"; } }
+    static bool CanRetarget { get { return Environment.GetEnvironmentVariable("OCEANBAY_SETUP_RETARGET") != "0"; } }
     SetupTarget Selection() {
         return new SetupTarget { AllUsers = allUsers, Folder = folder, Existing = installed };
     }
@@ -89,7 +89,7 @@ internal sealed partial class SetupWindow {
         var change = Btn(T("change"),delegate {
             string chosen = FolderPicker.Show(this,T("folderPick"),Directory.Exists(folder) ? folder : System.IO.Path.GetDirectoryName(folder));
             if (chosen == null) return;
-            SelectTarget(allUsers,System.IO.Path.GetFileName(chosen.TrimEnd('\\')).Equals("Kelvaroq",StringComparison.OrdinalIgnoreCase) ? chosen.TrimEnd('\\') : System.IO.Path.Combine(chosen,"Kelvaroq"));
+            SelectTarget(allUsers,System.IO.Path.GetFileName(chosen.TrimEnd('\\')).Equals("OceanBay",StringComparison.OrdinalIgnoreCase) ? chosen.TrimEnd('\\') : System.IO.Path.Combine(chosen,"OceanBay"));
         },"Button",0xE8DA);
         change.IsEnabled = installed == null && CanRetarget;
         DockPanel.SetDock(change,Dock.Right); wh.Children.Add(change);
@@ -124,7 +124,7 @@ internal sealed partial class SetupWindow {
         if (tooOld) { var old = Text(T("windowsTooOld",build),13,P("Danger"),600); old.Margin = new Thickness(2,12,0,0); content.Children.Add(old); }
         AddButton(buttons,Btn(T("cancel"),delegate { Close(); },"Ghost"));
         var go = Main(T(installed != null ? (installed.Version == Version ? "reinstall" : "update") : "install"),
-            "Kelvaroq " + Version + (need > 0 ? "  ·  " + SetupPlaces.Size(need,text.Culture) : ""),"download",StartInstall);
+            "OceanBay " + Version + (need > 0 ? "  ·  " + SetupPlaces.Size(need,text.Culture) : ""),"download",StartInstall);
         go.IsEnabled = payload != null && !tooOld;
         AddButton(buttons,go);
         if (!Capturing) Dispatcher.BeginInvoke(new Action(delegate { go.Focus(); }),DispatcherPriority.Input);

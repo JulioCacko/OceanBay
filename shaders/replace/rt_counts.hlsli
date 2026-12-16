@@ -9,15 +9,15 @@
 // RT_COUNTS_AT + 4 i of u252 space1: one wave count and, from the wave's first lane, one atomic add.
 //
 // Only the diagnostics report reads these counters, so only the diagnostics compile of this folder keeps
-// them: the build defines KELVAROQ_RT_COUNTS when the engine is built with its `diagnostics` feature
-// (apps/kelvaroq-engine/build.rs; README "Compiling"). Any other compile turns RT_COUNT into nothing,
+// them: the build defines OCEANBAY_RT_COUNTS when the engine is built with its `diagnostics` feature
+// (apps/ocean-bay-engine/build.rs; README "Compiling"). Any other compile turns RT_COUNT into nothing,
 // its operands with it: no wave count, no atomic, no arithmetic done for a counter alone, and the
 // container does not bind u252. The host still declares and binds the counts buffer there for a view
 // marked `positions`; an unbound root view costs nothing in the shader.
 
 #define RT_COUNTS_AT 34000u
 
-#ifdef KELVAROQ_RT_COUNTS
+#ifdef OCEANBAY_RT_COUNTS
 RWByteAddressBuffer rt_counts : register(u252, space1);
 
 void rt_count(uint i, bool lanes)

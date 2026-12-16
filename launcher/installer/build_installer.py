@@ -26,7 +26,7 @@ def checked_compiler(path):
     """Keep the compiler and its detached signature together on every lookup path.
     ISCC remains responsible for validating the signature before loading its DLL.
     """
-    if os.getenv("KELVAROQ_ISCC_SIGNATURE") == "0":
+    if os.getenv("OCEANBAY_ISCC_SIGNATURE") == "0":
         sys.exit("error: compiler signature verification required")
     signature = path.with_name("ISCmplr.dll.issig")
     if not signature.is_file() or not signature.stat().st_size:
@@ -35,11 +35,11 @@ def checked_compiler(path):
 
 
 def find_iscc():
-    configured = os.environ.get("KELVAROQ_ISCC")
+    configured = os.environ.get("OCEANBAY_ISCC")
     if configured:
         path = Path(configured)
         if not path.is_absolute() or path.name.lower() != "iscc.exe" or not path.is_file():
-            sys.exit("error: invalid KELVAROQ_ISCC")
+            sys.exit("error: invalid OCEANBAY_ISCC")
         return checked_compiler(path)
     for base in (os.environ.get("LOCALAPPDATA", ""), os.environ.get("ProgramFiles(x86)", ""), os.environ.get("ProgramFiles", "")):
         for sub in ("Programs/Inno Setup 6/ISCC.exe", "Inno Setup 6/ISCC.exe"):
@@ -80,7 +80,7 @@ def main():
     if not re.fullmatch(r"\d+\.\d+\.\d+(-test\.\d+)?", args.version):
         parser.error("--version X.Y.Z or X.Y.Z-test.N")
     tree = args.tree.resolve()
-    for required in ("OceanBay.exe", "kelvaroq-desktop.exe", "native/oceanbay-engine.exe", "kelvaroq-files.json", "LICENSE.txt"):
+    for required in ("OceanBay.exe", "oceanbay-desktop.exe", "native/oceanbay-engine.exe", "oceanbay-files.json", "LICENSE.txt"):
         if not (tree / required).is_file():
             parser.error(f"{tree} is not a release tree: no {required} (scripts/release_tree.py tree)")
     if args.redist:
@@ -103,14 +103,14 @@ def main():
         f"/DRedistMinor={redist_version[1]}",
         f"/DRedistBuild={redist_version[2]}",
     ]
-    with (tree / "kelvaroq-desktop.exe").open("rb") as desktop:
+    with (tree / "oceanbay-desktop.exe").open("rb") as desktop:
         desktop.seek(max(0, os.fstat(desktop.fileno()).st_size - 131072))
-        template = b"KELVAROQ-BUILD-PQ1[" + b" " * 7168 + b"]KV-END" in desktop.read()
-    if os.environ.get("KELVAROQ_TESTER_BUILD") == "1" and not template:
+        template = b"OCEANBAY-BUILD-PQ1[" + b" " * 7168 + b"]KV-END" in desktop.read()
+    if os.environ.get("OCEANBAY_TESTER_BUILD") == "1" and not template:
         parser.error("missing personal desktop template")
     if template:
         command.append("/DPersonalDesktop")
-    command.append(str(HERE / "kelvaroq.iss"))
+    command.append(str(HERE / "oceanbay.iss"))
     subprocess.run(command, check=True)
     setup = args.out / f"OceanBay-Setup-{args.version}.exe"
     print(f"{setup} ({setup.stat().st_size / 1e6:.1f} MB), unsigned (test build)")

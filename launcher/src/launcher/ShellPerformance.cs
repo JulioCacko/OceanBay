@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string PerformanceShot = "details-settings-performance";
     internal static readonly string[] PerformanceKeys = {"process_priority","cpu_placement","efficient_cores","pipeline_workers","keep_awake"};
@@ -14,8 +14,8 @@ internal sealed partial class Shell {
         {"process_priority","menu.priority"}, {"cpu_placement","menu.cores"}, {"efficient_cores","menu.ecores"},
         {"pipeline_workers","menu.pipeline_workers"}, {"keep_awake","menu.keep_awake"} };
     internal static readonly Dictionary<string,string> PerformanceVariables = new Dictionary<string,string> {
-        {"process_priority","KELVAROQ_PROCESS_PRIORITY"}, {"cpu_placement","KELVAROQ_CORES"}, {"efficient_cores","KELVAROQ_ECORE_BACKGROUND"},
-        {"pipeline_workers","KELVAROQ_PIPELINE_WORKERS"}, {"keep_awake","KELVAROQ_KEEP_AWAKE"} };
+        {"process_priority","OCEANBAY_PROCESS_PRIORITY"}, {"cpu_placement","OCEANBAY_CORES"}, {"efficient_cores","OCEANBAY_ECORE_BACKGROUND"},
+        {"pipeline_workers","OCEANBAY_PIPELINE_WORKERS"}, {"keep_awake","OCEANBAY_KEEP_AWAKE"} };
 
     internal string[] PerformanceChoices(string key) {
         switch (key) {

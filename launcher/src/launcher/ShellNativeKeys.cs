@@ -9,7 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string NativeKeysShot = "details-settings-keys-native";
     const string NativeOffShot = "details-settings-keys-native-off";

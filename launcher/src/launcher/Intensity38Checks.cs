@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void Intensity38Checks(string root) {
         UiContext();

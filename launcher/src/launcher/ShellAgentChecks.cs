@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void AgentChecks(string suite,string root,string home) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException(suite + ": " + what); };
@@ -21,14 +21,14 @@ internal sealed partial class Shell {
         EnginePidsProbe = () => new int[0];
         var lines = new List<string>();
         Cli.Sink = lines.Add; Cli.AsJson = true;
-        string previous = Environment.GetEnvironmentVariable("KELVAROQ_MCP");
+        string previous = Environment.GetEnvironmentVariable("OCEANBAY_MCP");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP",null);
             need(AgentPolicy.Available && !AgentPolicy.Of(new Preferences()).Enabled && AgentPolicy.Of(new Preferences { agentOn = true }).Enabled,
                 "the agents' page offered by default, the agents off until the player turns them on");
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP","0");
-            need(!AgentPolicy.Available && !AgentPolicy.Of(new Preferences { agentOn = true }).Enabled,"KELVAROQ_MCP=0 closes the agents, a saved opt-in included");
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP","0");
+            need(!AgentPolicy.Available && !AgentPolicy.Of(new Preferences { agentOn = true }).Enabled,"OCEANBAY_MCP=0 closes the agents, a saved opt-in included");
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP",null);
             switch (suite) {
                 case "agentSta": AgentStaChecks(root,need); break;
                 case "agentStaDialog": case "agentStaBanner": case "agentStaLegacy":
@@ -41,7 +41,7 @@ internal sealed partial class Shell {
                 case "cliApply": ApplyChecks(root,home,need,lines); break;
             }
         } finally {
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP",previous);
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP",previous);
             Cli.Sink = null; Cli.AsJson = false; Cli.JobId = null; CliRun = null; EnginePidsProbe = null;
             AgentPolicy.AvailableProbe = null; AgentPolicy.PowerProbe = null; AgentPolicy.NotificationProbe = null; AgentPolicy.LockedProbe = null;
             AgentPolicy.BusyProbe = null; AgentPolicy.ConsentProbe = null;
@@ -70,7 +70,7 @@ internal sealed partial class Shell {
     }
 
     static void CheckCapturedMatrix(Cli.Request request,string home,Action<bool,string> need,List<string> lines) {
-        const string capture = "KELVAROQ_CAPTURE_INSTALL";
+        const string capture = "OCEANBAY_CAPTURE_INSTALL";
         string previous = Environment.GetEnvironmentVariable(capture);
         need(AgentPolicy.HeavyInherited(Environment.GetEnvironmentVariables()) == null,"instrumentation inherited before consent");
         try {
@@ -104,10 +104,10 @@ internal sealed partial class Shell {
         r = AgentPolicy.Refusal(AgentPolicy.Of(p),new Hashtable());
         need(r != null && r.Item2 == "agent_disabled","agent_disabled");
         p.agentOn = true;
-        need(AgentPolicy.Refusal(AgentPolicy.Of(p),new Hashtable { {"KELVAROQ_MEMORY_CENSUS","0"}, {"PATH","x"} }) == null,"a calm PC: no refusal (a census at 0 is none)");
-        r = AgentPolicy.Refusal(AgentPolicy.Of(p),new Hashtable { {"KELVAROQ_MEMORY_CENSUS","pools"} });
+        need(AgentPolicy.Refusal(AgentPolicy.Of(p),new Hashtable { {"OCEANBAY_MEMORY_CENSUS","0"}, {"PATH","x"} }) == null,"a calm PC: no refusal (a census at 0 is none)");
+        r = AgentPolicy.Refusal(AgentPolicy.Of(p),new Hashtable { {"OCEANBAY_MEMORY_CENSUS","pools"} });
         need(r != null && r.Item2 == "heavy_instrumentation","a heavy variable inherited: refused");
-        need(AgentPolicy.IsHeavy("KELVAROQ_CAPTURE_FRAMES") && AgentPolicy.IsHeavy("KELVAROQ_DUMP_SHADERS") && !AgentPolicy.IsHeavy("KELVAROQ_PROFILE_DIR"),"the heavy list");
+        need(AgentPolicy.IsHeavy("OCEANBAY_CAPTURE_FRAMES") && AgentPolicy.IsHeavy("OCEANBAY_DUMP_SHADERS") && !AgentPolicy.IsHeavy("OCEANBAY_PROFILE_DIR"),"the heavy list");
         AgentPolicy.PowerProbe = () => new AgentPolicy.Power { Battery = true, OnBattery = true };
         r = AgentPolicy.Refusal(AgentPolicy.Of(p),new Hashtable());
         need(r != null && r.Item2 == "on_battery","on_battery");
@@ -126,13 +126,13 @@ internal sealed partial class Shell {
         r = AgentPolicy.Refusal(AgentPolicy.Of(p),new Hashtable());
         need(r != null && r.Item2 == "pc_busy" && r.Item1 == Cli.Busy,"the processor busy elsewhere");
         AgentPolicy.BusyProbe = () => 0.02;
-        foreach (var name in new[]{"KELVAROQ_MEMORY_CENSUS","kelvaroq_tracy","BENCHMARK_RUN_DIR","COR_ENABLE_PROFILING","CORECLR_PROFILER","DOTNET_STARTUP_HOOKS","__COMPAT_LAYER"})
+        foreach (var name in new[]{"OCEANBAY_MEMORY_CENSUS","oceanbay_tracy","BENCHMARK_RUN_DIR","COR_ENABLE_PROFILING","CORECLR_PROFILER","DOTNET_STARTUP_HOOKS","__COMPAT_LAYER"})
             need(AgentPolicy.Cleaned(name),"cleaned: " + name);
         need(!AgentPolicy.Cleaned("PATH") && !AgentPolicy.Cleaned("SystemRoot"),"PATH kept");
         var start = new System.Diagnostics.ProcessStartInfo("x.exe") { UseShellExecute = false };
-        start.EnvironmentVariables["KELVAROQ_D3D12_DEBUG"] = "1"; start.EnvironmentVariables["COR_PROFILER"] = "x"; start.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] = "C:\\p";
+        start.EnvironmentVariables["OCEANBAY_D3D12_DEBUG"] = "1"; start.EnvironmentVariables["COR_PROFILER"] = "x"; start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = "C:\\p";
         AgentPolicy.CleanStart(start);
-        need(!start.EnvironmentVariables.ContainsKey("KELVAROQ_D3D12_DEBUG") && !start.EnvironmentVariables.ContainsKey("COR_PROFILER") && start.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] == "C:\\p",
+        need(!start.EnvironmentVariables.ContainsKey("OCEANBAY_D3D12_DEBUG") && !start.EnvironmentVariables.ContainsKey("COR_PROFILER") && start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] == "C:\\p",
             "the engine's start cleaned, the launcher's own folders kept");
         need(AgentPolicy.OverBounds(s,13,60) != null && AgentPolicy.OverBounds(s,12,45 * 60 + 1) != null && AgentPolicy.OverBounds(s,12,45 * 60) == null,"the bounds");
         GameEntry g;
@@ -170,19 +170,19 @@ internal sealed partial class Shell {
         g.shaders = "needed"; p.Write(home);
         need(AgentGate.Before(Req("bench","1","--origin","agent"),home,new string[0]) == Cli.Refused && Cli.LastReason == "prep_incomplete" && asked == null,"the preparation incomplete: refused");
         g.shaders = "ready"; p.Write(home);
-        need(AgentGate.Before(Req("bench","1","--matrix","KELVAROQ_WIDE_THREADS=4","--origin","agent"),home,new string[0]) == Cli.Refused && Cli.LastReason == "forbidden_variable" && asked == null,
+        need(AgentGate.Before(Req("bench","1","--matrix","OCEANBAY_WIDE_THREADS=4","--origin","agent"),home,new string[0]) == Cli.Refused && Cli.LastReason == "forbidden_variable" && asked == null,
             "an engine variable in a matrix: forbidden_variable");
         g.fullWanted = true; g.fullChecked = false; g.fullLeft = 1000; p.Write(home);
         need(AgentGate.Before(Req("bench","1","--origin","agent"),home,new string[0]) == Cli.Refused && Cli.LastReason == "prep_incomplete" && asked == null,
             "Complete not done: prep_incomplete");
         need(Req("bench","1","--prep-essential").PrepEssential && AgentStore.ArgsOf(Req("bench","1","--prep-essential")).Contains("--prep-essential"),"--prep-essential read and audited");
-        need(AgentGate.Before(Req("bench","1","--prep-essential","--matrix","KELVAROQ_WIDE_THREADS=4","--origin","agent"),home,new string[0]) == Cli.Refused
+        need(AgentGate.Before(Req("bench","1","--prep-essential","--matrix","OCEANBAY_WIDE_THREADS=4","--origin","agent"),home,new string[0]) == Cli.Refused
             && Cli.LastReason == "forbidden_variable" && asked == null,"--prep-essential: measured on its Essential");
         string allow = Environment.GetEnvironmentVariable(AllowEssentialVariable);
         try {
             Environment.SetEnvironmentVariable(AllowEssentialVariable,"1");
-            need(AgentGate.Before(Req("bench","1","--matrix","KELVAROQ_WIDE_THREADS=4","--origin","agent"),home,new string[0]) == Cli.Refused
-                && Cli.LastReason == "forbidden_variable" && asked == null,"KELVAROQ_BENCH_ALLOW_ESSENTIAL=1: measured on its Essential");
+            need(AgentGate.Before(Req("bench","1","--matrix","OCEANBAY_WIDE_THREADS=4","--origin","agent"),home,new string[0]) == Cli.Refused
+                && Cli.LastReason == "forbidden_variable" && asked == null,"OCEANBAY_BENCH_ALLOW_ESSENTIAL=1: measured on its Essential");
             g.shaders = "needed"; p.Write(home);
             need(AgentGate.Before(Req("bench","1","--prep-essential","--origin","agent"),home,new string[0]) == Cli.Refused && Cli.LastReason == "prep_incomplete" && asked == null,
                 "Essential to make: refused whatever the escape");
@@ -202,7 +202,7 @@ internal sealed partial class Shell {
         need(spec != null && spec.Factors.Count == 2 && spec.Factors[1].Key == "upscaler_mode","the short form, graphics.json's names taken (dlss_mode)");
         spec = CliMatrix.Parse("{\"factors\":{\"reflex\":[\"off\",\"boost\"]},\"set\":{\"upscaler\":\"dlss\"}}",null,out error,out reason);
         need(spec != null && spec.Factors.Count == 1 && spec.Fixed.Single().Key == "upscaler","the JSON form");
-        need(CliMatrix.Parse("KELVAROQ_WIDE_THREADS=2",null,out error,out reason) == null && reason == "forbidden_variable","an engine variable: forbidden_variable");
+        need(CliMatrix.Parse("OCEANBAY_WIDE_THREADS=2",null,out error,out reason) == null && reason == "forbidden_variable","an engine variable: forbidden_variable");
         need(CliMatrix.Parse("reflex=turbo",null,out error,out reason) == null && error.Contains("not one of its values"),"a value outside the choices");
         need(CliMatrix.Parse("reflex=on;reflex=off",null,out error,out reason) == null && CliMatrix.Parse("frob=1",null,out error,out reason) == null,"twice, unknown");
         Func<string,Dictionary<string,string>> vals = text => text.Split(';').Select(x => x.Split('=')).ToDictionary(x => x[0],x => x[1]);
@@ -443,14 +443,14 @@ internal sealed partial class Shell {
             AgentBanner.OpenProbe = (step,steps) => true;
             File.WriteAllText(Path.Combine(home,AgentStore.OpenRequest),"open");
             shell.OpenRequested();
-            need(shell.agentStopped && shell.agentStopReason == "player_wants_to_play" && shell.agentReopen,"Kelvaroq opened: the job stops, the window opens after");
+            need(shell.agentStopped && shell.agentStopReason == "player_wants_to_play" && shell.agentReopen,"OceanBay opened: the job stops, the window opens after");
             shell.agentStopped = false;
             AgentBanner.OpenProbe = (step,steps) => false;
             File.WriteAllText(Path.Combine(home,AgentStore.OpenRequest),"open");
             shell.OpenRequested();
             need(!shell.agentStopped,"Let it finish: the job goes on");
         } finally { AgentBanner.OpenProbe = previous; }
-        Console.WriteLine("cliYield: the window stays during a game and a preparation, steps aside idle with its page kept; the command reads its answer or takes the lock; Kelvaroq opened during a job asks Stop and open or Let it finish");
+        Console.WriteLine("cliYield: the window stays during a game and a preparation, steps aside idle with its page kept; the command reads its answer or takes the lock; OceanBay opened during a job asks Stop and open or Let it finish");
     }
 
     static void SteamChecks(string root,string home,Action<bool,string> need,List<string> lines) {
@@ -526,7 +526,7 @@ internal sealed partial class Shell {
         need(code != Cli.Ok,"an unknown profile is refused (code " + code + ")");
         need(!File.Exists(file),"an unknown profile on a game without settings: no file created");
         need(backupCount() == kept,"an unknown profile: no backup taken (" + kept + " before, " + backupCount() + " after)");
-        string bare = "{\"format\":\"kelvaroq-graphics\",\"version\":1,\"upscaler\":\"fsr\"}";
+        string bare = "{\"format\":\"oceanbay-graphics\",\"version\":1,\"upscaler\":\"fsr\"}";
         File.WriteAllText(file,bare);
         string bytes = raw(file);
         code = apply(Req("settings","apply","1","--profile","Nowhere","--origin","agent"));
@@ -546,7 +546,7 @@ internal sealed partial class Shell {
         need(code == Cli.Ok && raw(file) != bytes,"applied over a file without a language");
         code = apply(Req("settings","restore","1","--backup",withFile,"--origin","agent"));
         need(code == Cli.Ok && raw(file) == bytes,"restored: the file's exact bytes");
-        var player = new Dictionary<string,object> { {"format","kelvaroq-graphics"}, {"version",1}, {"language","en"}, {"motion_blur",false}, {"upscaler","fsr"},
+        var player = new Dictionary<string,object> { {"format","oceanbay-graphics"}, {"version",1}, {"language","en"}, {"motion_blur",false}, {"upscaler","fsr"},
             {"display",new Dictionary<string,object> { {"mode","borderless"}, {"width",1280}, {"height",720}, {"refresh",75} }}, {"audio",new Dictionary<string,object> { {"volume",33}, {"device","speakers"} }} };
         Action<string,Dictionary<string,object>> profile = (name,settings) => Files.WriteAtomic(Path.Combine(CliProfiles.Folder(home),name + ".json"),Files.Json.Serialize(new Dictionary<string,object> {
             {"format",Presets.Format}, {"version",Presets.Version}, {"name",name}, {"graphics_version",GraphicsSettings.Version}, {"saved_at","2026-12-01T00:00:00Z"}, {"settings",settings} }));

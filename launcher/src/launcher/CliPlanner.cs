@@ -6,7 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliPlanner {
     internal static Dictionary<string,string> Values(GraphicsSettings g) {
         var d = new Dictionary<string,string>();
@@ -240,7 +240,7 @@ internal static class AgentGate {
         try { reference = CliPlanner.Values(CliPlanner.Base(home,CliInfo.TitleHome(home,g),p)); }
         catch (IOException e) {
             code = Cli.Refused; reason = e.Message.StartsWith("too_large",StringComparison.Ordinal) ? "too_large" : "outside_root";
-            error = "the game's settings are not a plain file of the Kelvaroq folder"; return null;
+            error = "the game's settings are not a plain file of the OceanBay folder"; return null;
         }
         string console = r.Console ?? g.console ?? prefs.console ?? "series-x";
         bool throwaway = agent || r.Throwaway == "on" || (r.Throwaway == "auto" && g.gamesSincePrep == 0);

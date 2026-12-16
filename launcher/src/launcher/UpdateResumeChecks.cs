@@ -4,10 +4,10 @@ using System.Linq;
 using System.Windows.Automation;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void UpdateResumeChecks(string root) {
-        const string feature = "KELVAROQ_UPDATE_RESUME";
+        const string feature = "OCEANBAY_UPDATE_RESUME";
         const string before = "0.3.1-test.40", after = "0.3.1-test.41", tag = "v" + after;
         Action<bool,string> need = (ok,why) => {
             if (!ok) throw new InvalidOperationException("updateResume: " + why);

@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PlayerSettings {
     internal const int Format = 1, MostItems = 200, MostText = 256, MostKey = 96;
     internal const string Masked = "\u2022\u2022\u2022";
@@ -117,7 +117,7 @@ internal static class PlayerSettings {
     internal const string Folder = "[folder]";
     internal static string EnvValue(string key,string value) {
         if (value == null) return null;
-        if (String.Equals(key,"KELVAROQ_LOAD_DLLS",StringComparison.OrdinalIgnoreCase))
+        if (String.Equals(key,"OCEANBAY_LOAD_DLLS",StringComparison.OrdinalIgnoreCase))
             return String.Join(";",value.Split(';').Select(p => p.Trim()).Where(p => p.Length > 0).Select(p => p.Split('\\','/').Last()).Where(p => p.Length > 0));
         if (DiagnosticPrivacy.IsPath(value)) return Folder;
         return SafeEnv.IsMatch(value.Trim()) ? value.Trim() : "[set]";
@@ -141,7 +141,7 @@ internal static class PlayerSettings {
         Flatten(ReadJson(i.GraphicsFile),null,game);
         var gameDefaults = new Dictionary<string,object>();
         try {
-            string scratch = Path.Combine(Path.GetTempPath(),"kelvaroq-defaults-" + Guid.NewGuid().ToString("N").Substring(0,8));
+            string scratch = Path.Combine(Path.GetTempPath(),"oceanbay-defaults-" + Guid.NewGuid().ToString("N").Substring(0,8));
             Directory.CreateDirectory(scratch);
             try { GraphicsSettings.Defaults().Save(scratch,"launcher"); Flatten(ReadJson(GraphicsSettings.PathIn(scratch)),null,gameDefaults); }
             finally { try { Directory.Delete(scratch,true); } catch (IOException) {} catch (UnauthorizedAccessException) {} }
@@ -189,7 +189,7 @@ internal static class PlayerSettings {
         var env = new Dictionary<string,object>();
         if (i.Environment != null)
             foreach (var pair in i.Environment)
-                if (pair.Key != null && pair.Key.StartsWith("KELVAROQ_",StringComparison.OrdinalIgnoreCase)) env[pair.Key.ToUpperInvariant()] = EnvValue(pair.Key,pair.Value);
+                if (pair.Key != null && pair.Key.StartsWith("OCEANBAY_",StringComparison.OrdinalIgnoreCase)) env[pair.Key.ToUpperInvariant()] = EnvValue(pair.Key,pair.Value);
         groups.Add(Group("env",env,null,root,true));
         var versions = new Dictionary<string,object> { {"launcher",Product.Version}, {"engine",i.EngineRevision}, {"engine_tree",i.EngineTree}, {"cache_digest",i.CacheKey} };
         try {

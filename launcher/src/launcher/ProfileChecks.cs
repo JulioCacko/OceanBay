@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ProfileChecks {
     const string TitleId = "4F1A22C0", Config = "00000000-0000-0000-0000-00004f1a22c0", Game1 = "1111111111111111", Game2 = "2222222222222222";
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("profiles: " + what); }
@@ -113,7 +113,7 @@ internal static class ProfileChecks {
         string profiles = PlayerProfiles.Root(bad);
         bad.profiles.Add(new PlayerProfile { id = "aaaaaaaaaaaa", name = "Inside", kind = PlayerProfiles.Player, folder = Path.Combine(bad.data,"inside"), created = 1 });
         bad.profiles.Add(new PlayerProfile { id = "bbbbbbbbbbbb", name = "System", kind = PlayerProfiles.Player,
-            folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Temp","kelvaroq"), created = 1 });
+            folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Temp","oceanbay"), created = 1 });
         bad.profiles.Add(new PlayerProfile { id = "cccccccccccc", name = "Kind", kind = "other", folder = Path.Combine(profiles,"cccccccccccc"), created = 1 });
         bad.profiles.Add(new PlayerProfile { id = "dddddddddddd", name = "Fine", kind = PlayerProfiles.Player, folder = Path.Combine(profiles,"dddddddddddd"), created = 1 });
         bad.profiles.Add(new PlayerProfile { id = "dddddddddddd", name = "Twice", kind = PlayerProfiles.Player, folder = Path.Combine(profiles,"twice"), created = 1 });
@@ -123,11 +123,11 @@ internal static class ProfileChecks {
         Need(clean.profiles.Select(x => x.name).SequenceEqual(new[]{"Fine"}) && clean.profile == null && clean.ActiveData == clean.data,"a tampered profile dropped, the default one used");
 
         clean.profile = "dddddddddddd";
-        string storage = Environment.GetEnvironmentVariable("KELVAROQ_LAUNCHER_STORAGE");
+        string storage = Environment.GetEnvironmentVariable("OCEANBAY_LAUNCHER_STORAGE");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_STORAGE","0");
+            Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_STORAGE","0");
             Need(PlayerProfiles.InUse(clean) == null && PlayerProfiles.HistoryOf(clean,home) == history && clean.ActiveData == new Preferences().data,"no profile without the launcher's folders");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_STORAGE",storage); }
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_STORAGE",storage); }
         Console.WriteLine("playerProfiles: default profile as before; switch held refused; copies before each switch; A, B, A across restarts with their own saves "
             + "and graphics settings; a held game file put back; rename, delete with a copy kept; tampered profiles dropped");
     }
@@ -201,16 +201,16 @@ internal static class ProfileChecks {
             {"name",new Dictionary<string,object> { {"en","Harbor at night"}, {"fr","Le port la nuit"} }}, {"situation",new Dictionary<string,object> { {"en","Docks, 22:00"} }},
             {"archive",new Dictionary<string,object> { {"path",path ?? "start-points/" + sha(zip) + ".zip"}, {"size",zip.Length}, {"sha256",sha(zip)} }} };
         Func<string,byte[]> payload = channel => Encoding.UTF8.GetBytes(Files.Json.Serialize(new Dictionary<string,object> {
-            {"format",StartPointChannel.Format}, {"version",1}, {"product","kelvaroq"}, {"channel",channel}, {"generated","2026-12-10T12:00:00Z"},
+            {"format",StartPointChannel.Format}, {"version",1}, {"product","oceanbay"}, {"channel",channel}, {"generated","2026-12-10T12:00:00Z"},
             {"points",new object[]{ entry("harbor-night",goodZip,null), entry("outside",goodZip,"../outside.zip"), entry("with-storage",extraZip,null) }} }));
         byte[] signedPayload = payload("testers");
         string catalogText = ChangelogChecks.Envelope(signedPayload,"start-test",key.Sign(signedPayload));
-        string keyBefore = Environment.GetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY"), nameBefore = Changelog.ChannelForTests;
+        string keyBefore = Environment.GetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY"), nameBefore = Changelog.ChannelForTests;
         bool testKeysBefore = UpdateKeys.TestKeysForTests;
         try {
             UpdateKeys.TestKeysForTests = true;
             Changelog.ChannelForTests = "testers";
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY","start-test:" + Convert.ToBase64String(key.Public));
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY","start-test:" + Convert.ToBase64String(key.Public));
 
             File.WriteAllText(Path.Combine(home,StartPointChannel.CacheName),catalogText);
             var catalog = StartPointChannel.Cached(home,false);
@@ -249,7 +249,7 @@ internal static class ProfileChecks {
                 "an archive with more than saves: refused, its profile removed");
             Need(Digest(p.data) == mine,"the player's progress untouched throughout");
         } finally {
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",keyBefore);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",keyBefore);
             UpdateKeys.TestKeysForTests = testKeysBefore; Changelog.ChannelForTests = nameBefore;
         }
     }

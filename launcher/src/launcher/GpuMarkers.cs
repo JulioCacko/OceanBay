@@ -6,7 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class GpuMarkers {
     internal static readonly string[] Names = {"gpu-markers.txt","gpu-markers-previous.txt"};
     internal const string ArchiveFolder = "gpu-markers";
@@ -49,11 +49,11 @@ internal static class GpuMarkersChecks {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("gpuMarkers: " + what); };
         string home = Path.Combine(root,"markers-home"); Directory.CreateDirectory(home);
         Func<string,string> at = n => Path.Combine(home,n);
-        string last = "kelvaroq 0.3.1 GPU markers, process 12345\nstarted unix time 1796851200, written unix time 1796851931, rewrite 732, flushed 731, frame 19544 being made\n"
+        string last = "oceanbay 0.3.1 GPU markers, process 12345\nstarted unix time 1796851200, written unix time 1796851931, rewrite 732, flushed 731, frame 19544 being made\n"
             + "entered without leaving: a list (frame 19543, pass 4112907, submission 88231 on queue 0) > phase 46: ray-traced local shadows (frame 19543, pass 4112915)\n";
         File.WriteAllText(at("gpu-markers.txt"),last);
         File.WriteAllText(at("gpu-markers-previous.txt"),last.Replace("12345","12000"));
-        File.WriteAllText(at("session-running.txt"),"unix time 1796851200, process 12345, kelvaroq 0.3.1\n");
+        File.WriteAllText(at("session-running.txt"),"unix time 1796851200, process 12345, oceanbay 0.3.1\n");
         var p = new Preferences { language = "en", data = Path.Combine(root,"markers-data"), cache = Path.Combine(root,"markers-cache") };
         string app = Path.Combine(root,"markers-app");
         bool running = true;

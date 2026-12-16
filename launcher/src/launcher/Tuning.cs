@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Tuning {
     internal string Tier;
     internal string Console;

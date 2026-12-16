@@ -12,7 +12,7 @@ pub struct Packed128 {
 /// # Safety
 /// The caller must supply an initialized, aligned and writable `Packed128`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn kelvaroq_packed128(op: u32, block: *mut Packed128) -> u32 {
+pub unsafe extern "C" fn oceanbay_packed128(op: u32, block: *mut Packed128) -> u32 {
     let Some(block) = (unsafe { block.as_mut() }) else {
         return 1;
     };

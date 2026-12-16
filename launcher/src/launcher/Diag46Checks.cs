@@ -8,7 +8,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     Border CardDiagnosticsCost() { return Badge(T("cardDiagnosticsCost"),P("Field"),P("Muted")); }
 
@@ -79,12 +79,12 @@ internal sealed partial class Shell {
         GpuMarkers.EngineProbe = () => running;
         try {
             need(!MarkersAfterLoss(h) && !launch(MarkersAfterLoss(h)).EnvironmentVariables.ContainsKey(Product.GpuMarkersVariable),"K1 no mark: nothing");
-            File.WriteAllText(Path.Combine(h,RunningMark),"unix time 1796851200, process 12345, kelvaroq 0.3.1\n");
+            File.WriteAllText(Path.Combine(h,RunningMark),"unix time 1796851200, process 12345, oceanbay 0.3.1\n");
             need(UnfinishedSession(h) != null,"K1 the unclean end read");
             need(!MarkersAfterLoss(h) && !launch(MarkersAfterLoss(h)).EnvironmentVariables.ContainsKey(Product.GpuMarkersVariable),
                 "K1 an unclean end alone turns the markers on");
-            File.WriteAllText(Path.Combine(h,LostCardMark),"unix time 1796851931, kelvaroq 0.3.1\n");
-            need(LostCardSession(h) == "unix time 1796851931, kelvaroq 0.3.1" && MarkersAfterLoss(h),"K2 the lost card's mark read");
+            File.WriteAllText(Path.Combine(h,LostCardMark),"unix time 1796851931, oceanbay 0.3.1\n");
+            need(LostCardSession(h) == "unix time 1796851931, oceanbay 0.3.1" && MarkersAfterLoss(h),"K2 the lost card's mark read");
             need(launch(MarkersAfterLoss(h)).EnvironmentVariables[Product.GpuMarkersVariable] == "1","K2 the markers on after a lost card");
             var set = new ProcessStartInfo(); set.EnvironmentVariables[Product.GpuMarkersVariable] = "0";
             Product.ApplyMarkersAfterLoss(set,MarkersAfterLoss(h));
@@ -110,36 +110,36 @@ internal static class AgentSwitches46Checks {
         string dir = Path.Combine(root,"agent-switches46");
         if (Directory.Exists(dir)) Directory.Delete(dir,true);
         Directory.CreateDirectory(dir);
-        File.WriteAllText(EngineSwitches.PathIn(dir),"KELVAROQ_SMALL_CARD_STREAM=0\nKELVAROQ_SEND_EARLY=0\n");
+        File.WriteAllText(EngineSwitches.PathIn(dir),"OCEANBAY_SMALL_CARD_STREAM=0\nOCEANBAY_SEND_EARLY=0\n");
         bool clean = Product.CleanEngineEnvironment;
         try {
             Product.CleanEngineEnvironment = true;
             var agent = new ProcessStartInfo();
-            agent.EnvironmentVariables["KELVAROQ_SEND_EARLY"] = "1";
-            agent.EnvironmentVariables["KELVAROQ_GPU_MARKERS"] = "1";
-            agent.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] = dir;
+            agent.EnvironmentVariables["OCEANBAY_SEND_EARLY"] = "1";
+            agent.EnvironmentVariables["OCEANBAY_GPU_MARKERS"] = "1";
+            agent.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = dir;
             AgentPolicy.CleanStart(agent);
             if (Product.EngineSwitchesForGames) EngineSwitches.ForGame(agent,dir);
-            need(agent.EnvironmentVariables["KELVAROQ_SMALL_CARD_STREAM"] == "0" && agent.EnvironmentVariables["KELVAROQ_SEND_EARLY"] == "0",
+            need(agent.EnvironmentVariables["OCEANBAY_SMALL_CARD_STREAM"] == "0" && agent.EnvironmentVariables["OCEANBAY_SEND_EARLY"] == "0",
                 "A1 the file's switches on an agent's start");
-            need(!agent.EnvironmentVariables.ContainsKey("KELVAROQ_GPU_MARKERS") && agent.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] == dir,
+            need(!agent.EnvironmentVariables.ContainsKey("OCEANBAY_GPU_MARKERS") && agent.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] == dir,
                 "A1 the PC's other variables cleaned, the kept ones kept");
             var preparation = new ProcessStartInfo();
-            preparation.EnvironmentVariables.Remove("KELVAROQ_SMALL_CARD_STREAM"); preparation.EnvironmentVariables.Remove("KELVAROQ_SEND_EARLY");
+            preparation.EnvironmentVariables.Remove("OCEANBAY_SMALL_CARD_STREAM"); preparation.EnvironmentVariables.Remove("OCEANBAY_SEND_EARLY");
             Precompile.PreparationSwitches(preparation,dir);
-            need(preparation.EnvironmentVariables["KELVAROQ_SMALL_CARD_STREAM"] == "0" && preparation.EnvironmentVariables["KELVAROQ_SEND_EARLY"] == "0",
+            need(preparation.EnvironmentVariables["OCEANBAY_SMALL_CARD_STREAM"] == "0" && preparation.EnvironmentVariables["OCEANBAY_SEND_EARLY"] == "0",
                 "A2 an agent's preparation as its game");
             Product.CleanEngineEnvironment = false;
             var player = new ProcessStartInfo();
-            player.EnvironmentVariables["KELVAROQ_SEND_EARLY"] = "1";
-            player.EnvironmentVariables.Remove("KELVAROQ_SMALL_CARD_STREAM");
+            player.EnvironmentVariables["OCEANBAY_SEND_EARLY"] = "1";
+            player.EnvironmentVariables.Remove("OCEANBAY_SMALL_CARD_STREAM");
             EngineSwitches.ForGame(player,dir);
-            need(player.EnvironmentVariables["KELVAROQ_SEND_EARLY"] == "1" && player.EnvironmentVariables["KELVAROQ_SMALL_CARD_STREAM"] == "0","A3 a player's game, the player first");
+            need(player.EnvironmentVariables["OCEANBAY_SEND_EARLY"] == "1" && player.EnvironmentVariables["OCEANBAY_SMALL_CARD_STREAM"] == "0","A3 a player's game, the player first");
         } finally {
             Product.CleanEngineEnvironment = clean;
             try { Directory.Delete(dir,true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
-        Console.WriteLine("agentSwitches46: an agent's game and preparation take engine-switches.txt after the PC's KELVAROQ_ variables are cleaned; a player's as before");
+        Console.WriteLine("agentSwitches46: an agent's game and preparation take engine-switches.txt after the PC's OCEANBAY_ variables are cleaned; a player's as before");
     }
 }
 
@@ -153,7 +153,7 @@ internal static class DiagDred46Checks {
         Func<ProcessStartInfo> fresh = () => {
             var start = new ProcessStartInfo("cmd.exe") { UseShellExecute = false };
             foreach (string key in start.EnvironmentVariables.Keys.Cast<string>().ToList())
-                if (key.StartsWith("KELVAROQ_",StringComparison.OrdinalIgnoreCase)) start.EnvironmentVariables.Remove(key);
+                if (key.StartsWith("OCEANBAY_",StringComparison.OrdinalIgnoreCase)) start.EnvironmentVariables.Remove(key);
             return start;
         };
         Func<ProcessStartInfo,string,string> value = (start,name) => start.EnvironmentVariables[name] ?? "unset";

@@ -7,14 +7,14 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class DriverCache {
     internal const string DirWord = @"%LOCALAPPDATA%\NVIDIA\DXCache";
     internal static string Folder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NVIDIA","DXCache"); } }
     static readonly Regex Name = new Regex(@"\A[0-9a-f]{16}\.nvph\z",RegexOptions.CultureInvariant);
     internal static bool Ours(string name) { return name != null && Name.IsMatch(name); }
     internal const long SmallPcGiB = 8;
-    internal static bool Tiered { get { return Product.Enabled("KELVAROQ_LAUNCHER_DXCAP"); } }
+    internal static bool Tiered { get { return Product.Enabled("OCEANBAY_LAUNCHER_DXCAP"); } }
     internal static long Cap(long? ram) { return Cap(ram,Tiered); }
     internal static long Cap(long? ram,bool tiered) {
         if (!tiered) return (long)NvProfileTable.CacheMiB(ram) << 20;

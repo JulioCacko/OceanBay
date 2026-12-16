@@ -3,9 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class PrepFinishState {
-    internal const string Switch = "KELVAROQ_PREP_FINISH_STATE";
+    internal const string Switch = "OCEANBAY_PREP_FINISH_STATE";
     readonly string home;
     readonly HashSet<string> seen = new HashSet<string>();
     readonly Stopwatch clock = Stopwatch.StartNew();

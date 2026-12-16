@@ -54,7 +54,7 @@ Chaque rangée dit quand elle s'applique :
 
 Une rangée verrouillée dit pourquoi, par exemple « Imposé par … pour cette session ; votre choix est gardé. » quand la commande du lanceur ou une variable la fixe. Les rangées non disponibles dans cette version sont repliées en bas de leur page, sous **Non disponible dans cette version**.
 
-La plupart des rangées proposent d'abord **Par défaut**. Pour les réglages du jeu lui-même, c'est la valeur du jeu, comme sur la console ; pour ceux de Kelvaroq, c'est la valeur de la colonne Par défaut ci-dessous. Au premier lancement, le lanceur écrit les [réglages conseillés](recommendations.fr.md) pour ce PC.
+La plupart des rangées proposent d'abord **Par défaut**. Pour les réglages du jeu lui-même, c'est la valeur du jeu, comme sur la console ; pour ceux de OceanBay, c'est la valeur de la colonne Par défaut ci-dessous. Au premier lancement, le lanceur écrit les [réglages conseillés](recommendations.fr.md) pour ce PC.
 
 ## Quitter le jeu
 

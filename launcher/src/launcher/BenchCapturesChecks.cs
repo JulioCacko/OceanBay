@@ -10,7 +10,7 @@ using System.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BenchCapturesChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("benchShots: " + what); }
 
@@ -36,7 +36,7 @@ internal static class BenchCapturesChecks {
         Write(aShots,"zone1-12h-q1.jpg",Jpeg(1280,720,1)); Write(aShots,"zone1-22h-q3.jpg",Jpeg(1280,720,2)); Write(aShots,"zone2-12h-q1.jpg",Jpeg(1280,720,3));
         Write(aShots,"zone4-12h-q1.jpg",Jpeg(1280,720,4));
         Write(Path.Combine(a,"x"),"evil.jpg",Jpeg(640,360,5));
-        File.WriteAllText(Path.Combine(aShots,BenchCaptures.ManifestFile),"{\"format\":\"kelvaroq-bench-shots\",\"version\":1,\"shots\":["
+        File.WriteAllText(Path.Combine(aShots,BenchCaptures.ManifestFile),"{\"format\":\"oceanbay-bench-shots\",\"version\":1,\"shots\":["
             + "{\"file\":\"zone1-22h-q3.jpg\",\"zone\":1,\"pass\":1,\"checkpoint\":\"three_quarters\",\"hour\":22,\"position\":[-6248.99,-6916.17,18.69],\"width\":1280,\"height\":720,\"source\":[2560,1440],\"bytes\":1,\"late_ms\":9.8},"
             + "{\"file\":\"zone1-12h-q1.jpg\",\"zone\":1,\"pass\":1,\"checkpoint\":\"quarter\",\"hour\":12,\"position\":[1,2,3],\"width\":1280,\"height\":720,\"source\":[2560,1440],\"bytes\":1,\"late_ms\":4},"
             + "{\"file\":\"zone2-12h-q1.jpg\",\"zone\":2,\"checkpoint\":\"quarter\",\"hour\":12},"
@@ -57,11 +57,11 @@ internal static class BenchCapturesChecks {
         var named = BenchCaptures.Read(b);
         Need(named.Count == 2 && named[0].Name == "zone1-12h-q1" && named[1].Name == "zone2-23h-q3" && named[1].Hour == 23 && named[1].Point == 3 && named[1].Width == 0,
             "the names' fallback (" + String.Join(", ",named.Select(s => s.Name)) + ")");
-        File.WriteAllText(Path.Combine(bShots,BenchCaptures.ManifestFile),"{\"format\":\"kelvaroq-bench-shots\",\"version\":1,\"shots\":[");
+        File.WriteAllText(Path.Combine(bShots,BenchCaptures.ManifestFile),"{\"format\":\"oceanbay-bench-shots\",\"version\":1,\"shots\":[");
         Need(BenchCaptures.Read(b).Count == 2,"an unreadable shots.json: the names");
         File.WriteAllText(Path.Combine(bShots,BenchCaptures.ManifestFile),"{\"format\":\"other\",\"version\":1,\"shots\":[]}");
         Need(BenchCaptures.Read(b).Count == 2,"a shots.json of another format: the names");
-        File.WriteAllText(Path.Combine(bShots,BenchCaptures.ManifestFile),"{\"format\":\"kelvaroq-bench-shots\",\"version\":2,\"shots\":[]}");
+        File.WriteAllText(Path.Combine(bShots,BenchCaptures.ManifestFile),"{\"format\":\"oceanbay-bench-shots\",\"version\":2,\"shots\":[]}");
         Need(BenchCaptures.Read(b).Count == 2,"a shots.json of another version: the names");
         File.Delete(Path.Combine(bShots,BenchCaptures.ManifestFile));
         string none = Path.Combine(runs,"20261209-140000"); Directory.CreateDirectory(none);

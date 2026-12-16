@@ -8,23 +8,23 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class GraphicsSettings {
-    internal const string Format = "kelvaroq-graphics";
+    internal const string Format = "oceanbay-graphics";
     internal const int Version = 1;
     internal const string FileName = "graphics.json";
-    internal const string MigrateSwitch = "KELVAROQ_SETTINGS_MIGRATE";
+    internal const string MigrateSwitch = "OCEANBAY_SETTINGS_MIGRATE";
     internal static bool Migrates { get { return Product.Enabled(MigrateSwitch); } }
     internal static readonly string[] DefaultedKeys = {"frame_generator","render_scale","sharpen","texture_detail","draw_distance","crowd_density","traffic_density"};
     static readonly string[] ClearedKeys = {"frame_generator","render_scale"};
     static object DefaultOf(string key) { return Migrates && ClearedKeys.Contains(key) ? null : Unset; }
-    internal static readonly bool Frame20 = Frame20On(Environment.GetEnvironmentVariable("KELVAROQ_FRAME_RATE_20"));
+    internal static readonly bool Frame20 = Frame20On(Environment.GetEnvironmentVariable("OCEANBAY_FRAME_RATE_20"));
     internal static bool Frame20On(string variable) { return variable == null || variable.Trim() != "0"; }
     internal static bool DisplayedCap {
         get { return CapFrames.Forced(Environment.GetEnvironmentVariable(CapFrames.Env)) ?? true; }
     }
     internal static bool TearingOffered {
-        get { return (Environment.GetEnvironmentVariable("KELVAROQ_DISPLAY_TEARING") ?? "").Trim() != "0"; }
+        get { return (Environment.GetEnvironmentVariable("OCEANBAY_DISPLAY_TEARING") ?? "").Trim() != "0"; }
     }
     internal static readonly int[] Caps = Frame20 ? new[]{20,30,40,60,120,0} : new[]{30,40,60,120,0};
     internal static readonly string[] Qualities = {"performance","balanced","quality"};
@@ -46,7 +46,7 @@ internal sealed partial class GraphicsSettings {
     }
     internal static long MostTiles { get { return TilesIn(PartsFor(SwitchValue(Split8Switch),SwitchValue(PartsSwitch))[1]); } }
     internal const long MostTilesWide = 8L * 65535 / 8, MostTilesFour = 4L * 65535 / 8;
-    internal const string Split8Switch = "KELVAROQ_SPLIT8", PartsSwitch = "KELVAROQ_INDIRECT_PARTS";
+    internal const string Split8Switch = "OCEANBAY_SPLIT8", PartsSwitch = "OCEANBAY_INDIRECT_PARTS";
     internal static bool Split8 { get { return SwitchValue(Split8Switch) != "0"; } }
     internal static long TilesIn(int parts) { return parts * 65535L / 8; }
     internal static string SwitchValue(string name) {
@@ -249,7 +249,7 @@ internal sealed partial class GraphicsSettings {
     internal void DisplayDefaults(bool wide) {
         SetDisplay("mode","borderless"); SetDisplay("monitor",null); SetDisplay("width",null); SetDisplay("height",null); SetDisplay("refresh",null);
         SetDisplay("aspect",wide ? "wide" : null); SetDisplay("shape",null); SetDisplay("lines",null); SetDisplay("wide_ui",null);
-        if (!Product.Enabled("KELVAROQ_TEARING_SYNC")) AllowTearing(true);
+        if (!Product.Enabled("OCEANBAY_TEARING_SYNC")) AllowTearing(true);
     }
     internal static Dictionary<string,object> RecommendedBlock(Tuning t) {
         return new Dictionary<string,object> {
@@ -681,7 +681,7 @@ internal sealed partial class GraphicsSettings {
         }
     }
     internal void Apply(ProcessStartInfo start,string file) {
-        start.EnvironmentVariables["KELVAROQ_GRAPHICS_FILE"] = file;
+        start.EnvironmentVariables["OCEANBAY_GRAPHICS_FILE"] = file;
     }
 }
 }

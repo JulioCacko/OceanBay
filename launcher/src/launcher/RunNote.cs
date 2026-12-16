@@ -7,9 +7,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class RunNote {
-    internal const string FileName = "bench-note.json", Format = "kelvaroq-bench-note";
+    internal const string FileName = "bench-note.json", Format = "oceanbay-bench-note";
     internal const int Most = 500, Lines = 4;
 
     internal static string Home(string folder) {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class FolderConflictChecks {
     static void Need(bool ok,string detail) {
         if (!ok) throw new InvalidOperationException("folderConflict: " + detail);
@@ -49,7 +49,7 @@ internal static class FolderConflictChecks {
         Console.WriteLine("folderConflictShowsNestedCache: cache and data shown, no writes");
     }
     internal static void Run(string suite,string root,string home,Preferences p) {
-        string[] keys = {FolderConflict.Variable,Shell.CacheChoiceVariable,"KELVAROQ_LAUNCHER_STORAGE","KELVAROQ_DATA_DIR","KELVAROQ_CACHE_DIR"};
+        string[] keys = {FolderConflict.Variable,Shell.CacheChoiceVariable,"OCEANBAY_LAUNCHER_STORAGE","OCEANBAY_DATA_DIR","OCEANBAY_CACHE_DIR"};
         var old = keys.ToDictionary(k => k,k => Environment.GetEnvironmentVariable(k));
         try {
             foreach (string key in keys) Environment.SetEnvironmentVariable(key,null);
@@ -96,7 +96,7 @@ internal static class FolderConflictChecks {
         Environment.SetEnvironmentVariable(FolderConflict.Variable,"1");
         Refuses("overlap",() => Load(home,Unexpected,null,false));
         Need(Load(home,issue => { Need(!issue.CanChoose,"redirected profile"); return data; },null,true,true) == null,"redirected");
-        foreach (string key in new[]{"KELVAROQ_CACHE_DIR","KELVAROQ_DATA_DIR","KELVAROQ_LAUNCHER_STORAGE",Shell.CacheChoiceVariable}) {
+        foreach (string key in new[]{"OCEANBAY_CACHE_DIR","OCEANBAY_DATA_DIR","OCEANBAY_LAUNCHER_STORAGE",Shell.CacheChoiceVariable}) {
             Environment.SetEnvironmentVariable(key,key.EndsWith("_DIR") ? data : "0");
             Need(Load(home,issue => {
                 Need(!issue.CanChoose && issue.Options.Contains(key),"imposed option");
@@ -104,11 +104,11 @@ internal static class FolderConflictChecks {
             }) == null,"imposed folder");
             Environment.SetEnvironmentVariable(key,null);
         }
-        Environment.SetEnvironmentVariable("KELVAROQ_DATA_DIR",data);
-        Environment.SetEnvironmentVariable("KELVAROQ_CACHE_DIR",data);
+        Environment.SetEnvironmentVariable("OCEANBAY_DATA_DIR",data);
+        Environment.SetEnvironmentVariable("OCEANBAY_CACHE_DIR",data);
         Need(Load(Path.Combine(root,"absent"),issue => { Need(!issue.CanChoose,"imposed defaults"); return null; }) == null,"fresh refusal");
-        Environment.SetEnvironmentVariable("KELVAROQ_DATA_DIR",null);
-        Environment.SetEnvironmentVariable("KELVAROQ_CACHE_DIR",null);
+        Environment.SetEnvironmentVariable("OCEANBAY_DATA_DIR",null);
+        Environment.SetEnvironmentVariable("OCEANBAY_CACHE_DIR",null);
         Need(Snapshot(root) == unchanged,"startup or options wrote files");
         foreach (string other in new[]{home,Product.Base}) {
             p.data = Path.Combine(other,"data"); p.cache = Path.Combine(root,"cache");

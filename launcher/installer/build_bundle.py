@@ -1,7 +1,7 @@
 # Copyright (C) 2026 the Kelvaroq contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Kelvaroq Setup = the launcher-styled front-end (OceanBaySetup.exe) carrying the Inno Setup
-installer (installer/kelvaroq.iss) as a resource, which it runs silently.
+"""OceanBay Setup = the launcher-styled front-end (OceanBaySetup.exe) carrying the Inno Setup
+installer (installer/oceanbay.iss) as a resource, which it runs silently.
 
   1. python installer/build_bundle.py light --tree TREE --version X.Y.Z
      Builds the front-end without payload and puts it in the release tree as OceanBaySetup.exe
@@ -55,7 +55,7 @@ def sha256(path):
 
 def cmd_light(args):
     tree = Path(args.tree)
-    with tempfile.TemporaryDirectory(prefix="kelvaroq-setup-light-") as work:
+    with tempfile.TemporaryDirectory(prefix="oceanbay-setup-light-") as work:
         exe = front_end(work, args.version)
         shutil.copyfile(exe, tree / "OceanBaySetup.exe")
     release_tool().write_file_list(tree)
@@ -67,7 +67,7 @@ def cmd_full(args):
     if not (tree / "OceanBaySetup.exe").is_file():
         sys.exit("error: run `light` first: the release tree has no OceanBaySetup.exe")
     out.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="kelvaroq-setup-full-") as work:
+    with tempfile.TemporaryDirectory(prefix="oceanbay-setup-full-") as work:
         work = Path(work)
         command = [sys.executable, str(HERE / "build_installer.py"), "--tree", str(tree), "--version", args.version, "--out", str(work)]
         subprocess.run(command, check=True)

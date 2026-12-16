@@ -15,7 +15,7 @@
 // 0873f80dd84a3c5c.compute.views (view 0 at t248 space1, table at root parameter 1 dword 32; view 1 at t249
 // space1, table at root parameter 1 dword 8). Every name is a number of the decompile. Each TraceRayInline
 // is marked with its site. The t min the rays share (_1148) goes to the queries as the translation gives it
-// (KELVAROQ_RQ_TMIN): under the smallest normal float (negative, -0, subnormal), +0; a NaN stays and fails
+// (OCEANBAY_RQ_TMIN): under the smallest normal float (negative, -0, subnormal), +0; a NaN stays and fails
 // each ray's check.
 //
 // The reading of the sites (the comments of the program's entry in emit/sites/table.rs):

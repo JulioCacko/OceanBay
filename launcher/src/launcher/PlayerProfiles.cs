@@ -8,7 +8,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class PlayerProfile {
     public string id { get; set; }
     public string name { get; set; }
@@ -36,7 +36,7 @@ internal static class PlayerProfiles {
     internal static string IdOf(PlayerProfile x) { return x == null ? DefaultId : x.id; }
 
     internal static PlayerProfile InUse(Preferences p) {
-        if (p.profile == null || p.profiles == null || !Product.Enabled("KELVAROQ_LAUNCHER_STORAGE")) return null;
+        if (p.profile == null || p.profiles == null || !Product.Enabled("OCEANBAY_LAUNCHER_STORAGE")) return null;
         return p.profiles.FirstOrDefault(x => x != null && x.id == p.profile);
     }
     internal static PlayerProfile Find(Preferences p,string id) {

@@ -6,22 +6,22 @@ use std::time::Duration;
 
 pub fn list() -> Vec<Value> {
     vec![
-        json!({"uri": "kelvaroq://reference/settings.md", "name": "settings.md", "title": "Settings reference", "mimeType": "text/markdown", "description": "Every setting, its values, when it applies and its constraints."}),
-        json!({"uri": "kelvaroq://reference/variables.md", "name": "variables.md", "title": "Variables", "mimeType": "text/markdown", "description": "The engine's variables an agent may set: none in this version."}),
-        json!({"uri": "kelvaroq://reference/schema.json", "name": "schema.json", "title": "Command line schema", "mimeType": "application/json", "description": "Every JSON line's keys, the exit codes, the reasons, the constraints."}),
-        json!({"uri": "kelvaroq://config", "name": "config", "title": "This PC", "mimeType": "application/json"}),
-        json!({"uri": "kelvaroq://runs", "name": "runs", "title": "Results", "mimeType": "application/json"}),
+        json!({"uri": "oceanbay://reference/settings.md", "name": "settings.md", "title": "Settings reference", "mimeType": "text/markdown", "description": "Every setting, its values, when it applies and its constraints."}),
+        json!({"uri": "oceanbay://reference/variables.md", "name": "variables.md", "title": "Variables", "mimeType": "text/markdown", "description": "The engine's variables an agent may set: none in this version."}),
+        json!({"uri": "oceanbay://reference/schema.json", "name": "schema.json", "title": "Command line schema", "mimeType": "application/json", "description": "Every JSON line's keys, the exit codes, the reasons, the constraints."}),
+        json!({"uri": "oceanbay://config", "name": "config", "title": "This PC", "mimeType": "application/json"}),
+        json!({"uri": "oceanbay://runs", "name": "runs", "title": "Results", "mimeType": "application/json"}),
     ]
 }
 pub fn templates() -> Vec<Value> {
     vec![
-        json!({"uriTemplate": "kelvaroq://games/{n}/capabilities", "name": "capabilities", "title": "What the engine saw of a game", "mimeType": "application/json"}),
-        json!({"uriTemplate": "kelvaroq://games/{n}/settings", "name": "game-settings", "title": "A game's settings", "mimeType": "application/json"}),
-        json!({"uriTemplate": "kelvaroq://runs/{id}/results", "name": "results", "title": "A run's results", "mimeType": "application/json"}),
-        json!({"uriTemplate": "kelvaroq://runs/{id}/frames.csv?offset={offset}&limit={limit}", "name": "frames", "title": "A run's frames (pages of 5000 lines at most)", "mimeType": "text/csv"}),
-        json!({"uriTemplate": "kelvaroq://runs/{id}/shots/{name}", "name": "shot", "title": "A capture (with the player's permission)", "mimeType": "image/jpeg"}),
-        json!({"uriTemplate": "kelvaroq://sweeps/{id}", "name": "sweep", "title": "A sweep or a matrix", "mimeType": "application/json"}),
-        json!({"uriTemplate": "kelvaroq://jobs/{id}/log", "name": "job-log", "title": "A job's events", "mimeType": "application/x-ndjson"}),
+        json!({"uriTemplate": "oceanbay://games/{n}/capabilities", "name": "capabilities", "title": "What the engine saw of a game", "mimeType": "application/json"}),
+        json!({"uriTemplate": "oceanbay://games/{n}/settings", "name": "game-settings", "title": "A game's settings", "mimeType": "application/json"}),
+        json!({"uriTemplate": "oceanbay://runs/{id}/results", "name": "results", "title": "A run's results", "mimeType": "application/json"}),
+        json!({"uriTemplate": "oceanbay://runs/{id}/frames.csv?offset={offset}&limit={limit}", "name": "frames", "title": "A run's frames (pages of 5000 lines at most)", "mimeType": "text/csv"}),
+        json!({"uriTemplate": "oceanbay://runs/{id}/shots/{name}", "name": "shot", "title": "A capture (with the player's permission)", "mimeType": "image/jpeg"}),
+        json!({"uriTemplate": "oceanbay://sweeps/{id}", "name": "sweep", "title": "A sweep or a matrix", "mimeType": "application/json"}),
+        json!({"uriTemplate": "oceanbay://jobs/{id}/log", "name": "job-log", "title": "A job's events", "mimeType": "application/x-ndjson"}),
     ]
 }
 fn text(uri: &str, mime: &str, body: String) -> Value {
@@ -32,7 +32,7 @@ fn query(q: &str, key: &str) -> Option<usize> {
 }
 pub fn read(s: &mut Server, params: &Value) -> Result<Value, (i64, String)> {
     let uri = params["uri"].as_str().ok_or((-32602, "uri: required".to_string()))?.to_string();
-    let rest = uri.strip_prefix("kelvaroq://").ok_or((-32602, "not a kelvaroq:// resource".to_string()))?;
+    let rest = uri.strip_prefix("oceanbay://").ok_or((-32602, "not a oceanbay:// resource".to_string()))?;
     let (path, q) = rest.split_once('?').unwrap_or((rest, ""));
     let parts: Vec<&str> = path.split('/').collect();
     let cli = |s: &mut Server, args: Vec<String>| -> Result<super::launcher::Outcome, (i64, String)> {
@@ -52,7 +52,7 @@ pub fn read(s: &mut Server, params: &Value) -> Result<Value, (i64, String)> {
         }
         ["reference", "settings.md"] => {
             let o = cli(s, vec!["settings".into()])?;
-            let mut md = String::from("# Kelvaroq settings\n\n| Key | Values | Applies | Variable | Requires |\n| --- | --- | --- | --- | --- |\n");
+            let mut md = String::from("# OceanBay settings\n\n| Key | Values | Applies | Variable | Requires |\n| --- | --- | --- | --- | --- |\n");
             for v in o.all("setting") {
                 let choices: Vec<String> = v["choices"].as_array().map(|a| a.iter().filter_map(|c| c.as_str().map(String::from)).collect()).unwrap_or_default();
                 let shown = if choices.len() > 12 { format!("{} … {}", choices[..3].join(", "), choices.last().cloned().unwrap_or_default()) } else { choices.join(", ") };
@@ -62,7 +62,7 @@ pub fn read(s: &mut Server, params: &Value) -> Result<Value, (i64, String)> {
             Ok(text(&uri, "text/markdown", md))
         }
         ["reference", "variables.md"] => Ok(text(&uri, "text/markdown",
-            "# Kelvaroq variables for agents\n\nNone in this version: an agent sets the game's settings (get_settings_reference), never an engine variable \
+            "# OceanBay variables for agents\n\nNone in this version: an agent sets the game's settings (get_settings_reference), never an engine variable \
              (`forbidden_variable`). A heavy instrumentation variable in the player's own environment refuses a job (`heavy_instrumentation`).\n".into())),
         ["config"] => {
             let o = cli(s, vec!["config".into()])?;

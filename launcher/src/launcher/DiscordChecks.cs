@@ -8,14 +8,14 @@ using System.Windows;
 using System.Windows.Controls;
 using JsonMap = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void RequireDiscord(bool ok,string reason) {
         if (!ok) throw new InvalidOperationException("discordGame: " + reason);
     }
 
     internal static void DiscordGameChecks(string root,string home) {
-        const string flag = "KELVAROQ_DISCORD_GAME";
+        const string flag = "OCEANBAY_DISCORD_GAME";
         string saved = Environment.GetEnvironmentVariable(flag);
         UiContext();
         try {
@@ -58,7 +58,7 @@ internal sealed partial class Shell {
             control.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         };
         var start = new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc);
-        string prefix = "kelvaroq-test-" + Guid.NewGuid().ToString("N") + "-";
+        string prefix = "oceanbay-test-" + Guid.NewGuid().ToString("N") + "-";
         using (var pipe = new NamedPipeServerStream(prefix + "0",PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous)) {
             var connected = pipe.WaitForConnectionAsync();
             select(master,false);
@@ -110,7 +110,7 @@ internal sealed partial class Shell {
                 game.title = valid;
                 RequireDiscord(SharedTitle(game,valid) == valid,"title bounds");
             }
-            Environment.SetEnvironmentVariable("KELVAROQ_DISCORD_GAME","0");
+            Environment.SetEnvironmentVariable("OCEANBAY_DISCORD_GAME","0");
             var legacy = new StackPanel();
             PresenceCard(legacy);
             RequireDiscord(LogicalAll<CheckBox>(legacy).Count() == 1 &&
@@ -120,7 +120,7 @@ internal sealed partial class Shell {
             var prior = DiscordActivity(pipe);
             RequireDiscord((string)prior["details"] == T("discordPlaying") && (string)prior["state"] == "Series S" &&
                 (string)((JsonMap)prior["assets"])["small_image"] == PresenceConfig.SeriesSAsset,"legacy activity");
-            Environment.SetEnvironmentVariable("KELVAROQ_DISCORD_GAME","1");
+            Environment.SetEnvironmentVariable("OCEANBAY_DISCORD_GAME","1");
             PresencePlaying(declared);
             CheckDiscordActivity(pipe,game.Title,true);
             select(master,false);
@@ -135,7 +135,7 @@ internal sealed partial class Shell {
         var activity = DiscordActivity(pipe);
         RequireDiscord((string)activity["state"] == (inGame ? "En jeu" : "Dans le lanceur"),"state");
         var assets = (JsonMap)activity["assets"];
-        RequireDiscord(assets.Count == 1 && (string)assets["large_image"] == "kelvaroq_logo","logo only");
+        RequireDiscord(assets.Count == 1 && (string)assets["large_image"] == "oceanbay_logo","logo only");
         RequireDiscord(title == null ? !activity.ContainsKey("details") : (string)activity["details"] == title,"library title in details");
         if (inGame) {
             var times = (JsonMap)activity["timestamps"];

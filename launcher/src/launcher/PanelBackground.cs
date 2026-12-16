@@ -6,9 +6,9 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PanelBackground {
-    internal static bool Enabled { get { return Environment.GetEnvironmentVariable("KELVAROQ_SIMPLE_BACKGROUND") != "0"; } }
+    internal static bool Enabled { get { return Environment.GetEnvironmentVariable("OCEANBAY_SIMPLE_BACKGROUND") != "0"; } }
     internal static int Minimum { get { return Enabled ? 0 : 40; } }
 
     internal static int Opacity(string text) {

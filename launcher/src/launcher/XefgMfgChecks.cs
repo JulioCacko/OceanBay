@@ -8,7 +8,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class XefgMfgChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("xefgMfg: " + what); }
 
@@ -18,7 +18,7 @@ internal static class XefgMfgChecks {
         string block = state == null ? "" : ",\"xefg_mfg\":{\"setting\":" + (reasonId == "off_by_player" ? "false" : "true") + ",\"state\":\"" + state + "\",\"reason_id\":\"" + reasonId
             + "\",\"reason\":\"the engine's words for " + reasonId + ".\",\"family\":" + (family == null ? "null" : "\"" + family + "\"") + ",\"runtime\":"
             + (state == "not_loaded" ? "null" : "\"1.3.1.78\"") + ",\"most\":" + (most == null ? "null" : "\"" + most + "\"") + ",\"ring\":false,\"experimental\":true}";
-        return "{\"format\":\"kelvaroq-capabilities\",\"version\":1,\"card\":{\"tier\":\"" + tier + "\",\"video_memory_mb\":12288},\"frame_generation\":{\"generators\":{"
+        return "{\"format\":\"oceanbay-capabilities\",\"version\":1,\"card\":{\"tier\":\"" + tier + "\",\"video_memory_mb\":12288},\"frame_generation\":{\"generators\":{"
             + "\"dlss\":{\"available\":false,\"reason\":null,\"reason_id\":\"not_asked\",\"multipliers\":{}},"
             + "\"fsr\":{\"available\":true,\"reason\":null,\"reason_id\":null,\"multipliers\":{\"2x\":{\"accepted\":true}}}},\"xess\":" + xess + "}" + block + "}";
     }
@@ -67,7 +67,7 @@ internal static class XefgMfgChecks {
         var start = new ProcessStartInfo();
         start.EnvironmentVariables.Remove(XefgMfg.Env);
         g = GraphicsSettings.Load(game); XefgMfg.Set(g,false); g.Apply(start,file); MfgUnlocker.Prepare(start,game,g);
-        Need(!start.EnvironmentVariables.ContainsKey(XefgMfg.Env) && XefgMfg.Env == "KELVAROQ_XEFG_MFG","never set by a launch");
+        Need(!start.EnvironmentVariables.ContainsKey(XefgMfg.Env) && XefgMfg.Env == "OCEANBAY_XEFG_MFG","never set by a launch");
 
         Func<string,int,Gpu> card = (name,vendor) => new Gpu { name = name, vendor = vendor, vram = 12L << 30 };
         Gpu rtx40 = card("NVIDIA GeForce RTX 4070",0x10de), rtx30 = card("NVIDIA GeForce RTX 3070",0x10de), rtx20 = card("NVIDIA GeForce RTX 2070",0x10de),
@@ -174,7 +174,7 @@ internal static class XefgMfgChecks {
         ((Dictionary<string,object>)fg["generators"])["xess"] = fg["xess"]; fg.Remove("xess");
         Need(EngineOffer.XessGeneration(under).Most == "4x" && EngineOffer.XessGeneration(under).Available == true,"XeSS's most under generators");
 
-        var line = Journal.Parse("2026-12-10T21:00:00Z  INFO kelvaroq_gpu::presentation::framegen::xefg_mfg: XeSS frame generation unlock (unofficial, experimental): unlocked in memory,"
+        var line = Journal.Parse("2026-12-10T21:00:00Z  INFO oceanbay_gpu::presentation::framegen::xefg_mfg: XeSS frame generation unlock (unofficial, experimental): unlocked in memory,"
             + " up to 4x runtime=\"1.3.1.78\" family=\"rtx40\"",DateTime.Now);
         Need(line != null && line.Important && line.Shown,"the unlock's line shown in the journal");
 
@@ -203,7 +203,7 @@ internal static class XefgMfgChecks {
             }
         }
         Console.WriteLine("xefgMfg: the option (on without the key, false written, true removes it, null on, a word refused), at the next start, in presets, the contract and the settings"
-            + " off their defaults (left out of a session's document); KELVAROQ_XEFG_MFG alone decides, never set; XeSS x2 alone on NVIDIA and AMD for players (x3 and x4 for Intel's model),"
+            + " off their defaults (left out of a session's document); OCEANBAY_XEFG_MFG alone decides, never set; XeSS x2 alone on NVIDIA and AMD for players (x3 and x4 for Intel's model),"
             + " x2 to x4 with the variable, Intel's own unchanged; the engine's block (not offered, unlocked, refused by reason, an unknown reason kept, off, not asked, Intel's, none);"
             + " the journal's line; the words in " + Locale.Codes.Length + " languages");
     }
@@ -323,7 +323,7 @@ internal sealed partial class Shell {
             }
         } finally { Environment.SetEnvironmentVariable(XefgMfg.Env,variableBefore); }
         Console.WriteLine("xefgMfg (window): no row of the XeSS unlock for players on NVIDIA and AMD cards (before and after a game, the option on or off), XeSS ×3 and ×4 refused"
-            + " for Intel's model, the adapter's vendor over another card's report; with KELVAROQ_XEFG_MFG, the row under the frame generator, never on Intel's, F10's name and line,"
+            + " for Intel's model, the adapter's vendor over another card's report; with OCEANBAY_XEFG_MFG, the row under the frame generator, never on Intel's, F10's name and line,"
             + " the next start's clock, locked with the variable's word; a refusal's line, nothing once unlocked; found by the search only with it");
     }
 }

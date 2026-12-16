@@ -8,7 +8,7 @@ using System.Linq;
 using System.Reflection;
 using System.Web.Script.Serialization;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class SetupText {
     internal static readonly string[] Codes = InterfaceLanguages.Codes;
     internal static readonly string[] Names = InterfaceLanguages.Names;

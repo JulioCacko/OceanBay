@@ -6,7 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class ProfileGraphics {
     readonly List<KeyValuePair<string,string>> before = new List<KeyValuePair<string,string>>();
 

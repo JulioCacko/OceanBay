@@ -9,12 +9,12 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SettingsContractChecks {
     static void Need(bool ok,string suite,string what) { if (!ok) throw new InvalidOperationException(suite + ": " + what); }
 
     static void DisplayedCapChecks(string root) {
-        const string suite = "displayedCap", variable = "KELVAROQ_FPS_CAP_DISPLAYED";
+        const string suite = "displayedCap", variable = "OCEANBAY_FPS_CAP_DISPLAYED";
         string previous = Environment.GetEnvironmentVariable(variable), choice = Environment.GetEnvironmentVariable(CapFrames.ChoiceEnv);
         string dir = Path.Combine(root,"displayed-cap");
         Directory.CreateDirectory(dir);
@@ -273,7 +273,7 @@ internal static class SettingsContractChecks {
         Need(fresh.MenuFrameRate == "0",S,"new profile is unlocked");
         fresh.MenuFrameRate = "20";
         Need(fresh.MenuFrameRate == (GraphicsSettings.Frame20 ? "20" : "0"),S,"20 follows its switch");
-        const string tearingOption = "KELVAROQ_DISPLAY_TEARING";
+        const string tearingOption = "OCEANBAY_DISPLAY_TEARING";
         string previous = Environment.GetEnvironmentVariable(tearingOption);
         try {
             Environment.SetEnvironmentVariable(tearingOption,null);
@@ -294,7 +294,7 @@ internal static class SettingsContractChecks {
         Need(loaded.MenuFrameRate == fresh.MenuFrameRate && !loaded.TearingAllowed,S,"saved presentation choices");
         Need(Shell.KnownHints.Contains("pagefile"),S,"pagefile hint");
         var c = Contract();
-        Need(c.Get("format") as string == "kelvaroq-graphics-contract" && Convert.ToInt32(c.Get("version")) == 1,S,"the contract's format");
+        Need(c.Get("format") as string == "oceanbay-graphics-contract" && Convert.ToInt32(c.Get("version")) == 1,S,"the contract's format");
         var file = c.Get("file") as Dictionary<string,object>;
         Need(file != null && file.Get("format") as string == GraphicsSettings.Format && Convert.ToInt32(file.Get("version")) == GraphicsSettings.Version,S,"the file's format and version");
         var keys = c.Get("keys") as Dictionary<string,object>;

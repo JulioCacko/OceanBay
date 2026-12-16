@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     string sessionConsole;
     internal static string NextConsoleOf(string request,string game,string launcher) { return request ?? game ?? launcher; }

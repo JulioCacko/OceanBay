@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class FgAuto {
     internal const string Field = "frame_generation_auto";
-    internal const string Env = "KELVAROQ_FG_AUTO";
+    internal const string Env = "OCEANBAY_FG_AUTO";
     internal const string MenuKey = "menu.fg_auto";
 
     internal static bool On(GraphicsSettings g) { object v = g.Field(Field); return v is bool && (bool)v; }

@@ -1,10 +1,10 @@
-# Serveur MCP de Kelvaroq
+# Serveur MCP de OceanBay
 
 English: [mcp.md](mcp.md)
 
 ## Ce que c’est
 
-`kelvaroq-cli mcp` démarre un serveur MCP local pour un client d’IA.
+`oceanbay-cli mcp` démarre un serveur MCP local pour un client d’IA.
 
 - Transport : entrée et sortie standard seulement. Un message JSON-RPC 2.0 par ligne. Les journaux du serveur vont sur
   la sortie d’erreur.
@@ -12,44 +12,44 @@ English: [mcp.md](mcp.md)
 - Versions du protocole, de la plus récente à la plus ancienne : `2025-06-18`, `2025-03-26`, `2024-11-05`. Un client
   qui en demande une autre reçoit la plus récente.
 - Aucun état propre. Chaque outil exécute une commande du lanceur : `OceanBay.exe --cli <commande> --json --origin
-  agent`. Le lanceur est le `OceanBay.exe` à côté de `kelvaroq-cli.exe`, jamais un autre.
-- Le lanceur démarre avec un environnement nettoyé : `KELVAROQ_*`, `BENCHMARK_*`, `COR_*`, `CORECLR_*`, `DOTNET_*` et
+  agent`. Le lanceur est le `OceanBay.exe` à côté de `oceanbay-cli.exe`, jamais un autre.
+- Le lanceur démarre avec un environnement nettoyé : `OCEANBAY_*`, `BENCHMARK_*`, `COR_*`, `CORECLR_*`, `DOTNET_*` et
   `__COMPAT_LAYER` sont retirés.
-- Le serveur n’ouvre aucun fichier. Le lanceur ne lit que le dossier de Kelvaroq (`%APPDATA%\Kelvaroq`). Les identifiants sont vérifiés avant tout chemin,
-  les liens sont refusés, et les dossiers du joueur sont masqués dans ce que reçoit l’IA (`%KELVAROQ%`,
+- Le serveur n’ouvre aucun fichier. Le lanceur ne lit que le dossier de OceanBay (`%APPDATA%\OceanBay`). Les identifiants sont vérifiés avant tout chemin,
+  les liens sont refusés, et les dossiers du joueur sont masqués dans ce que reçoit l’IA (`%OCEANBAY%`,
   `%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%`).
 
 La ligne de commande derrière chaque outil est décrite dans [cli.md](cli.md).
-La lecture hors ligne des notes de version (`kelvaroq-cli changelog`) est réservée à la ligne de commande.
+La lecture hors ligne des notes de version (`oceanbay-cli changelog`) est réservée à la ligne de commande.
 
 ## Installer
 
-1. Dans Kelvaroq, activez Paramètres › Agents IA › Autoriser les agents IA. C’est coupé tant que vous ne l’activez
-   pas. La variable `KELVAROQ_MCP=0` ferme la page, le serveur et toute commande d’agent (`agent_unavailable`), même
+1. Dans OceanBay, activez Paramètres › Agents IA › Autoriser les agents IA. C’est coupé tant que vous ne l’activez
+   pas. La variable `OCEANBAY_MCP=0` ferme la page, le serveur et toute commande d’agent (`agent_unavailable`), même
    avec un choix déjà enregistré.
 2. Affichez la configuration de votre client :
 
    ```
-   kelvaroq-cli mcp --print-config claude-desktop
-   kelvaroq-cli mcp --print-config claude-code
-   kelvaroq-cli mcp --print-config generic
+   oceanbay-cli mcp --print-config claude-desktop
+   oceanbay-cli mcp --print-config claude-code
+   oceanbay-cli mcp --print-config generic
    ```
 
    La rubrique Connecter une IA de la page a un bouton pour chacune : Claude Desktop, Claude Code, Autre client.
    Chaque bouton copie la configuration.
-3. Collez-la dans le client. Le chemin est celui du `kelvaroq-cli.exe` qui l’a affichée. Avec
-   `C:\Program Files\Kelvaroq\kelvaroq-cli.exe` :
+3. Collez-la dans le client. Le chemin est celui du `oceanbay-cli.exe` qui l’a affichée. Avec
+   `C:\Program Files\OceanBay\oceanbay-cli.exe` :
 
 `claude-desktop` :
 
 ```json
 {
   "mcpServers": {
-    "kelvaroq": {
+    "oceanbay": {
       "args": [
         "mcp"
       ],
-      "command": "C:\\Program Files\\Kelvaroq\\kelvaroq-cli.exe"
+      "command": "C:\\Program Files\\OceanBay\\oceanbay-cli.exe"
     }
   }
 }
@@ -58,7 +58,7 @@ La lecture hors ligne des notes de version (`kelvaroq-cli changelog`) est réser
 `claude-code` :
 
 ```
-claude mcp add kelvaroq -- "C:\Program Files\Kelvaroq\kelvaroq-cli.exe" mcp
+claude mcp add oceanbay -- "C:\Program Files\OceanBay\oceanbay-cli.exe" mcp
 ```
 
 `generic` :
@@ -68,8 +68,8 @@ claude mcp add kelvaroq -- "C:\Program Files\Kelvaroq\kelvaroq-cli.exe" mcp
   "args": [
     "mcp"
   ],
-  "command": "C:\\Program Files\\Kelvaroq\\kelvaroq-cli.exe",
-  "name": "kelvaroq",
+  "command": "C:\\Program Files\\OceanBay\\oceanbay-cli.exe",
+  "name": "oceanbay",
   "transport": "stdio"
 }
 ```
@@ -79,7 +79,7 @@ claude mcp add kelvaroq -- "C:\Program Files\Kelvaroq\kelvaroq-cli.exe" mcp
 Les garde-fous sont dans le lanceur, pas dans le client d’IA. La confirmation propre au client ne compte jamais.
 
 - Coupé par défaut. Sans Autoriser les agents IA, toute tâche et toute lecture sont refusées (`agent_disabled`) ; seul le schéma répond.
-- Avant chaque tâche et chaque changement, Kelvaroq demande au joueur dans son propre dialogue : un banc, une
+- Avant chaque tâche et chaque changement, OceanBay demande au joueur dans son propre dialogue : un banc, une
   préparation, un changement de réglages, une restauration des réglages, un profil enregistré, remplacé ou supprimé.
   Le dialogue montre le jeu, les réglages changés, le profil remplacé ou supprimé avec ses réglages, les parties
   et les minutes, et que le jeu prend l’écran. Refuser est le choix par défaut. Sans réponse en 120 s, c’est un refus
@@ -95,7 +95,7 @@ Les garde-fous sont dans le lanceur, pas dans le client d’IA. La confirmation 
   baisser les deux dans la page (jusqu’à 1 partie et 10 minutes). Dans le fichier de réglages, `agentGames` et
   `agentMinutes` à 0 (jamais choisis) valent ce défaut, 24 parties et 90 minutes ; une valeur sous 10 minutes compte pour 10. Une partie dont la fin dépasserait les bornes ne
   démarre pas ; la tâche s’arrête à la borne même, la partie en cours terminée comme avec Échap.
-- Pendant la tâche, un bandeau montre l’étape et les minutes restantes, et propose Arrêter. Ouvrir Kelvaroq demande s’il
+- Pendant la tâche, un bandeau montre l’étape et les minutes restantes, et propose Arrêter. Ouvrir OceanBay demande s’il
   faut arrêter la tâche (Arrêter et ouvrir, Laisser finir). Un jeu lancé depuis Steam arrête la tâche
   (`player_wants_to_play`).
 - Chaque commande d’agent est écrite dans `agent\audit.jsonl` : la commande, ses arguments en bref (noms d’options,
@@ -116,7 +116,7 @@ déclaration avant tout appel : clés connues, identifiants conformes à leur mo
 leur liste. Une entrée invalide renvoie un résultat d’erreur de code 2 et n’exécute rien.
 
 Nature : lecture, écriture (change les fichiers propres de l’agent ou les réglages du jeu), tâche (lance une tâche
-longue, voir plus bas). Consentement : le joueur est interrogé dans Kelvaroq.
+longue, voir plus bas). Consentement : le joueur est interrogé dans OceanBay.
 
 | Outil | Ce qu’il fait | Nature | Consentement |
 | --- | --- | --- | --- |
@@ -200,23 +200,23 @@ Ressources :
 
 | URI | Contenu |
 | --- | --- |
-| `kelvaroq://reference/settings.md` | Chaque réglage, ses valeurs, quand il s’applique, ses contraintes. |
-| `kelvaroq://reference/variables.md` | Les variables du moteur qu’un agent peut régler : aucune dans cette version. |
-| `kelvaroq://reference/schema.json` | Les clés de chaque ligne JSON, les codes de sortie, les raisons, les contraintes. |
-| `kelvaroq://config` | Ce PC. |
-| `kelvaroq://runs` | Les résultats. |
+| `oceanbay://reference/settings.md` | Chaque réglage, ses valeurs, quand il s’applique, ses contraintes. |
+| `oceanbay://reference/variables.md` | Les variables du moteur qu’un agent peut régler : aucune dans cette version. |
+| `oceanbay://reference/schema.json` | Les clés de chaque ligne JSON, les codes de sortie, les raisons, les contraintes. |
+| `oceanbay://config` | Ce PC. |
+| `oceanbay://runs` | Les résultats. |
 
 Modèles de ressources :
 
 | Modèle d’URI | Contenu |
 | --- | --- |
-| `kelvaroq://games/{n}/capabilities` | Ce que le moteur a vu d’un jeu. |
-| `kelvaroq://games/{n}/settings` | Les réglages d’un jeu. |
-| `kelvaroq://runs/{id}/results` | Les résultats d’un passage. |
-| `kelvaroq://runs/{id}/frames.csv?offset={offset}&limit={limit}` | Les images d’un passage, pages de 5000 lignes au plus. |
-| `kelvaroq://runs/{id}/shots/{name}` | Une capture, avec la permission du joueur. |
-| `kelvaroq://sweeps/{id}` | Un balayage ou une matrice. |
-| `kelvaroq://jobs/{id}/log` | Les événements d’une tâche (NDJSON). |
+| `oceanbay://games/{n}/capabilities` | Ce que le moteur a vu d’un jeu. |
+| `oceanbay://games/{n}/settings` | Les réglages d’un jeu. |
+| `oceanbay://runs/{id}/results` | Les résultats d’un passage. |
+| `oceanbay://runs/{id}/frames.csv?offset={offset}&limit={limit}` | Les images d’un passage, pages de 5000 lignes au plus. |
+| `oceanbay://runs/{id}/shots/{name}` | Une capture, avec la permission du joueur. |
+| `oceanbay://sweeps/{id}` | Un balayage ou une matrice. |
+| `oceanbay://jobs/{id}/log` | Les événements d’une tâche (NDJSON). |
 
 Prompts :
 
@@ -267,7 +267,7 @@ introuvable), -32003 (capture refusée).
 2. `bench_plan` avec `game: 1`, `factors: {"upscaler_mode": ["quality", "performance"]}`, `set: {"upscaler": "dlss"}`.
    Lire les parties, les combinaisons ignorées et les minutes.
 3. `bench_start` avec les mêmes arguments. Il rend `{job_id, state: "asking", plan, eta_s}`. Le joueur répond dans
-   Kelvaroq.
+   OceanBay.
 4. `job_wait` avec le `job_id` et `cursor: 0`. Répéter avec le `cursor` rendu jusqu’à ce que `state` soit `done`.
 5. `list_results`, puis `get_result` pour l’identifiant de la matrice, et `compare_results` pour deux passages
    comparables. Ne croire une différence qu’au-delà du bruit.

@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal const string RunningMark = "session-running.txt";
     internal const string LostCardMark = "dred-next-session.txt";
@@ -65,8 +65,8 @@ internal static class P0ReportChecks {
             need(Diagnostics.Available(home,p,app)["benchmark"] == bench + 1,"the benchmark's stalls.log not joined");
             need(Shell.UnfinishedSession(home) == null,"a mark read where there is none");
             string mark = Path.Combine(home,Shell.RunningMark);
-            File.WriteAllText(mark,"unix time 1796851200, process 12345, kelvaroq 0.3.1\n");
-            need(Shell.UnfinishedSession(home) == "unix time 1796851200, process 12345, kelvaroq 0.3.1","the mark's line");
+            File.WriteAllText(mark,"unix time 1796851200, process 12345, oceanbay 0.3.1\n");
+            need(Shell.UnfinishedSession(home) == "unix time 1796851200, process 12345, oceanbay 0.3.1","the mark's line");
             need(Diagnostics.Available(home,p,app)["engine"] == engine + 2,"the mark not joined");
             GpuMarkers.EngineProbe = () => true;
             need(Shell.UnfinishedSession(home) == null,"an engine runs: the mark is its own session's");

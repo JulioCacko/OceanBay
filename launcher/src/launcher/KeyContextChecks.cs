@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class KeyContextChecks {
     static void Need(bool ok,string what) {
         if (!ok) throw new InvalidOperationException("keyContexts: " + what);
@@ -130,16 +130,16 @@ internal static class KeyContextChecks {
 
     static void Switch() {
         Need(GameMenu.ContextsSwitch(null) && GameMenu.ContextsSwitch("") && GameMenu.ContextsSwitch("1") && GameMenu.ContextsSwitch("on")
-            && GameMenu.ContextsSwitch("false") && GameMenu.ContextsSwitch("00"),"KELVAROQ_KEY_CONTEXTS: on unless 0 or off");
+            && GameMenu.ContextsSwitch("false") && GameMenu.ContextsSwitch("00"),"OCEANBAY_KEY_CONTEXTS: on unless 0 or off");
         Need(!GameMenu.ContextsSwitch("0") && !GameMenu.ContextsSwitch(" 0 ") && !GameMenu.ContextsSwitch("off") && !GameMenu.ContextsSwitch("OFF")
-            && !GameMenu.ContextsSwitch(" Off "),"KELVAROQ_KEY_CONTEXTS: off for 0 and off, any case");
-        string before = Environment.GetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS");
+            && !GameMenu.ContextsSwitch(" Off "),"OCEANBAY_KEY_CONTEXTS: off for 0 and off, any case");
+        string before = Environment.GetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS","Off");
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS","Off");
             bool off = GameMenu.ContextsOn;
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS",null);
-            Need(!off && GameMenu.ContextsOn,"KELVAROQ_KEY_CONTEXTS read from the environment");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS",before); }
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS",null);
+            Need(!off && GameMenu.ContextsOn,"OCEANBAY_KEY_CONTEXTS read from the environment");
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS",before); }
     }
 
     static void Texts() {
@@ -165,12 +165,12 @@ internal sealed partial class Shell {
         UiContext();
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("keyContexts: " + what); };
         bool still = Motion.Still;
-        string contextsWas = Environment.GetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS"), bindingsWas = Environment.GetEnvironmentVariable("KELVAROQ_KEY_BINDINGS");
+        string contextsWas = Environment.GetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS"), bindingsWas = Environment.GetEnvironmentVariable("OCEANBAY_KEY_BINDINGS");
         int rb = Array.IndexOf(GameMenu.Actions,"RB"), lt = Array.IndexOf(GameMenu.Actions,"LT"), x = Array.IndexOf(GameMenu.Actions,"X");
         try {
             Motion.Still = true;
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS",null);
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_BINDINGS",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_BINDINGS",null);
             foreach (string code in Locale.Codes) {
                 var p = new Preferences { onboarded = true, language = code };
                 var shell = new Shell(home,p,true);
@@ -240,19 +240,19 @@ internal sealed partial class Shell {
                 need(KeyContextChecks.Same(shell.demoContextKeys[1],vehicle) && Pair(shell.demoKeys[x],0x47,0),"fr: Restore all keys, the vehicle's alone");
                 build();
                 need(layouts().Count == 3 && layouts()[2].IsChecked == true,"fr: on foot's keys bound otherwise, the layout's row says so");
-                Environment.SetEnvironmentVariable("KELVAROQ_KEY_BINDINGS","0");
+                Environment.SetEnvironmentVariable("OCEANBAY_KEY_BINDINGS","0");
                 build();
                 var locked = Logical(shell.sectionHost).OfType<Border>().FirstOrDefault(b => NameOf(b) == name);
-                string forced = GameMenu.Format(GameMenu.Tr(code,"menu.status.forced"),"KELVAROQ_KEY_BINDINGS");
-                need(locked != null && !locked.IsEnabled && Logical(shell.sectionHost).OfType<TextBlock>().Count(t => t.Text == forced) >= 2,"fr: locked by KELVAROQ_KEY_BINDINGS=0");
-                Environment.SetEnvironmentVariable("KELVAROQ_KEY_BINDINGS",null);
-                Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS","0");
-                need(build() == null && !Logical(shell.sectionHost).OfType<TextBlock>().Any(t => t.Text == kicker),"fr: KELVAROQ_KEY_CONTEXTS=0, no row");
-                need(key("LT",0,0x02) != null && key("A",0,0x0D) != null,"fr: KELVAROQ_KEY_CONTEXTS=0, on foot's keys");
+                string forced = GameMenu.Format(GameMenu.Tr(code,"menu.status.forced"),"OCEANBAY_KEY_BINDINGS");
+                need(locked != null && !locked.IsEnabled && Logical(shell.sectionHost).OfType<TextBlock>().Count(t => t.Text == forced) >= 2,"fr: locked by OCEANBAY_KEY_BINDINGS=0");
+                Environment.SetEnvironmentVariable("OCEANBAY_KEY_BINDINGS",null);
+                Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS","0");
+                need(build() == null && !Logical(shell.sectionHost).OfType<TextBlock>().Any(t => t.Text == kicker),"fr: OCEANBAY_KEY_CONTEXTS=0, no row");
+                need(key("LT",0,0x02) != null && key("A",0,0x0D) != null,"fr: OCEANBAY_KEY_CONTEXTS=0, on foot's keys");
                 shell.bindAction = lt; shell.bindSlot = 1;
                 shell.BindMousePressed(0x05);
-                need(Pair(shell.demoKeys[lt],0x02,0x05) && KeyContextChecks.Same(shell.demoContextKeys[1],vehicle),"fr: KELVAROQ_KEY_CONTEXTS=0, a key given on foot");
-                Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS",null);
+                need(Pair(shell.demoKeys[lt],0x02,0x05) && KeyContextChecks.Same(shell.demoContextKeys[1],vehicle),"fr: OCEANBAY_KEY_CONTEXTS=0, a key given on foot");
+                Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS",null);
             }
             string nl = ((char)10).ToString(), path = OverlayKey.PathIn(home);
             File.WriteAllText(path,"[keys]" + nl + "X = \"G\"" + nl + "[mouse]" + nl + "enabled = false" + nl);
@@ -271,8 +271,8 @@ internal sealed partial class Shell {
             File.Delete(path);
         } finally {
             Motion.Still = still;
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS",contextsWas);
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_BINDINGS",bindingsWas);
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS",contextsWas);
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_BINDINGS",bindingsWas);
         }
     }
     static bool Pair(int[] keys,int first,int second) { return keys[0] == first && keys[1] == second; }

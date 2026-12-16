@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Leftovers {
     internal sealed class Found {
         internal string Path, Kind, Place;
@@ -56,7 +56,7 @@ internal static class Leftovers {
         foreach (string place in (places ?? new string[0]).Select(FullOrNull).Where(p => p != null).Distinct(Files.Names)) {
             if (!Directory.Exists(place)) continue;
             foreach (string folder in Children(place)) {
-                if (Files.Names.Equals(System.IO.Path.GetFileName(folder),"Kelvaroq") || Touches(folder,kept)) continue;
+                if (Files.Names.Equals(System.IO.Path.GetFileName(folder),"OceanBay") || Touches(folder,kept)) continue;
                 if (Build(folder)) { Add(found,folder,"build",place,log); continue; }
                 foreach (string kind in FormerFolders.Kinds) {
                     string sub = System.IO.Path.Combine(folder,kind);

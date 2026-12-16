@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void CheckPrepOverlay(bool condition,string detail) {
         if (!condition) throw new InvalidOperationException("prepOverlay: " + detail);

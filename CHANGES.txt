@@ -1,0 +1,343 @@
+GIMZZY larp 2.0.0 - CHANGES (2026-12-06)
+larp, modified. GPL-3.0-or-later (LICENSE.txt); the source for this build is
+the gimzzy-larp-src zip offered with this download. See COPYRIGHT-GIMZZY.txt,
+CREDITS.txt and THIRD-PARTY-NOTICES.txt.
+
+NOTHING BELOW HAS BEEN MEASURED FOR FPS. "Fixed" means the code is in and builds
+and its unit tests pass. What was played is said in NOT TESTED at the end.
+
+BASE
+- The CNF source (06 Dec 2026): its graphics, shader and frame generation code,
+  TV and phone audio fix, water fix, 1440p handling, and its mouse and keyboard
+  support are used as they are.
+
+F10 MENU
+- Version line at the foot (GIMZZY v2.0.0); "GIMZZY" row in the F9 panel.
+- Ray tracing: off / reduced / full. Reduced turns the game's ray-traced shadows
+  off; off turns every ray-traced switch off. (options.ini: ray_tracing)
+- Graphics: default / ultra. Ultra holds every quality setting that has an ultra
+  level at ultra and the ray-traced switches on. Costs frame rate.
+  (options.ini: graphics)
+- Driving camera: on / auto / off (default auto). Auto leaves the camera where
+  you put it for 1.5 s after you move the mouse, then centres it smoothly; off
+  never re-centres. Build 1.0.2.1 only.
+- MFG Unlocker switch (third-party mod, not included: put MFGUnlocker.dll in
+  bin\mfg). Fullscreen toggle. Resolution list now includes the sizes below.
+
+MOUSE AND KEYBOARD
+- Keyboard icons: off by default (the game's own button prompts). F10 > Keyboard icons
+  draws key caps of your bindings in their place; takes effect at the next start.
+  Not tested in play.
+- installed title PC layout in bin\bindings.ini (KEYBOARD.txt): WASD, Shift sprint, Space
+  jump, R reload, C or Ctrl crouch, and so on. Menu clicks are off by default.
+- F2 frees the mouse pointer and cuts the mouse from the game completely.
+
+ULTRAWIDE AND OTHER SHAPES
+- 3440x1440, 5120x2160 (21:9); 5120x1440, 7680x2160 (32:9); 2560x1600, 2880x1800,
+  3840x2400 (16:10). In play.cmd's list and F10 > Resolution. The HUD and menus
+  keep their 16:9 shape, centred, with the picture blurred beside full-screen
+  menus. The 4K-height sizes need 16 GB of video memory or more.
+
+AUDIO
+- The XMA decoder keeps its buffers ahead (priority, 60 ms buffer, hold, refill),
+  aimed at crackling after long play and in rain.
+
+SHADERS AND PIPELINES
+- The first start compiles every pipeline once (about 13 minutes on an RTX 4070
+  Ti SUPER, cache about 4 GB). After that the menu is ready in about 20 seconds.
+- shader_wait = skip in options.ini plays without waiting for pipelines.
+- Refused-pipeline retry and GPU-hang guards; black-texture and culling fixes;
+  per-card pipeline cache and "larp precompile".
+
+QUALITY
+- Blocky smoke, fire and blood: the shader instruction v_interp_p2_f16 now obeys omod,
+  clamp and the high-half write (it wrote the wrong half). Also aimed at the blocks on
+  car windows. Unit tests pass; not checked in play.
+- Ray-traced sun shadows never below Medium (Low left blocky tiles).
+- Tiled-shadow shader fixes. Live exposure in F10. Off by default: CAS / luma
+  sharpen / vibrance, no-vignette, DLSS ray reconstruction.
+
+MEMORY AND STABILITY
+- Crash and freeze fix for the game's 16-bit range allocator: its slot ensure runs under
+  the allocator's own lock and its free-node check rejects a -1 link (two workers could
+  overwrite a live node: a list the game spins on for good, or a wild write). Checked
+  against the exact game build and bytes before it patches anything.
+- Persistent descriptor-table copies unused for 16 list resets are freed (a report
+  showed memory growth of about 55 MB/min falling to about 15 MB/min; not
+  re-measured on this build).
+- Frame generation: the stuck-frame watchdog restarts it less often, aimed at the
+  multi-second freezes.
+- Bounded DirectStorage disk cache; the NVIDIA driver cache no longer fills RAM.
+- Screens stay on while you play with a controller.
+- larp ziplogs (packs the logs); a short advisor warns about low RAM or page file.
+- A third frame generator (mvfg) is selectable for cards without DLSS frame
+  generation.
+
+LAUNCHER
+- fix-gpu.cmd: a launch check for a game that closes at once (-1073740791 / 0x887A0004):
+  Windows build, the files in bin\, downloaded-file marks, which graphics cards there are,
+  and (asking first) Windows' high-performance graphics preference for larp.exe and the game.
+- play.cmd asks Series X or S and the resolution; shader cache location
+  (configure.cmd / change-cache.cmd); saves, settings and logs are in
+  %APPDATA%\GimzzyLarp. NVIDIA driver setting offered as needed (nvidia-profile.cmd).
+- Ultrawide option in play.cmd: VI-Ultrawide by outcome (not included; Yes
+  downloads it from its author; experimental).
+
+NOT IN THIS BUILD
+- Any unlock of paid or owned content. The earlier 5x/6x frame generation, key-cap
+  pictures, audio_gain, audio_reverb and mouse_sensitivity.
+
+NOT TESTED
+- This build has been run at the menu only: long sessions, 4K and ultrawide in play,
+  the driving camera, the F2 mouse cut, RTX 20/30 frame generation, the audio fix
+  and the leak fix have not been checked in play. No FPS or crackle numbers.
+
+OCEANBAY 0.2.0-pre.2 (2026-12-07)
+Changes made in OceanBay on top of the above.
+- Launcher (launcher\OceanBay.cmd): a window to pick the game folder and the options and to
+  start the game. From Clancy's launcher, changed for this layer's commands, settings.ini keys
+  and variables, and given the look of the menu over the game: tabs across the top, flat rows,
+  the picked row's help in a panel on the right. Added here: an Achievements page (the 55 with
+  their pictures and descriptions, what is unlocked, rows that arrive in turn and a bar that
+  fills), export and import of the save, and -PlayNow (start at once with the saved settings).
+- Packager (tools\package.ps1, with -Zip) and dependency fetcher (launcher\install-deps.ps1):
+  from Clancy, changed for this layer; Agility SDK 1.621.0.
+- Achievements: the table carries each one's description, tier and gamerscore. The toast shows
+  the picture, the name and the description, and slides in from the top and back out.
+- Settings: the upscaler mode "native" is back (it is in upstream v1.2.1; lost in the merge).
+- Diagnostic: OCEAN_BAY_LIST_TIMES=1 (time by command list). Built, not yet run.
+NOT TESTED: the toast's picture and slide in play (unit tests only); the packaged folder on
+another PC; the launcher's save export and import.
+
+OCEANBAY 0.2.0-pre.3 (2026-12-07)
+Upstream v1.2.4 (commit 00af3db, 272 commits after v1.2.1) merged in.
+- The shader and pipeline caches are made again once, at the first start after the update
+  (upstream marks v1.2.4 as a full cache rebuild).
+- From upstream, as its v1.2.4 notes list them: the Italian menu language, several keys for
+  one movement direction, the save slot, Opus, XMA resume and loader fixes, fewer
+  allocations in DirectStorage and path lookups, the pipeline list read once at the start
+  and handed to the first save, the warm manifest, pipelines created during the world's
+  load kept, residency priorities, the build's name in the log and the window's caption.
+- Setting keys renamed by upstream (lod_scale is now object_detail_distance,
+  tex_lod_scale_* are texture_distance_*, manual_mip_bias is texture_level_bias, and the
+  texture limits): a settings.ini with the old keys still loads.
+- Kept as OceanBay had them where both sides changed: the used-pipelines list and the
+  making of pipelines beside the game (OCEAN_BAY_WARM), now on upstream's list reader;
+  the card capability table; device-removed data on at the start after a removed device
+  (OCEAN_BAY_D3D12_DRED now reads on/off words too); the audio thread priorities; the
+  frame meter in its own file.
+NOT TAKEN from v1.2.4: the HUD layout and the interface-free colour for frame generation,
+the Streamline frame generation backend, DittoSR, host_name and mods, Bink, the display mode
+row of the menu (Alt+Enter's mode is not kept for the next start), the NVIDIA heap check of
+the advisor and the nv-profile arguments, upstream's docs, launchers, CI files and Python
+tools.
+- Linux / Proton: upstream's Linux branch (v1.2.4-linux, commit 4674906) merged in. One exe
+  for Windows and Proton (it asks Wine at the start): linux\ scripts (setup.sh, run.sh,
+  build.sh), docs\linux.md, the Nix files, one return block and the other changes for
+  vkd3d-proton and RADV, shared-memory cards (fewer pipeline workers, 3 back buffers with
+  frame generation), AMD Anti-Lag 2 (menu row, OCEAN_BAY_ANTILAG2), 120 and 240 in the frame
+  rate list, OCEAN_BAY_FSR_FG_VERSION, OCEAN_BAY_NO_LIVE_QUADS (AMD under Windows by default),
+  OCEAN_BAY_NATIVE_SHADERS, OCEAN_BAY_SWAP_BUFFERS, OCEAN_BAY_INLINE_SMALL_COPIES (off).
+  OCEAN_BAY_CORES=ccd: a processor with two equal core groups (two CCDs) is no longer bound to
+  one of them unless asked (upstream #1802). OCEAN_BAY_EVEN_PACING (off).
+  The translator's sources changed: the translated shaders are made again once.
+  Kept as OceanBay had them: the AMD switches' defaults (LOOP_EXIT and JOIN_EDGES on for
+  AMD under Windows only, where upstream's branch has them on for every card under
+  Windows), the view heap's size choice, the buffer-view check (now skipped under Wine).
+  The ray-tracing builder's fences now follow upstream (AMD cards, under Wine too). The
+  sweep behind running work every second is taken under Wine only.
+  NOT TESTED: nothing of this was run on Linux or on an AMD card by this project.
+  tools\package.ps1 -Linux adds linux\ and LINUX.md and writes a zip Linux tools read.
+
+AFTER 0.2.0-pre.3
+- Launcher, in a package: at the folder's first start the save, the settings and the shader
+  and pipeline caches left in %LOCALAPPDATA%\ocean-bay (by a clone's launcher or another
+  build) are copied into the package's data\ and cache\. Copy only, a file the folder
+  already has is kept, once per folder (imported.txt). The caches are left out when the
+  drive lacks their size and 2 GB more.
+
+GIMZZY V4.0.0 (source of 2026-12-07), ported piece by piece. V4 adds, nothing of OceanBay's is
+removed for it; a V4 default that changes what everyone gets is not taken without a switch.
+- Replacement shaders (21 files), three-way merged with V3 as the base, OceanBay's named
+  constants and its [WaveSize(32)] on the water shaders kept:
+  ray-traced shadow tracers (the tile word read through the wave instead of an unfenced
+  groupshared read, the light draws' copy written as plain visibility, frozen tiles, one
+  writer of the tile flag, finite checks on the depth tests); screen-probe tracers without a
+  return in the middle of a wave; water volumetrics, projected decals and the final composite
+  guarded against NaN and zero; the particle light atlas takes its gradients from the quad's
+  finite lanes. Compiled by dxc; NOT yet seen in play.
+- BCPack on AVX2 (bcpackvx2.rs, from foxhound through DILIH e4d8ad75c): the rANS lanes of the
+  texture decoder, byte for byte the scalar lanes by its test; found at run time, scalar
+  without it or with OCEAN_BAY_BCPACK_SCALAR=1. The store of decoded textures is emptied once
+  (the decoder's identity changed).
+- Crash memory dump (crash_dump.rs): a minidump beside the crash log, written by a parked
+  thread, the newest 3 kept. OCEAN_BAY_CRASH_DUMP=small (default, about 250 MB) | full | 0.
+- Translator (all translations are made again once):
+  USER_ZERO: every user-data read adds a dword the host sets to 0 to its row, so NVIDIA's
+  driver cannot return stale root constants in pixel programs of mesh-shader pipelines
+  (objects drawn black or flashing; upstream #433, #2811). OCEAN_BAY_USER_ZERO=0 leaves it out.
+  Rules by hash: the deferred lighting pass (f0c91b4d2578f5bf), the 64-lane ray-traced local
+  shadow trace pass (eb9a057a81d18c42) and the tile classification of the constant-cost
+  shadows (2620618869072a85) are taken wave-wide; the six tiled shadow programs
+  (CS_ShadowRenderTiled*) leave the lane-pair form for the stripped one they were already
+  listed under, as V4 has them; the deferred lighting pass runs without clean-up passes
+  (by_hash\opt_passes.rs). The rest of V4's translator changes were already here, in
+  upstream's newer form.
+- GPU layer, the upstream speed-ups V4 carries that were not here yet (crates\ocean-bay-gpu):
+  the changed-buffer pass asks a 1 MiB bucket index for the watched ranges a change meets
+  instead of walking all of them (draw.rs Picks::slots_meeting) and does not mark the slots it
+  looks at as changed again (descriptor\host.rs By::Pass); a pipeline keeps its per-vertex
+  inputs sorted by slot, so a rectangle draw borrows them (pipeline\host.rs input_layout,
+  primitive.rs expand_rects over an iterator); placed views found under a read lock
+  (descriptor\stage.rs); busy ranges sorted once per refresh (shadow.rs append_outside);
+  missing parts of a final range visited without a vector (finals.rs for_missing); the fault
+  pages' scratch kept (memory.rs); one lock for a drain's due slots (texevents.rs
+  tried_batch); a mip change's host texture made on the read's thread, not the submit's, and
+  its scratch vectors kept (mips.rs). lib.rs HEAVY_SCENE_SEEN is set by the first slow pass;
+  nothing reads it yet. mips::set_kept_mips_cap: a menu's cap on kept mip levels on top of
+  OceanBay's limit (0, the default: as before; OCEAN_BAY_KEPT_MIPS_MB still wins).
+  texevents::zeroed(resource): a texture's console memory zeroed and sent whole, for a caller
+  in the hle crate that is not ported yet. Not taken: OCEAN_BAY_ROWS_KEEP (OceanBay has
+  upstream's row_prefix, which it is a port of), the compute list gate, V4's 16 kept answers a
+  thread (4 stay). cargo test -p ocean-bay-gpu passes; NOT yet seen in play.
+- DLSS, HDR10 and the planes pass (crates\ocean-bay-gpu):
+  dlss.rs: no NaN or infinity reaches NGX (sanitize_jitter, sanitize_mv_scale,
+  sanitize_scalars: a bad jitter is 0, a bad motion vector scale or pre-exposure 1, a bad frame
+  time 16.667 ms; one NaN spread as pink and white blobs).
+  hdr.rs: the display asked is the first one in HDR on any card, not card 0's first output
+  (pick_output); HDR10 static metadata on the swap chain (BT.2020, D65, the display's own
+  peak); pq_encode / pq_word with the ST 2084 table tests; DARNER_HDR, DARNER_HDR_PAPER_WHITE
+  and DARNER_HDR_MAX_NITS read where the OCEAN_BAY_ ones are not set.
+  overlay.rs: a panel copied (not blended) into a ten-bit HDR10 back buffer is written in PQ at
+  paper white, not as plain codes (white at 10,000 nits); the float format through a table.
+  fsrfg.rs: FSR frame generation is told PQ, 0 to 10,000 nits, on an HDR10 swap chain.
+  planes.rs: the interface plane is un-premultiplied before sRGB -> PQ and weighted again; a
+  speckle filter on the scene plane (lone bright or dark pixels and specks two or three
+  pixels wide), planes::ask_speckle, off unless a menu asks; a test compiles the pass's shaders.
+  Not taken: dlssfg's color_buffers_hdr, which V4 defines and tests but never calls.
+  NOT yet seen in play.
+- Frame generation's camera, photos, the pipeline file, Reflex's limiter (crates\ocean-bay-gpu):
+  dlssfg.rs: Streamline's DLSS frame generation is given a still camera (identity
+  reprojection, the title's depth range and jitter kept) instead of matrices rebuilt from
+  the title's, which is V4's default; OCEAN_BAY_SLFG_MATRICES=1 gives the matrices as before.
+  A stuck start is tried again once more, ten times later (OceanBay's 600 presents and one
+  try stay, not V4's 90 and 3). The status of a generator that is not there says where
+  Streamline's files go (missing_files_hint).
+  capture.rs: capture::photo(folder) saves the next shown frame as a PNG, for a photo key in
+  the app that is not ported yet.
+  pipeline.rs: save_pipeline_cache_within(drain) for an exit that cannot wait 2 s
+  (save_pipeline_cache keeps its 2 s); OCEAN_BAY_SHADER_SAVE_ONLY=<hash>,<hash> saves only
+  those shaders.
+  reflex.rs, streamline.rs: OCEAN_BAY_REFLEX_LIMIT=1 hands the title's frame-rate cap to
+  Reflex's own limiter (reflex::set_frame_cap, divided by the frames DLSS frame generation
+  shows to each of the title's); off unless set, and nothing calls set_frame_cap yet. The
+  Reflex mode's default is unchanged (On).
+  host\minute.rs: one line of memory a minute in the log (the game's RAM, RAM free, video
+  memory used, budget and shared).
+  descriptor\viewpad.rs: OCEAN_BAY_VIEW_PADDING=report|verify|1, off by default, counts the
+  new placed view shapes whose padding words still differ once normalize_placed_desc has
+  run; it changes no shape in any mode.
+  shader_replace.rs: a test holds the replacement shaders to their guards.
+  host.rs: two test modules moved to host\copy_runs_tests.rs and host\dred_tests.rs (room
+  under the file size policy).
+  Not taken: OCEAN_BAY_PIPELINE_THREADS and OCEAN_BAY_PIPELINE_STARTUP_WAIT (OceanBay has
+  OCEAN_BAY_PRELOAD_THREADS and waits only with OCEAN_BAY_PIPELINE_WAIT=1), the blob queue's
+  128 MB limit, the F9 compact state (the overlay has its small panel), V4's overlay theme.
+  NOT yet seen in play.
+- The submit path's phases and the heap feed's cut, reports only (crates\ocean-bay-gpu):
+  submitphases.rs: OCEAN_BAY_SUBMIT_PHASES=report times the submitting threads by the places
+  submitzones already marks (three more: the heap feed's send, the tile mappings' send, list
+  detach), the heap feed's lock wait and its copy_send apart, the title's ExecuteCommandLists
+  and present whole; a line every 5 s, at exit, and for a frame whose submit time is 8 ms over
+  the median of the 31 before. OCEAN_BAY_HEAP_FEED_CUT=report counts, at each send, the copies
+  queued after the render thread began a later frame than the one submitted (what a frame cut
+  would hold back) and the submitting frame's copies they overlap. Both off unless set; they
+  change nothing that is sent. The frame's end is frame::wait's origin; the render thread's
+  frame begin is reflex::frame_posted with token 0.
+  OceanBay's heap feed joins touching copies as it queues them: a joined copy has its last
+  piece's frame and its first piece's kind. Both feed paths are counted (send, and
+  take_for_send of the batched copy send, whose copy_send is not timed: other copies share it);
+  copy-queue lists are counted where a copy_send_refs starts with heap copies.
+  OCEAN_BAY_CARD_TIMES' kinds moved up to make room for the three places.
+  Not taken: V4's feed merge (heapfeed\merge.rs, copy_send_disjoint) and its counters.
+  NOT yet seen in play.
+- Texture heap spares (crates\ocean-bay-gpu):
+  texheap\spares.rs and the allocator's patch (d3d12ma\D3D12MemAlloc.cpp / .h,
+  `ocean_bay_spares` and Pool::OceanBayTrimSpares; d3d12ma\shim.cpp
+  ocean_bay_d3d12ma_spares_pressure):
+  OCEAN_BAY_TEX_SPARES=1 keeps empty heaps of the placed textures' pools as spares, up to
+  OCEAN_BAY_TEX_SPARES_N (8) and OCEAN_BAY_TEX_SPARES_MB (512), beyond stock D3D12MA's one a
+  pool, so streamed textures coming and going make and destroy fewer 64 MB heaps; report keeps
+  stock behaviour and counts what the bound would keep. While the card's use is over the
+  layer's target (cardmem Figures::target against Figures::used, looked at once a frame by
+  the first texture placed) nothing is kept and the spares are given back. A line every 5 s
+  and at exit. Off unless set: with the switch unset every allocator path is the stock one.
+  OceanBay's D3D12MemAlloc.cpp and .h were V3's as they were, so the patch went in whole.
+  NOT yet seen in play.
+- Skodar, DLSS frame generation through Streamline's own swap chain (crates\ocean-bay-gpu):
+  skodar.rs and skodar\abi.rs (Streamline's C ABI, from Darner): with frame generator 4
+  (Skodar; dlssfg::ask_generator(Some(4)), read when the host device is made) Streamline is
+  loaded before the device (OCEAN_BAY_SKODAR_PATH, else OCEAN_BAY_STREAMLINE_PATH or
+  OCEAN_BAY_STREAMLINE_DIR, else streamline beside the program; its signature checked), the
+  graphics queue is made through its proxy of the device and the swap chain through its
+  proxy of the factory, with one back buffer more; the frame's depth and motion vector
+  copies (four sets in turn: Streamline reads them after the present) are tagged at the
+  host's own present, and Streamline's swap chain makes, shows and paces the frames. Reflex
+  goes through Skodar's Streamline (its sleep, markers and mode); the layer's own Streamline
+  is not set up then (only one of them can load it). Anything missing: the layer runs as
+  without it, with a line saying why. Off unless asked: nothing asks for 4 yet (the
+  settings' frame_generator choice and its menu row are not ported here).
+  Changed against V4: OceanBay's generator 3 is MVFG, so Skodar is 4, not 3; the RTX 40
+  unlock is OceanBay's (crate::mfg: effective_max_generated, try_unlock_loaded_providers
+  after the device is set) where V4 calls its mfg_unlock; the swap chain's buffer count is
+  OceanBay's buffers() (OCEAN_BAY_SWAP_BUFFERS, Wine) plus Skodar's one.
+  NOT yet seen in play.
+- The identity check passes again (crates\ocean-bay-formats, crates\ocean-bay-gpu):
+  bcpack.rs and bcpack\avx2.rs name the earlier fork in capitals, as a credit marker, where
+  they named it in lowercase (bcpack.rs's IDENTITY holds its own bytes: the store of decoded
+  results is emptied once). hdr.rs no longer reads DARNER_HDR, DARNER_HDR_PAPER_WHITE and
+  DARNER_HDR_MAX_NITS: another fork's prefix is not carried here; OCEAN_BAY_HDR,
+  OCEAN_BAY_HDR_PAPER_WHITE and OCEAN_BAY_HDR_MAX_NITS are as they were.
+- Weather, effects, file opens, prefetch, join wake (apps\ocean-bay, crates\ocean-bay-hle):
+  weather.rs and the Weather table of the game crate's hooks.rs (sov87's weather fix, through
+  V4): weather and seasons move on instead of sticking, all eleven sites compared before
+  anything is written. Off unless OCEAN_BAY_WEATHER_FIX=1 or the F10 row asks for it: V4
+  turns it on by default, and its notes say it can move a save's season forward.
+  effects.rs: OCEAN_BAY_NO_LENS_FLARE=1 and OCEAN_BAY_NO_AIM_VIGNETTE=1, off by default.
+  modules\files\opens.rs: the title's opens for reading go through the system file cache
+  (no FILE_FLAG_NO_BUFFERING, sequential scan), on by default as in V4;
+  OCEAN_BAY_FILES_BUFFERED=0 passes the title's flags through. DirectStorage's own opens
+  keep theirs (open_w_as_given).
+  modules\dstorage\prefetch.rs: OCEAN_BAY_DSTORAGE_PREFETCH_RECORD=1 records the reads of a
+  run, OCEAN_BAY_DSTORAGE_PREFETCH_MB=<n> reads them ahead into the file cache on the next;
+  off unless set. Its figures go to the log at the end of a run.
+  joinwake.rs, graphnodes.rs: OCEAN_BAY_JOIN_WAKE=report|1|all wakes sleeping job workers
+  when the main thread waits on a task graph; JOIN_WAKE=1 joins the defaults table, as V4 has
+  it (OCEAN_BAY_JOIN_WAKE=0 or OCEAN_BAY_DEFAULTS=off leaves it out).
+  OCEAN_BAY_GRAPH_NODES=report says which node a long join waited for. V4's hook guard module
+  is not here, so joinwake.rs carries its own small guard.
+  kernel.rs: the compiled pipelines are saved at the CRT exit as well.
+  Already here, not taken again: first person, the view-finish guard, the multi-CCD
+  placement, the save list's dedup, the pad hiding the cursor (mouse.rs), the DualSense
+  effects in their own form. Not taken: V4's range lock (the same two places are hooked
+  already), its owned-products default, its restart code 199.
+  NOT yet seen in play.
+- Water, photos, console close (apps\ocean-bay\src\copyback.rs, crates\ocean-bay-hle):
+  the title zeroes the shallow-water simulation's set A through CPU pointers that are
+  readback buffers here, so the card's ten textures kept whatever their memory held (foam in
+  a ring around the player); they are now zeroed on the card (texevents::zeroed).
+  OCEAN_BAY_WATER_CLEAR=0 leaves them as before. On by default, as in V4.
+  modules\display.rs: XAppCaptureTakeScreenshot saves the frame shown two presents later as a
+  PNG in OCEAN_BAY_PHOTO_DIR, else "ocean-bay photos" in the user's Pictures folder, so the
+  title's photo mode saves its photos.
+  modules\lifecycle.rs: closing the console window saves the compiled pipelines first (at
+  most 500 ms).
+  NOT yet seen in play.
+- F10 rows (crates\ocean-bay-hle\src\settings, locales): Display > Picture: Lens flare and
+  Vignette when aiming (both on); Memory > World: Weather fix (off, its text says to back up
+  saves first). frame_generator gains skodar (4), which takes effect at the next start.
+  Texts in all eleven languages. V4's other new rows are not taken: they set switches this
+  tree does not have, change defaults it keeps, or repeat rows it has.
+  NOT yet seen in play.
+- Rows keep is backed out again: OceanBay keeps the same first bytes of every loaded
+  placement already (row_prefix, upstream's form), and V4's copy had no caller here.

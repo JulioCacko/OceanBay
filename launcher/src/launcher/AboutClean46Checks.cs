@@ -9,9 +9,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
-    internal const string TrademarkNoticeEn = "Use of the Kelvaroq name, logo or visual identity is not permitted. The GPL-3.0 grants no trademark rights to them (section 7(e)).";
+    internal const string TrademarkNoticeEn = "Use of the OceanBay name, logo or visual identity is not permitted. The GPL-3.0 grants no trademark rights to them (section 7(e)).";
     internal static readonly string[] FormerNames = new[] { "fgryynee", "zbba nv", "ernyzbba", "zbba-znex", "zbba-ybtb", "k.pbz" }.Select(n => Rot13(n)).ToArray();
     static string Rot13(string text) {
         var result = new System.Text.StringBuilder(text.Length);
@@ -49,7 +49,7 @@ internal sealed partial class Shell {
             var l = new Locale(code,code);
             need(l.Code == code,code + ": loaded as " + l.Code);
             string notice = l.Strings.ContainsKey("trademarkNotice") ? l.Strings["trademarkNotice"] : "";
-            need(notice.Contains("Kelvaroq") && notice.Contains("GPL-3.0") && notice.Contains("7(e)") && (code == "en" || notice != en),code + ": the notice " + notice);
+            need(notice.Contains("OceanBay") && notice.Contains("GPL-3.0") && notice.Contains("7(e)") && (code == "en" || notice != en),code + ": the notice " + notice);
             string statement = l.T("licencesStatement");
             need(statement.Contains("NOTICE") && statement.Contains("THIRD_PARTY.md"),code + ": the licenses' line " + statement);
             foreach (var pair in l.Strings) need(FormerNameIn(pair.Value) == null,code + ": " + pair.Key + " names " + FormerNameIn(pair.Value));
@@ -69,7 +69,7 @@ internal sealed partial class Shell {
         string program = assembly.Location;
         string named = File.Exists(program) ? FormerNameInFile(program) : "nothing, the file is missing";
         need(named == null,"the executable " + program + " names " + named);
-        Console.WriteLine("aboutClean46: the trademark notice in " + Locale.Codes.Length + " languages (English word for word), the licenses' line naming NOTICE and THIRD_PARTY.md, no former maker in any text, Brand's " + kept.Count + " addresses on kelvaroq.eu or Fluxer, no former maker in the executable (ASCII or UTF-16)");
+        Console.WriteLine("aboutClean46: the trademark notice in " + Locale.Codes.Length + " languages (English word for word), the licenses' line naming NOTICE and THIRD_PARTY.md, no former maker in any text, Brand's " + kept.Count + " addresses on oceanbay.eu or Fluxer, no former maker in the executable (ASCII or UTF-16)");
     }
 
     internal static void AboutClean46WindowChecks(string home) {
@@ -130,7 +130,7 @@ internal sealed partial class Shell {
             foreach (string path in created) { try { File.Delete(path); } catch (IOException) {} catch (UnauthorizedAccessException) {} }
         }
         Console.WriteLine("aboutClean46 (window): About in " + Locale.Codes.Length + " languages with the trademark notice and no former maker, " + clicked
-            + " buttons clicked, each opening kelvaroq.eu, Fluxer or the package's LICENSE, NOTICE or THIRD_PARTY.md");
+            + " buttons clicked, each opening oceanbay.eu, Fluxer or the package's LICENSE, NOTICE or THIRD_PARTY.md");
     }
 }
 }

@@ -2,10 +2,10 @@
 using System;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PrepOverlay {
     internal const string Field = "prep_overlay";
-    internal const string Variable = "KELVAROQ_PREP_OVERLAY";
+    internal const string Variable = "OCEANBAY_PREP_OVERLAY";
 
     internal static int? Forced {
         get {

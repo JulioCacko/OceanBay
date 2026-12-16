@@ -12,12 +12,12 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Checks {
     static void CardDiagnosticsChecks() {
         var prefs = new Preferences();
         var start = new System.Diagnostics.ProcessStartInfo();
-        var keys = new[]{"KELVAROQ_D3D12_DRED","KELVAROQ_GPU_MARKERS","KELVAROQ_VARIANT_PROGRAMS"};
+        var keys = new[]{"OCEANBAY_D3D12_DRED","OCEANBAY_GPU_MARKERS","OCEANBAY_VARIANT_PROGRAMS"};
         foreach (string key in keys) start.EnvironmentVariables.Remove(key);
         Product.ApplyCardDiagnostics(start,prefs,false);
         Check(!prefs.cardDiagnostics && keys.All(k => !start.EnvironmentVariables.ContainsKey(k)));
@@ -93,7 +93,7 @@ internal static class Checks {
             Check(App.RenderLost(video) && App.LossCause(video).Contains("0x8876017C") && App.LossCause(lost).Contains("0x88980406"));
             Check(App.PartitionDied("NotifyPartitionIsZombie",null)
                 && App.PartitionDied(null,"   at System.Windows.Media.MediaContext.NotifyPartitionIsZombie(Int32 failureCode)" + Environment.NewLine + "   at System.Windows.Media.MediaContext.NotifyChannelMessage()"));
-            Check(!App.PartitionDied(null,null) && !App.PartitionDied("MeasureOverride","   at Kelvaroq.Columns.MeasureOverride(Size available)") && !App.RenderLost(new OutOfMemoryException()));
+            Check(!App.PartitionDied(null,null) && !App.PartitionDied("MeasureOverride","   at OceanBay.Columns.MeasureOverride(Size available)") && !App.RenderLost(new OutOfMemoryException()));
             int told = 0; var shownIn = new List<Exception>(); var fresh = new List<DateTime>();
             Check(App.WindowFailure(video,fresh,new List<DateTime>(),offer,lines.Add,now.AddSeconds(60),null,delegate { told++; },e => { shownIn.Add(e); return true; })
                 && told == 1 && offered == 2 && shownIn.Count == 0 && lines.Last().Contains("0x8876017C"));
@@ -179,7 +179,7 @@ internal static class Checks {
     }
     static void SkipStartChecks() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("skipStart: " + what); };
-        need(ProcessTree.SkipShadersEvent(4242) == @"Local\Kelvaroq-SkipShaders-4242","the event's name");
+        need(ProcessTree.SkipShadersEvent(4242) == @"Local\OceanBay-SkipShaders-4242","the event's name");
         string self;
         using (var me = System.Diagnostics.Process.GetCurrentProcess()) self = me.MainModule.FileName;
         string folder = Files.Unique(Path.GetTempPath());
@@ -206,7 +206,7 @@ internal static class Checks {
     }
     static void CleanQuit(string home) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("clean quit: " + what); };
-        need(ProcessTree.QuitWait == 30000 && ProcessTree.QuitEvent(4242) == @"Local\Kelvaroq-Quit-4242","the wait and the event's name");
+        need(ProcessTree.QuitWait == 30000 && ProcessTree.QuitEvent(4242) == @"Local\OceanBay-Quit-4242","the wait and the event's name");
         string self;
         using (var me = System.Diagnostics.Process.GetCurrentProcess()) self = me.MainModule.FileName;
         string folder = Files.Unique(Path.GetTempPath());
@@ -267,7 +267,7 @@ internal static class Checks {
         need(Shell.BenchFgWords("2x","2","dlss") == "DLSS 2×","DLSS 2×");
         need(Shell.BenchFgWords("3x",null,"dlss") == "DLSS 3×","DLSS 3× without a multiplier");
         need(Shell.BenchFgWords("2x","2",null) == "2×","a run from before test.19");
-        Func<string,string,Dictionary<string,object>> caps = (running,choice) => new Dictionary<string,object> { {"format","kelvaroq-capabilities"},
+        Func<string,string,Dictionary<string,object>> caps = (running,choice) => new Dictionary<string,object> { {"format","oceanbay-capabilities"},
             {"frame_generation",new Dictionary<string,object> { {"engine_choice",choice},
                 {"running",running == null ? null : new Dictionary<string,object> { {"generator",running}, {"multiplier","2x"}, {"dynamic",false} }} }} };
         need(Shell.BenchGenerator(caps("fsr","dlss"),"dlss") == "fsr","the engine's running generator wins over the one asked");
@@ -295,14 +295,14 @@ internal static class Checks {
         string user = Environment.UserName, machine = Environment.MachineName;
         string title = Path.Combine(root,"ps-title"); Directory.CreateDirectory(title);
         string gameRoot = Path.Combine(root,"Some Game Folder");
-        var graphics = new Dictionary<string,object> { {"format","kelvaroq-graphics"}, {"version",1}, {"upscaler","dlss"}, {"dlss_mode","performance"},
+        var graphics = new Dictionary<string,object> { {"format","oceanbay-graphics"}, {"version",1}, {"upscaler","dlss"}, {"dlss_mode","performance"},
             {"display",new Dictionary<string,object> { {"mode","borderless"}, {"monitor",@"\\.\DISPLAY1"} }}, {"api_token","abc123secret"},
-            {"capture_folder",Path.Combine(local,"Kelvaroq","shots")}, {"owner",user + " on " + machine} };
+            {"capture_folder",Path.Combine(local,"OceanBay","shots")}, {"owner",user + " on " + machine} };
         File.WriteAllText(Path.Combine(title,"graphics.json"),Files.Json.Serialize(graphics));
         File.WriteAllText(Path.Combine(title,OverlayKey.FileName),"[mouse]\nenabled = true\nsensitivity = 1.5\n[panel]\nkey = \"Insert\"\nlink = \"https://example.invalid/t/zzz-token\"\n");
         var prefs = new Preferences { warmMode = "fast", streamBudget = 4000, console = "series-s" };
-        var env = new Dictionary<string,string> { {"KELVAROQ_GAME_DIR",gameRoot}, {"KELVAROQ_CACHE_DIR",Path.Combine(local,"Kelvaroq","cache","series-x")},
-            {"KELVAROQ_UPDATE_TOKEN","zzz-token-777"}, {"PATH","not ours"}, {"KELVAROQ_PRECOMPILE_THREADS","6"} };
+        var env = new Dictionary<string,string> { {"OCEANBAY_GAME_DIR",gameRoot}, {"OCEANBAY_CACHE_DIR",Path.Combine(local,"OceanBay","cache","series-x")},
+            {"OCEANBAY_UPDATE_TOKEN","zzz-token-777"}, {"PATH","not ours"}, {"OCEANBAY_PRECOMPILE_THREADS","6"} };
         var block = PlayerSettings.Build(new PlayerSettings.Inputs { Prefs = prefs, Game = new GameEntry { console = "series-x" },
             GraphicsFile = Path.Combine(title,"graphics.json"), OverlayFile = Path.Combine(title,OverlayKey.FileName), Environment = env, GameRoot = gameRoot,
             Channel = "testers", NvState = "applied", Ram = 16L << 30, EngineRevision = "abc1234", EngineTree = "engine-tree-a", CacheKey = new string('a',64) });
@@ -318,11 +318,11 @@ internal static class Checks {
         need(value("launcher","preparation_mode") as string == "fast" && value("launcher","console") as string == "series-x" && value("launcher","channel") as string == "testers","the launcher's");
         need(value("nvidia","shader-cache") as string == "0x00002800" && value("nvidia","state") as string == "applied" && Convert.ToInt64(value("launcher","driver_cache_cap_mb")) == DriverCache.Cap(16L << 30) >> 20,
             "the profile at 10 GB, the cache set aside past the 16 GB PC's cap (" + (DriverCache.Cap(16L << 30) >> 30) + " GB since dxcap27)");
-        need(value("env","KELVAROQ_PRECOMPILE_THREADS") as string == "6" && value("env","KELVAROQ_GAME_DIR") as string == PlayerSettings.Folder
-            && value("env","KELVAROQ_CACHE_DIR") as string == PlayerSettings.Folder && value("env","PATH") == null,"the engine's variables: " + value("env","KELVAROQ_GAME_DIR"));
+        need(value("env","OCEANBAY_PRECOMPILE_THREADS") as string == "6" && value("env","OCEANBAY_GAME_DIR") as string == PlayerSettings.Folder
+            && value("env","OCEANBAY_CACHE_DIR") as string == PlayerSettings.Folder && value("env","PATH") == null,"the engine's variables: " + value("env","OCEANBAY_GAME_DIR"));
         need(value("versions","launcher") as string == Product.Version && value("versions","engine") as string == "abc1234","the versions");
         need(value("game","api_token") as string == PlayerSettings.Masked && value("overlay","panel.link") as string == PlayerSettings.Masked
-            && value("env","KELVAROQ_UPDATE_TOKEN") as string == PlayerSettings.Masked,"secrets masked");
+            && value("env","OCEANBAY_UPDATE_TOKEN") as string == PlayerSettings.Masked,"secrets masked");
         string text = Files.Json.Serialize(block);
         Func<string,bool> has = s => text.IndexOf(s,StringComparison.OrdinalIgnoreCase) >= 0 || text.IndexOf(Files.Json.Serialize(s).Trim('"'),StringComparison.OrdinalIgnoreCase) >= 0;
         need(!has("abc123secret") && !has("zzz-token") && !has(gameRoot) && !has(local),"no secret, no game folder, no user folder");
@@ -337,13 +337,13 @@ internal static class Checks {
         need(DriverCache.Cap(16L << 30,true) == DriverCache.SmallPcGiB << 30 && DriverCache.Cap(15900L << 20,true) == DriverCache.SmallPcGiB << 30 && DriverCache.Cap(null,true) == DriverCache.SmallPcGiB << 30
             && DriverCache.Cap(17L << 30,true) == 16L << 30 && DriverCache.Cap(32L << 30,true) == 16L << 30 && DriverCache.Cap(64L << 30,true) == 32L << 30 && DriverCache.SmallPcGiB == 8,
             "the threshold by tiers: 8, 16, 32 GiB");
-        string before = Environment.GetEnvironmentVariable("KELVAROQ_LAUNCHER_DXCAP");
+        string before = Environment.GetEnvironmentVariable("OCEANBAY_LAUNCHER_DXCAP");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_DXCAP","0");
-            need(!DriverCache.Tiered && DriverCache.Cap(16L << 30) == 4L << 30,"KELVAROQ_LAUNCHER_DXCAP=0: test.25's cap");
-            Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_DXCAP",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_DXCAP","0");
+            need(!DriverCache.Tiered && DriverCache.Cap(16L << 30) == 4L << 30,"OCEANBAY_LAUNCHER_DXCAP=0: test.25's cap");
+            Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_DXCAP",null);
             need(DriverCache.Tiered && DriverCache.Cap(16L << 30) == 8L << 30,"by default: the tiers");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_DXCAP",before); }
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_DXCAP",before); }
         Func<string,string,long,Dictionary<string,object>> file = (name,kind,bytes) => new Dictionary<string,object> { {"name",name}, {"bytes",bytes}, {"mapped_mb",bytes >> 20}, {"kind",kind} };
         Func<string,Dictionary<string,object>> caps = dir => Files.Json.Deserialize<Dictionary<string,object>>(Files.Json.Serialize(new Dictionary<string,object> {
             {"driver_cache_views",new Dictionary<string,object> { {"dir",dir}, {"at_utc","2026-12-08T10:00:00Z"}, {"files",new object[]{
@@ -430,7 +430,7 @@ internal static class Checks {
         }
         need(DriverCache.Due(benchNames,benchSize,DriverCache.Cap(32L << 30),false).Count == 0 && DriverCache.Due(benchNames,benchSize,DriverCache.Cap(64L << 30),false).Count == 0,
             "the bench's 16 GiB file kept at the 16 and 32 GiB thresholds");
-        Console.WriteLine("driverCache: thresholds 8, 16, 32 GiB by memory (test.25's 4 and 10 GB with KELVAROQ_LAUNCHER_DXCAP=0); the engine's .nvph files only; over the threshold or a new engine key set aside as .old, .old2, never deleted; the census and the driver's global cap for the reports; the bench's capabilities.json (kvdxcheck24b): 0002a91c415ef499.nvph");
+        Console.WriteLine("driverCache: thresholds 8, 16, 32 GiB by memory (test.25's 4 and 10 GB with OCEANBAY_LAUNCHER_DXCAP=0); the engine's .nvph files only; over the threshold or a new engine key set aside as .old, .old2, never deleted; the census and the driver's global cap for the reports; the bench's capabilities.json (kvdxcheck24b): 0002a91c415ef499.nvph");
     }
     static void DriverCacheLateChecks(string root) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("driverCacheLate: " + what); };
@@ -485,7 +485,7 @@ internal static class Checks {
         var s = new JournalSession();
         int total = JournalSession.Limit + 7000;
         for (int i = 0; i < total; i++) {
-            s.Push("2026-12-08T07:00:00.000Z  INFO kelvaroq::test: line " + i);
+            s.Push("2026-12-08T07:00:00.000Z  INFO oceanbay::test: line " + i);
             if (i % 1000 == 999) s.Take();
         }
         s.Take();
@@ -496,7 +496,7 @@ internal static class Checks {
         var saved = s.Saved();
         need(saved.Count == JournalSession.Limit + 1 && saved[JournalSession.Head].Contains("7,000 lines left out here"),"the saved journal says where and how many: " + saved[JournalSession.Head]);
         var brief = new JournalSession();
-        brief.Push("2026-12-08T07:00:00.000Z  INFO kelvaroq::test: one line"); brief.Take();
+        brief.Push("2026-12-08T07:00:00.000Z  INFO oceanbay::test: one line"); brief.Take();
         need(brief.LeftOut == 0 && brief.Saved().Count == 1 && !brief.Saved()[0].Contains("left out"),"a short session: nothing said");
         Console.WriteLine("journalHead: the start kept, the lines past the limit left out after it and counted, said in the saved journal");
     }
@@ -558,7 +558,7 @@ internal static class Checks {
         need(eg.waiting == 941 && Precompile.AlreadyPrepared(eg,941) && !Precompile.AlreadyPrepared(eg,942),"the next check of the same 941 asks nothing");
         var mixedReport = new PrecompileReport();
         foreach (var line in caseLog.Split('\n')) mixedReport.Add(line.TrimEnd('\r'));
-        mixedReport.Add("2026-12-08T07:45:03.600000Z  WARN kelvaroq::precompile: precompile: not made (second try): no receipt, blob not written or not stored: the disk is full key=00000000000000000000000000000000 quad=false");
+        mixedReport.Add("2026-12-08T07:45:03.600000Z  WARN oceanbay::precompile: precompile: not made (second try): no receipt, blob not written or not stored: the disk is full key=00000000000000000000000000000000 quad=false");
         var mixed = Precompile.Parse("precompile 941 941 926");
         mixedReport.Into(mixed);
         need(mixed.Counted == 926 && problem(() => Precompile.Outcome(1,null,mixed)) == "warmupFailed","another cause among them: 926 of 88,856 count, a failure");
@@ -643,7 +643,7 @@ internal static class Checks {
         var today = new DateTime(2026,11,28);
         long? free = 200L << 30;
         Func<int?[]> values = () => ProfileRule.Rules.Select(r => r.Value(machine,prefs)).ToArray();
-        const string enginePath = @"C:\Program Files\Kelvaroq\native\oceanbay-engine.exe";
+        const string enginePath = @"C:\Program Files\OceanBay\native\oceanbay-engine.exe";
         Func<List<HardwareCheck>> checks = () => Requirements.Checks(machine,locale,today,free,@"D:\cache",n => n.ToString(),enginePath);
         Func<string,CheckState> state = key => checks().Single(c => c.Key == key).State;
         Func<string,string> advice = key => checks().Single(c => c.Key == key).Advice;
@@ -677,28 +677,28 @@ internal static class Checks {
 
         gpu.name = "Radeon RX 7900 XTX"; gpu.vendor = 0x1002; gpu.vram = 24L << 30;
         gpu.wave_min = 32; gpu.wave_max = 64; machine.ram = 32L << 30;
-        prefs.customProfile = true; prefs.profileValues["KELVAROQ_WAVE64_PAIRED"] = 1;
+        prefs.customProfile = true; prefs.profileValues["OCEANBAY_WAVE64_PAIRED"] = 1;
         Check(gpu.VendorName == "AMD" && values().SequenceEqual(new int?[]{1024,4,null}));
 
         gpu.name = "Arc A770"; gpu.vendor = 0x8086; gpu.vram = 16L << 30;
         gpu.wave_min = 8; gpu.wave_max = 32;
         Check(gpu.VendorName == "Intel" && values().SequenceEqual(new int?[]{1024,4,1}));
-        prefs.profileValues["KELVAROQ_WIDE_THREADS"] = 2;
-        prefs.profileValues["KELVAROQ_CARD_BUFFERS_MB"] = -4;
-        prefs.profileValues["KELVAROQ_UNRECOGNIZED_TEST_KEY"] = 1;
+        prefs.profileValues["OCEANBAY_WIDE_THREADS"] = 2;
+        prefs.profileValues["OCEANBAY_CARD_BUFFERS_MB"] = -4;
+        prefs.profileValues["OCEANBAY_UNRECOGNIZED_TEST_KEY"] = 1;
         prefs.Write(home); prefs = Preferences.Load(home);
         var child = new System.Diagnostics.ProcessStartInfo();
         child.EnvironmentVariables.Clear();
-        child.EnvironmentVariables["KELVAROQ_CARD_BUFFERS_MB"] = "700";
+        child.EnvironmentVariables["OCEANBAY_CARD_BUFFERS_MB"] = "700";
         Product.Configure(child,new Installation { Root = home },prefs,locale,false,machine);
-        Check(prefs.customProfile && prefs.profileValues["KELVAROQ_WIDE_THREADS"] == 2 && !ProfileRule.Enabled);
-        Check(child.EnvironmentVariables["KELVAROQ_CARD_BUFFERS_MB"] == "700");
-        Check(!child.EnvironmentVariables.ContainsKey("KELVAROQ_WIDE_THREADS") && !child.EnvironmentVariables.ContainsKey("KELVAROQ_WAVE64_PAIRED"));
+        Check(prefs.customProfile && prefs.profileValues["OCEANBAY_WIDE_THREADS"] == 2 && !ProfileRule.Enabled);
+        Check(child.EnvironmentVariables["OCEANBAY_CARD_BUFFERS_MB"] == "700");
+        Check(!child.EnvironmentVariables.ContainsKey("OCEANBAY_WIDE_THREADS") && !child.EnvironmentVariables.ContainsKey("OCEANBAY_WAVE64_PAIRED"));
         machine.Cpu = "Sample CPU"; machine.Build = "26100"; machine.Save(home);
         var cached = Hardware.Cached(home);
         Check(cached.Cpu == "Sample CPU" && cached.Build == "26100" && cached.Preferred.name == gpu.name && cached.gpus.Length == machine.gpus.Length);
         File.WriteAllText(Path.Combine(home,"hardware.json"),"{ damaged"); Check(Hardware.Cached(home) == null);
-        Check(!child.EnvironmentVariables.ContainsKey("KELVAROQ_UNRECOGNIZED_TEST_KEY"));
+        Check(!child.EnvironmentVariables.ContainsKey("OCEANBAY_UNRECOGNIZED_TEST_KEY"));
         prefs.customProfile = false;
         Check(values()[1] == 4 && values()[2] == 0);
         var integrated = new Gpu { name = "Integrated GPU", fl12 = true, uma = true,
@@ -723,15 +723,15 @@ internal static class Checks {
         gpu.device = 0x1234;
         Product.Configure(child,new Installation { Root = home },prefs,locale,false,machine);
         Check(child.EnvironmentVariables[GpuPreference.PreferredPci] == "8086:1234");
-        child.EnvironmentVariables["KELVAROQ_ADAPTER"] = "default";
+        child.EnvironmentVariables["OCEANBAY_ADAPTER"] = "default";
         GpuPreference.Configure(child,machine);
         Check(!child.EnvironmentVariables.ContainsKey(GpuPreference.PreferredPci));
-        child.EnvironmentVariables.Remove("KELVAROQ_ADAPTER");
-        child.EnvironmentVariables["KELVAROQ_DEDICATED_GPU"] = "0";
+        child.EnvironmentVariables.Remove("OCEANBAY_ADAPTER");
+        child.EnvironmentVariables["OCEANBAY_DEDICATED_GPU"] = "0";
         GpuPreference.Configure(child,machine);
         Check(!child.EnvironmentVariables.ContainsKey(GpuPreference.PreferredPci));
-        child.EnvironmentVariables.Remove("KELVAROQ_DEDICATED_GPU");
-        Check(GpuPreference.Fallback("kelvaroq-state adapter fallback") && !GpuPreference.Fallback("adapter fallback"));
+        child.EnvironmentVariables.Remove("OCEANBAY_DEDICATED_GPU");
+        Check(GpuPreference.Fallback("oceanbay-state adapter fallback") && !GpuPreference.Fallback("adapter fallback"));
         Check(machine.Preferred == gpu && machine.OneDiscrete && advice("gpu") == locale.T("gpuEngineUses",gpu.name) && state("gpu") == CheckState.Ok);
         Check(checks().Single(c => c.Key == "gpu").Copy == null && checks().Count(c => c.Copy != null) == 0);
         var second = new Gpu { name = "Second GPU", fl12 = true, uma = false, sm66 = true, mesh = true, bindless = true, root11 = true, vendor = gpu.vendor, vram = gpu.vram };
@@ -754,7 +754,7 @@ internal static class Checks {
         Check(GpuPreference.Parse("GpuPreference=2;").Chosen && GpuPreference.Parse("GpuPreference=2").Level == 2 && GpuPreference.Parse("GpuPreference=n;") == null);
         Check(GpuPreference.Parse("SpecificAdapter=;") == null && GpuPreference.Parse("") == null && GpuPreference.Parse(null) == null);
         Check(GpuPreference.Parse(" gpupreference = 1 ; SPECIFICADAPTER = abc ;").Adapter == "abc" && !GpuPreference.Parse("GpuPreference=1;").Chosen);
-        Check(GpuPreference.Normal("\"C:/Program Files/Kelvaroq/native/OceanBay-Engine.exe\" ") == enginePath.ToLowerInvariant());
+        Check(GpuPreference.Normal("\"C:/Program Files/OceanBay/native/OceanBay-Engine.exe\" ") == enginePath.ToLowerInvariant());
         Check(values().SequenceEqual(new int?[]{256,4,0}));
         machine.gpus = new[]{gpu}; gpu.vram = 6L << 30;
         Check(values().SequenceEqual(new int?[]{256,4,0}) && checks().All(c => c.Copy == null));
@@ -803,22 +803,22 @@ internal static class Checks {
         Check(GamePackage.Read(install).Title == "Readable Name");
 
         p.executable = exe;
-        Check(Kelvaroq.Library.Migrate(p) && p.library.Count == 1 && !Kelvaroq.Library.Migrate(p));
+        Check(OceanBay.Library.Migrate(p) && p.library.Count == 1 && !OceanBay.Library.Migrate(p));
         var first = p.library[0];
         first.title = "Élan Vital"; first.lastPlayed = new DateTime(2026,11,1,0,0,0,DateTimeKind.Utc).Ticks; first.playSeconds = 60;
         var second = new GameEntry { path = Path.Combine(root,"other.exe"), title = "alpha", added = 5, playSeconds = 7200 };
         p.library.Add(second);
         var culture = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
-        Check(Kelvaroq.Library.View(p.library,"title","",culture)[0] == second && Kelvaroq.Library.View(p.library,"recent","",culture)[0] == first);
-        Check(Kelvaroq.Library.View(p.library,"time","",culture)[0] == second);
-        Check(Kelvaroq.Library.View(p.library,"recent","elan",culture).Single() == first && Kelvaroq.Library.View(p.library,"recent","vital ÉL",culture).Count == 1);
-        Check(Kelvaroq.Library.View(p.library,"recent","zzz",culture).Count == 0 && Kelvaroq.Library.Recent(p.library) == first);
+        Check(OceanBay.Library.View(p.library,"title","",culture)[0] == second && OceanBay.Library.View(p.library,"recent","",culture)[0] == first);
+        Check(OceanBay.Library.View(p.library,"time","",culture)[0] == second);
+        Check(OceanBay.Library.View(p.library,"recent","elan",culture).Single() == first && OceanBay.Library.View(p.library,"recent","vital ÉL",culture).Count == 1);
+        Check(OceanBay.Library.View(p.library,"recent","zzz",culture).Count == 0 && OceanBay.Library.Recent(p.library) == first);
 
         first.console = "series-s"; first.monitor = true; first.preload = false; first.profile = "custom";
-        first.profileValues["KELVAROQ_WIDE_THREADS"] = 3; p.profileValues["KELVAROQ_CARD_BUFFERS_MB"] = 64;
+        first.profileValues["OCEANBAY_WIDE_THREADS"] = 3; p.profileValues["OCEANBAY_CARD_BUFFERS_MB"] = 64;
         var effective = p.For(first);
         Check(effective.customProfile && effective.monitor && !effective.preload && effective.library.Count == 0);
-        Check(effective.profileValues["KELVAROQ_WIDE_THREADS"] == 3 && effective.profileValues["KELVAROQ_CARD_BUFFERS_MB"] == 64 && !p.profileValues.ContainsKey("KELVAROQ_WIDE_THREADS"));
+        Check(effective.profileValues["OCEANBAY_WIDE_THREADS"] == 3 && effective.profileValues["OCEANBAY_CARD_BUFFERS_MB"] == 64 && !p.profileValues.ContainsKey("OCEANBAY_WIDE_THREADS"));
         first.profile = "automatic"; p.customProfile = true; Check(!p.For(first).customProfile);
         first.profile = "default"; Check(p.For(first).customProfile);
         var install2 = new Installation { Image = exe, Root = install };
@@ -827,7 +827,7 @@ internal static class Checks {
         p.sessionLog = false;
         var child = new System.Diagnostics.ProcessStartInfo { UseShellExecute = false };
         Product.Configure(child,install2,p,new Locale("en"),true);
-        Check(child.EnvironmentVariables["KELVAROQ_LAUNCHER_SESSION_LOG"] == "0");
+        Check(child.EnvironmentVariables["OCEANBAY_LAUNCHER_SESSION_LOG"] == "0");
 
         p.theme = "light"; p.Write(home);
         var loaded = Preferences.Load(home);
@@ -880,7 +880,7 @@ internal static class Checks {
     }
     static void ModsFolder(string root,string home,Preferences p) {
         var local = Path.Combine(root,"local");
-        Check(Mods.Folders(local).SequenceEqual(new[]{Path.Combine(local,"Kelvaroq","mods")}));
+        Check(Mods.Folders(local).SequenceEqual(new[]{Path.Combine(local,"OceanBay","mods")}));
         var folders = new[]{Mods.Folders(local)[0],Path.Combine(local,"second","mods")};
         Check(Mods.Scan(folders).Count == 0);
         foreach (var name in new[]{"b.dll","A.DLL","notes.txt","c.dllx","semi;colon.dll"}) {
@@ -926,10 +926,10 @@ internal static class Checks {
         string package = Path.Combine(root,"package"), docs = Path.Combine(package,"docs");
         Directory.CreateDirectory(docs);
         Check(Mods.Guide(package,"en") == null && Mods.Guide(package,"fr") == null && Mods.Guide(null,"en") == null);
-        File.WriteAllText(Path.Combine(docs,"mods.md"),"# Kelvaroq mods guide\n");
+        File.WriteAllText(Path.Combine(docs,"mods.md"),"# OceanBay mods guide\n");
         Check(Mods.Guide(package,"en") == Path.Combine(docs,"mods.md") && Mods.Guide(package,"fr") == Path.Combine(docs,"mods.md")
             && Mods.Guide(package,"de") == Path.Combine(docs,"mods.md"));
-        File.WriteAllText(Path.Combine(docs,"mods.fr.md"),"# Guide des mods de Kelvaroq\n");
+        File.WriteAllText(Path.Combine(docs,"mods.fr.md"),"# Guide des mods de OceanBay\n");
         Check(Mods.Guide(package,"fr") == Path.Combine(docs,"mods.fr.md") && Mods.Guide(package,"en") == Path.Combine(docs,"mods.md"));
         string before = Environment.CurrentDirectory;
         try {
@@ -946,9 +946,9 @@ internal static class Checks {
         var game = new Installation { Image = Path.Combine(root,"bin","sample.exe"), Root = root };
         Func<string,string> launched = inherited => {
             var start = new System.Diagnostics.ProcessStartInfo { UseShellExecute = false };
-            if (inherited == null) start.EnvironmentVariables.Remove("KELVAROQ_ALLOCATOR"); else start.EnvironmentVariables["KELVAROQ_ALLOCATOR"] = inherited;
+            if (inherited == null) start.EnvironmentVariables.Remove("OCEANBAY_ALLOCATOR"); else start.EnvironmentVariables["OCEANBAY_ALLOCATOR"] = inherited;
             Product.Configure(start,game,p,new Locale("en"),true);
-            return start.EnvironmentVariables["KELVAROQ_ALLOCATOR"];
+            return start.EnvironmentVariables["OCEANBAY_ALLOCATOR"];
         };
         Check(launched(null) == "system");
         Check(launched("") == "system");
@@ -961,16 +961,16 @@ internal static class Checks {
         var game = new Installation { Image = Path.Combine(root,"bin","sample.exe"), Root = root };
         Product.Configure(start,game,p,new Locale("en"),true);
         var env = start.EnvironmentVariables;
-        Check(env["KELVAROQ_LOAD_DLLS"] == @"C:\Tools\other\scripthook.dll;C:\Tools\trainer\trainer.dll" && env[Mods.Variable] == "loose.dll");
+        Check(env["OCEANBAY_LOAD_DLLS"] == @"C:\Tools\other\scripthook.dll;C:\Tools\trainer\trainer.dll" && env[Mods.Variable] == "loose.dll");
         string hook = Path.Combine(root,"run","shvi","shvi_core.dll");
         var aside = Benchmark.HookOnly(env,hook);
-        Check(aside[0] == 2 && aside[1] == 1 && env["KELVAROQ_LOAD_DLLS"] == hook && !env.ContainsKey(Mods.Variable));
+        Check(aside[0] == 2 && aside[1] == 1 && env["OCEANBAY_LOAD_DLLS"] == hook && !env.ContainsKey(Mods.Variable));
         Check(p.scriptHooks.Count == 2 && p.mods.SequenceEqual(new[]{"loose.dll"}));
         var next = new System.Diagnostics.ProcessStartInfo { UseShellExecute = false };
         Product.Configure(next,game,p,new Locale("en"),true);
-        Check(next.EnvironmentVariables["KELVAROQ_LOAD_DLLS"] == @"C:\Tools\other\scripthook.dll;C:\Tools\trainer\trainer.dll" && next.EnvironmentVariables[Mods.Variable] == "loose.dll");
+        Check(next.EnvironmentVariables["OCEANBAY_LOAD_DLLS"] == @"C:\Tools\other\scripthook.dll;C:\Tools\trainer\trainer.dll" && next.EnvironmentVariables[Mods.Variable] == "loose.dll");
         var none = new System.Diagnostics.ProcessStartInfo { UseShellExecute = false };
-        Check(Benchmark.HookOnly(none.EnvironmentVariables,hook).SequenceEqual(new[]{0,0}) && none.EnvironmentVariables["KELVAROQ_LOAD_DLLS"] == hook);
+        Check(Benchmark.HookOnly(none.EnvironmentVariables,hook).SequenceEqual(new[]{0,0}) && none.EnvironmentVariables["OCEANBAY_LOAD_DLLS"] == hook);
 
         string run = Path.Combine(root,"run"), log = Benchmark.HookLog(run);
         Directory.CreateDirectory(Path.GetDirectoryName(log));
@@ -1075,7 +1075,7 @@ internal static class Checks {
         Check(Precompile.Workers("gentle",12) == 6 && Precompile.Workers("quiet",12) == 10 && Precompile.Workers("fast",12) == 0);
         Check(Precompile.Workers("gentle",4) == 2 && Precompile.Workers("quiet",4) == 2 && Precompile.Workers("gentle",2) == 1 && Precompile.Workers("gentle",64) == 24);
         Check(Precompile.Workers(null,12) == 10);
-        const string cores = "KELVAROQ_PREP_COMPLETE_CORES";
+        const string cores = "OCEANBAY_PREP_COMPLETE_CORES";
         string before = Environment.GetEnvironmentVariable(cores);
         try {
             Environment.SetEnvironmentVariable(cores,null);
@@ -1101,7 +1101,7 @@ internal static class Checks {
                 && l.Strings["warmModeHintCores"].Length < l.Strings["warmModeHint"].Length);
             Check(l.T("warmupReadStopped","3").Contains("3") && !l.T("warmupReadStopped","3").Contains("oceanbay-engine.exe") && l.T("warmupReadStopped","3") != l.T("warmupReadFailed","3"));
         }
-        Console.WriteLine("prepIntensity: Discreet 6, Normal 10, Maximum all on 12 threads; Complete in the background as Essential (KELVAROQ_PREP_COMPLETE_CORES=0: discreet unless Maximum), a change under way reaches a Complete too; waiting takes all unless Discreet, for Complete too");
+        Console.WriteLine("prepIntensity: Discreet 6, Normal 10, Maximum all on 12 threads; Complete in the background as Essential (OCEANBAY_PREP_COMPLETE_CORES=0: discreet unless Maximum), a change under way reaches a Complete too; waiting takes all unless Discreet, for Complete too");
     }
     static void RtNextLaunchChecks() {
         var held = GameMenu.Settings.Where(s => GameMenu.RtHeld(s.Key)).Select(s => s.Key).OrderBy(k => k,StringComparer.Ordinal).ToArray();
@@ -1118,29 +1118,29 @@ internal static class Checks {
     static void SessionPhaseChecks() {
         var en = new Locale("en","en");
         var s = new JournalSession { Title = "Stand-in" };
-        s.Push("kelvaroq-state starting");
+        s.Push("oceanbay-state starting");
         var added = s.Take();
         Check(added.Count == 0 && Shell.SessionLine(en,s,"Stand-in","Series X") == "Starting  ·  Stand-in  ·  Series X");
-        s.Push("kelvaroq-state startup shaders 414 2913");
+        s.Push("oceanbay-state startup shaders 414 2913");
         added = s.Take();
         Check(s.Startup == "shaders" && s.StartDone == 414 && s.StartTotal == 2913 && !s.InGame);
         Check(added.Count == 1 && added[0].Shown && added[0].Level == "info" && added[0].Text.Contains("414"));
         Check(Shell.SessionLine(en,s,"Stand-in","Series X") == "Starting · startup shaders 414 / 2,913  ·  Stand-in  ·  Series X");
-        s.Push("kelvaroq-state startup shaders 500 2913");
+        s.Push("oceanbay-state startup shaders 500 2913");
         Check(s.Take().Count == 0);
-        s.Push("kelvaroq-state startup shaders 800 2913");
+        s.Push("oceanbay-state startup shaders 800 2913");
         Check(s.Take().Count == 1);
-        s.Push("kelvaroq-state startup loading");
+        s.Push("oceanbay-state startup loading");
         added = s.Take();
         Check(s.Startup == "loading" && added.Count == 1 && Shell.SessionLine(en,s,"Stand-in","Series X").StartsWith("Loading the world"));
-        s.Push("kelvaroq-state startup shaders 2913 2913");
+        s.Push("oceanbay-state startup shaders 2913 2913");
         Check(s.Take().Count == 0 && s.Startup == "loading");
-        s.Push("2026-12-07T21:00:00.000Z  INFO kelvaroq_gpu::presentation::curtain: world curtain: down");
+        s.Push("2026-12-07T21:00:00.000Z  INFO oceanbay_gpu::presentation::curtain: world curtain: down");
         added = s.Take();
         Check(s.InGame && added.Count == 2 && added[1].Text == "In game" && Shell.SessionLine(en,s,"Stand-in","Series X") == en.T("playingBar","Stand-in","Series X"));
         var old = new JournalSession();
-        old.Push("kelvaroq-state starting");
-        old.Push("2026-12-07T21:00:00.000Z  INFO kelvaroq_gpu::present: 60.0 fps, 16.6 ms");
+        old.Push("oceanbay-state starting");
+        old.Push("2026-12-07T21:00:00.000Z  INFO oceanbay_gpu::present: 60.0 fps, 16.6 ms");
         old.Take();
         Check(old.Phase == "running" && old.InGame && old.Startup == null);
         foreach (string code in Locale.Codes) {
@@ -1318,7 +1318,7 @@ internal static class Checks {
         Check(OutputShapes.WideUis.SequenceEqual(new[]{"edges","centered"}));
         Check(Presets.Refused(new Dictionary<string,object> { {"display",new Dictionary<string,object> { {"wide_ui","centered"} }} }) == null
             && Presets.Refused(new Dictionary<string,object> { {"display",new Dictionary<string,object> { {"wide_ui","center"} }} }) != null);
-        var uiHome = Path.Combine(Path.GetTempPath(),"kelvaroq-wideui-" + Guid.NewGuid().ToString("N").Substring(0,8));
+        var uiHome = Path.Combine(Path.GetTempPath(),"oceanbay-wideui-" + Guid.NewGuid().ToString("N").Substring(0,8));
         Directory.CreateDirectory(uiHome);
         try {
             var saved = GraphicsSettings.Defaults();
@@ -1587,7 +1587,7 @@ internal static class Checks {
         Check((string)((Dictionary<string,object>)put["display"])["monitor"] == "MINE" && (string)((Dictionary<string,object>)put["display"])["mode"] == "borderless"
             && (string)((Dictionary<string,object>)put["audio"])["device"] == "DEV");
         Func<string,string> refusedWhy = json => { try { Presets.Import(json); return null; } catch (Problem p) { return p.Message + " " + String.Join(",",p.Args.Select(a => Convert.ToString(a))); } };
-        string head = "{\"format\":\"kelvaroq-preset\",\"version\":1,\"name\":\"X\",\"settings\":";
+        string head = "{\"format\":\"oceanbay-preset\",\"version\":1,\"name\":\"X\",\"settings\":";
         Check(refusedWhy(head + "{\"evil\":1}}") == "presetBadKey evil" && refusedWhy(head + "{\"render_scale\":20}}") == "presetBadValue render_scale");
         Check(refusedWhy(head + "{\"title_settings\":{\"resolution\":\"9999x9999\"}}}") == "presetBadValue title_settings.resolution");
         Check(refusedWhy(head + "{\"display\":{\"monitor\":\"X\"}}}") == "presetBadKey display.monitor");
@@ -1624,7 +1624,7 @@ internal static class Checks {
         File.WriteAllBytes(Path.Combine(logs,"launcher.log"),all);
         File.WriteAllText(Path.Combine(logs,"precompile-engine.log"),"precompile done=10 total=10 failed=0\n");
         string game = Path.Combine(logs,"games","abc"); Directory.CreateDirectory(game);
-        File.WriteAllText(Path.Combine(game,"graphics.json"),"{\"format\":\"kelvaroq-graphics\"}");
+        File.WriteAllText(Path.Combine(game,"graphics.json"),"{\"format\":\"oceanbay-graphics\"}");
         File.WriteAllText(Path.Combine(game,OverlayKey.FileName),"[mouse]\nenabled = true\n");
         var privacy = new DiagnosticPrivacy(user,Environment.UserName,Environment.MachineName);
         string zip = Diagnostics.Write(logs,new Preferences(),Path.Combine(where,"app"),Path.Combine(where,"out"),"system",privacy,48 * 1024 * 1024,null,
@@ -1752,13 +1752,13 @@ internal static class Checks {
         var lost = new Shell.Crash { Cause = "device-removed" };
         lost.NoteAntiLag(journal);
         Check(lost.Hints.Count == 0);
-        journal.Push("kelvaroq-state anti-lag on");
+        journal.Push("oceanbay-state anti-lag on");
         lost.NoteAntiLag(journal);
         Check(lost.Hints.SequenceEqual(new[]{"anti-lag"}));
         var other = new Shell.Crash { Cause = "crash" };
         other.NoteAntiLag(journal);
         Check(other.Hints.Count == 0);
-        journal.Push("kelvaroq-state anti-lag off");
+        journal.Push("oceanbay-state anti-lag off");
         lost.Hints.Clear();
         lost.NoteAntiLag(journal);
         Check(lost.Hints.Count == 0);
@@ -1781,26 +1781,26 @@ internal static class Checks {
         Console.WriteLine("crashHint: nvidia-capture read from the report's head, unknown ones left, the neutral words in every language");
     }
     static void CrashFreezeChecks() {
-        const string head = "cause: crash\ncode: 0xC0000005\nengine: kelvaroq 0.3.1 e4925a6288be\nconsole: series-x\ntime: 2026-12-09T08:57:01Z\n"
+        const string head = "cause: crash\ncode: 0xC0000005\nengine: oceanbay 0.3.1 e4925a6288be\nconsole: series-x\ntime: 2026-12-09T08:57:01Z\n"
             + "summary: The game crashed: an access violation in the game's code. Third-party modules in the game: shvi_core.dll, benchmark_flyover.asi and nvspcap64.dll.\n\n";
         const string body = "graphics card: NVIDIA GeForce RTX 4090, driver 617.14 (32.0.16.1714)\nthread: 42800 \"\"\n"
             + "third-party modules (3, a fault may be theirs): shvi_core.dll, benchmark_flyover.asi, nvspcap64.dll (overlay)\n"
-            + "exception: 0xC0000005 (an access violation) at kelvaroq-image-b99f876b74d4a77f.dll+0x2215c35\n  write at 0x0: nothing mapped there\n  parameters: 0x1 0x0\n"
+            + "exception: 0xC0000005 (an access violation) at oceanbay-image-b99f876b74d4a77f.dll+0x2215c35\n  write at 0x0: nothing mapped there\n  parameters: 0x1 0x0\n"
             + "registers:\n  rip 0x7ffd1e355c35 rsp 0xabe914f810 rbp 0x0 rax 0x0 rbx 0x0\n"
-            + "backtrace:\n  #0  kelvaroq-image-b99f876b74d4a77f.dll+0x2215c35\n  #1  kelvaroq-image-b99f876b74d4a77f.dll+0x2215eca\n  #2  KERNEL32.DLL+0x2dda7\n  #3  ntdll.dll+0xc9c6c\n\n";
+            + "backtrace:\n  #0  oceanbay-image-b99f876b74d4a77f.dll+0x2215c35\n  #1  oceanbay-image-b99f876b74d4a77f.dll+0x2215eca\n  #2  KERNEL32.DLL+0x2dda7\n  #3  ntdll.dll+0xc9c6c\n\n";
         const string stall = "stall watch: stall: no frame begun for 20 s (frame 33593); the submitting thread is between submissions\n\n"
-            + "last log lines (at most 200, oldest first):\n  2026-12-09T08:56:10.898501Z  INFO kelvaroq_gpu::host: 36.7 fps\n";
+            + "last log lines (at most 200, oldest first):\n  2026-12-09T08:56:10.898501Z  INFO oceanbay_gpu::host: 36.7 fps\n";
         Func<string,Shell.Crash> read = text => { var c = new Shell.Crash(); Shell.ReadReport(c,new StringReader(text)); return c; };
         var frozen = read(head + body + stall);
         Check(frozen.Frozen && frozen.Cause == "crash" && frozen.Summary != null && frozen.ReasonKey == "reasonFrozen" && frozen.Explained == null && !frozen.Unsupported);
         Check(read(head + body.Replace("b99f876b74d4a77f","0A1B2C3D4E5F6789")).Frozen);
-        Check(read(head + body.Replace("at kelvaroq-image-b99f876b74d4a77f.dll+0x2215c35","at ntdll.dll+0x1234") + stall).Frozen);
+        Check(read(head + body.Replace("at oceanbay-image-b99f876b74d4a77f.dll+0x2215c35","at ntdll.dll+0x1234") + stall).Frozen);
         Check(!read(head + body.Replace("+0x2215c35","+0x4bb21e9") + stall).Frozen);
         Check(!read(head + body.Replace("+0x2215c35","+0x2215c351") + stall).Frozen);
         Check(!read(head + body.Replace("write at 0x0","read at 0x0") + stall).Frozen);
         Check(!read(head + body.Replace("write at 0x0:","write at 0x156:") + stall).Frozen);
         Check(!read(head + body.Replace("exception: 0xC0000005 (an access violation)","exception: 0xC000001D (an illegal instruction)") + stall).Frozen);
-        Check(!read(head + body.Replace("kelvaroq-image-b99f876b74d4a77f.dll","oceanbay-engine.exe") + stall).Frozen);
+        Check(!read(head + body.Replace("oceanbay-image-b99f876b74d4a77f.dll","oceanbay-engine.exe") + stall).Frozen);
         var bare = read(head);
         Check(!bare.Frozen && bare.ReasonKey == "reasonCrash" && bare.Explained == bare.Summary && bare.Summary != null && bare.NoteKey == null);
         Check(!read(head + "\n" + stall).Frozen && !Shell.Crash.TitleWatchdog(new StringReader("")));
@@ -1831,7 +1831,7 @@ internal static class Checks {
             && cause.LineWords == words);
         var frozen = new Shell.Crash { Code = 1, EngineCode = 4 };
         Shell.ReadReport(frozen,new StringReader("cause: device-removed\nsummary: device removed\n\n"
-            + "exception: 0xC0000005 (an access violation) at kelvaroq-image-b99f876b74d4a77f.dll+0x2215c35\n  write at 0x0: nothing mapped there\n"));
+            + "exception: 0xC0000005 (an access violation) at oceanbay-image-b99f876b74d4a77f.dll+0x2215c35\n  write at 0x0: nothing mapped there\n"));
         Check(frozen.Frozen && frozen.ReasonKey == "reasonFrozen" && frozen.AloneKey == "reasonFrozen" && frozen.LineWords == new Locale("en").T("reasonFrozen").TrimEnd('.'));
         foreach (uint dxgi in new uint[]{ 0x887A0005, 0x887A0006, 0x887A0007, 0x887A0020 }) {
             Check(Journal.Reason(unchecked((int)dxgi)) == "reasonGpu");
@@ -1905,7 +1905,7 @@ internal static class Checks {
             File.WriteAllText(Path.Combine(run,Benchmark.SettingsFile),"{\"standard\":\"other\"}");
             need(Benchmark.RecordedStandard(run) == null && Benchmark.RecordedStandard(Path.Combine(root,"none")) == null,"another word or no file: none");
             string log = Path.Combine(root,"session.log");
-            File.WriteAllText(log,"x\n2026-12-08T20:00:00Z INFO kelvaroq: applied: output=3840x2160 render=3840x2160 upscaler=off mode=- rt=dxr frame_cap=unlocked fg=off console=series-x\n");
+            File.WriteAllText(log,"x\n2026-12-08T20:00:00Z INFO oceanbay: applied: output=3840x2160 render=3840x2160 upscaler=off mode=- rt=dxr frame_cap=unlocked fg=off console=series-x\n");
             var facts = SessionFacts.Read(log);
             need(facts.Applied != null && facts.Applied["frame_cap"] == "unlocked" && facts.Applied["output"] == "3840x2160" && facts.Applied["mode"] == "-" && facts.Applied.Count == 8,
                 "the engine's applied line");
@@ -1926,8 +1926,8 @@ internal static class Checks {
     }
     static void PrepPartialState() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("prepPartialState: " + what); };
-        string summary = "2026-12-08T20:58:59.661348Z  INFO kelvaroq::precompile: precompile: summary: 6978 jobs, 3734 made, 3244 failed (shader container missing from created-shaders.bin: 3244; translation failed: 0; not made by the engine: 0; host refused the pipeline: 0; no receipt, blob not written or not stored: 0; not tried after the host device's removal: 0); made with no blob: 0 (a static sampler outside the table); 3244 retried on 4 threads, 0 recovered; 8 threads, 1010.9 s; done; warning lines: 1 logged, 0 past the first 2000 not logged";
-        string second = "2026-12-08T20:58:59.659685Z  INFO kelvaroq::precompile: precompile: second try on 4 threads: 3244 tried, 0 recovered, 3244 failed again, 0 not tried";
+        string summary = "2026-12-08T20:58:59.661348Z  INFO oceanbay::precompile: precompile: summary: 6978 jobs, 3734 made, 3244 failed (shader container missing from created-shaders.bin: 3244; translation failed: 0; not made by the engine: 0; host refused the pipeline: 0; no receipt, blob not written or not stored: 0; not tried after the host device's removal: 0); made with no blob: 0 (a static sampler outside the table); 3244 retried on 4 threads, 0 recovered; 8 threads, 1010.9 s; done; warning lines: 1 logged, 0 past the first 2000 not logged";
+        string second = "2026-12-08T20:58:59.659685Z  INFO oceanbay::precompile: precompile: second try on 4 threads: 3244 tried, 0 recovered, 3244 failed again, 0 not tried";
         var report = new PrecompileReport();
         report.Add(second); report.Add(summary);
         var last = new WarmupProgress { Done = 6978, Total = 6978, Failed = 0, Waiting = Precompile.WaitingOnly(summary) ?? 0 };
@@ -1965,9 +1965,9 @@ internal static class Checks {
             Provider = provider, Id = id, Time = at.AddSeconds(seconds), Level = level, Text = text };
         Func<WindowsEvents.Event,string> header = e => WindowsEvents.Describe(new[]{ e },at,"test",privacy).Header;
         Func<string,bool> valid = t => System.Text.RegularExpressions.Regex.IsMatch(t,@"^[a-z][a-z0-9-]{0,31}\z");
-        string xid13 = "\\Device\\Video3\r\nNVRM: Xid (PCI:0000:01:00): 13, pid=4242, name=kelvaroq.exe, Graphics SM Warp Exception on (GPC 1, TPC 0, SM 0): Out Of Range Address";
+        string xid13 = "\\Device\\Video3\r\nNVRM: Xid (PCI:0000:01:00): 13, pid=4242, name=oceanbay.exe, Graphics SM Warp Exception on (GPC 1, TPC 0, SM 0): Out Of Range Address";
         Check(header(ev("nvlddmkm",13,-1,"error",xid13)) == "nvidia-xid-13");
-        Check(header(ev("nvlddmkm",13,0,"error","\\Device\\Video3; NVRM: Xid (PCI:0000:2d:00): 31, pid=4242, name=kelvaroq.exe, Ch 0000003c, intr 10000000. "
+        Check(header(ev("nvlddmkm",13,0,"error","\\Device\\Video3; NVRM: Xid (PCI:0000:2d:00): 31, pid=4242, name=oceanbay.exe, Ch 0000003c, intr 10000000. "
             + "MMU Fault: ENGINE GRAPHICS GPCCLIENT_T1_0 faulted @ 0x7f_d1a20000. Fault is of type FAULT_PDE ACCESS_TYPE_READ")) == "nvidia-xid-31");
         Check(header(ev("nvlddmkm",79,0,"error","NVRM: Xid (0000:01:00): 79, pid='<unknown>', name=<unknown>, GPU has fallen off the bus.")) == "nvidia-xid-79");
         Check(header(ev("nvlddmkm",153,0,"error","\\Device\\Video3\nRestarting TDR occurred on GPUID:100")) == "nvidia-153");
@@ -2039,7 +2039,7 @@ internal static class Checks {
         seen = DateTime.MinValue;
         var left = entries(Diagnostics.Write(home,prefs,app,dest,"system",privacy,4 << 20,noSystem,null,fake,out gpu));
         Check(gpu == null && seen == DateTime.MinValue && !left.ContainsKey(WindowsEvents.Entry) && left["README.txt"].Contains(WindowsEvents.Entry));
-        const string burstSwitch = "KELVAROQ_WINDOWS_141_BURST";
+        const string burstSwitch = "OCEANBAY_WINDOWS_141_BURST";
         string saved = Environment.GetEnvironmentVariable(burstSwitch);
         WindowsEvents.Found real;
         try {
@@ -2156,11 +2156,11 @@ internal static class Checks {
         p.console = "series-x"; p.PickStream(2500);
         var run = new System.Diagnostics.ProcessStartInfo { UseShellExecute = false };
         Product.Configure(run,game,p,new Locale("en"),true,null,"series-s");
-        need(run.EnvironmentVariables["KELVAROQ_STREAM_BUDGET_MB"] == "3500","a Series S game's run: 3500");
+        need(run.EnvironmentVariables["OCEANBAY_STREAM_BUDGET_MB"] == "3500","a Series S game's run: 3500");
         Product.Configure(run,game,p,new Locale("en"),true,null,"series-x");
-        need(run.EnvironmentVariables["KELVAROQ_STREAM_BUDGET_MB"] == "2500","a Series X game's run: 2500");
+        need(run.EnvironmentVariables["OCEANBAY_STREAM_BUDGET_MB"] == "2500","a Series X game's run: 2500");
         p.PickStream(0); Product.Configure(run,game,p,new Locale("en"),true,null,"series-s");
-        need(!run.EnvironmentVariables.ContainsKey("KELVAROQ_STREAM_BUDGET_MB"),"the game's own: no budget given");
+        need(!run.EnvironmentVariables.ContainsKey("OCEANBAY_STREAM_BUDGET_MB"),"the game's own: no budget given");
 
         p.TakeStream(3500); p.Write(home);
         var read = Preferences.Load(home);
@@ -2245,7 +2245,7 @@ internal static class Checks {
             machine.gpus[0].mesh = false;
             List<HardwareCheck> rows = null;
             Func<string,HardwareCheck> row = key => rows.Single(c => c.Key == key);
-            Action read = delegate { rows = Requirements.Checks(machine,locale,new DateTime(2026,12,9),200L << 30,@"D:\cache",n => n.ToString(),@"C:\Program Files\Kelvaroq\native\oceanbay-engine.exe"); };
+            Action read = delegate { rows = Requirements.Checks(machine,locale,new DateTime(2026,12,9),200L << 30,@"D:\cache",n => n.ToString(),@"C:\Program Files\OceanBay\native\oceanbay-engine.exe"); };
             BrandMarks.OnLinux = false; read();
             Check(row("gpu").Brand == "nvidia" && row("gpu").Shown == "GeForce RTX 5080" && row("gpu").Value == "NVIDIA GeForce RTX 5080");
             Check(row("cpu").Brand == "amd" && row("cpu").Shown.StartsWith("Ryzen 9 7950X ") && row("cpu").Value.StartsWith("AMD Ryzen 9 7950X "));
@@ -2313,10 +2313,10 @@ internal static class Checks {
         string oneDrive = profile + sep + "OneDrive - Sample Corp";
         string games = "D:" + sep + "Games" + sep + "Sample Studio";
         string title = Path.Combine(root,"privacy-title"); Directory.CreateDirectory(title);
-        File.WriteAllText(Path.Combine(title,"graphics.json"),Files.Json.Serialize(new Dictionary<string,object> { {"format","kelvaroq-graphics"}, {"version",1},
+        File.WriteAllText(Path.Combine(title,"graphics.json"),Files.Json.Serialize(new Dictionary<string,object> { {"format","oceanbay-graphics"}, {"version",1},
             {"capture_folder",games + sep + "Shots"}, {"clips","\\\\nas" + sep + "share" + sep + "clips"}, {"monitor","\\\\.\\DISPLAY1"}, {"upscaler","dlss"} }));
-        var env = new Dictionary<string,string> { {"KELVAROQ_LOAD_DLLS","D:" + sep + "Mods" + sep + "hook.dll; E:/Tools/other.asi ;"}, {"KELVAROQ_CACHE_DIR","D:" + sep + "Kelvaroq" + sep + "cache"},
-            {"KELVAROQ_LOG_DIR",profile + sep + "logs"}, {"KELVAROQ_SHARE","\\\\nas" + sep + "share"}, {"KELVAROQ_PRECOMPILE_THREADS","6"}, {"KELVAROQ_MODS","a.dll;b.dll"} };
+        var env = new Dictionary<string,string> { {"OCEANBAY_LOAD_DLLS","D:" + sep + "Mods" + sep + "hook.dll; E:/Tools/other.asi ;"}, {"OCEANBAY_CACHE_DIR","D:" + sep + "OceanBay" + sep + "cache"},
+            {"OCEANBAY_LOG_DIR",profile + sep + "logs"}, {"OCEANBAY_SHARE","\\\\nas" + sep + "share"}, {"OCEANBAY_PRECOMPILE_THREADS","6"}, {"OCEANBAY_MODS","a.dll;b.dll"} };
         var block = PlayerSettings.Build(new PlayerSettings.Inputs { Prefs = new Preferences(), GraphicsFile = Path.Combine(title,"graphics.json"),
             OverlayFile = Path.Combine(title,OverlayKey.FileName), Environment = env });
         Func<string,string,object> value = (group,name) => {
@@ -2326,13 +2326,13 @@ internal static class Checks {
             }
             return null;
         };
-        need(value("env","KELVAROQ_LOAD_DLLS") as string == "hook.dll;other.asi","the script hooks by name: " + value("env","KELVAROQ_LOAD_DLLS"));
-        need(new[]{ "KELVAROQ_CACHE_DIR", "KELVAROQ_LOG_DIR", "KELVAROQ_SHARE" }.All(k => value("env",k) as string == PlayerSettings.Folder)
-            && value("env","KELVAROQ_PRECOMPILE_THREADS") as string == "6" && value("env","KELVAROQ_MODS") as string == "a.dll;b.dll","the engine's paths as [folder]");
+        need(value("env","OCEANBAY_LOAD_DLLS") as string == "hook.dll;other.asi","the script hooks by name: " + value("env","OCEANBAY_LOAD_DLLS"));
+        need(new[]{ "OCEANBAY_CACHE_DIR", "OCEANBAY_LOG_DIR", "OCEANBAY_SHARE" }.All(k => value("env",k) as string == PlayerSettings.Folder)
+            && value("env","OCEANBAY_PRECOMPILE_THREADS") as string == "6" && value("env","OCEANBAY_MODS") as string == "a.dll;b.dll","the engine's paths as [folder]");
         need(value("game","capture_folder") as string == "[folder]" + sep + "Shots" && value("game","clips") as string == "[network path]"
             && value("game","monitor") as string == "\\\\.\\DISPLAY1" && value("game","upscaler") as string == "dlss","the game's folders reduced, a display's name kept");
         string settings = Files.Json.Serialize(block);
-        foreach (string secret in new[]{ "Sample Studio", sep + "Mods" + sep, "Tools/", "nas" + sep + "share", "SampleAccount", "Kelvaroq" + sep + "cache" })
+        foreach (string secret in new[]{ "Sample Studio", sep + "Mods" + sep, "Tools/", "nas" + sep + "share", "SampleAccount", "OceanBay" + sep + "cache" })
             need(settings.IndexOf(secret,StringComparison.Ordinal) < 0 && settings.IndexOf(Files.Json.Serialize(secret).Trim('"'),StringComparison.Ordinal) < 0,"left in the settings: " + secret);
 
         string run = Path.Combine(root,"privacy-run"); Directory.CreateDirectory(run);
@@ -2496,14 +2496,14 @@ internal static class Checks {
     static void PrepLastChecks() {
         var tally = new PrecompileReport();
         string esc = ((char)27).ToString();
-        tally.Add("2026-12-08T07:44:46.103498Z  INFO kelvaroq::precompile: precompile: at most 8 threads make pipelines threads=8");
-        tally.Add("2026-12-08T07:45:16.000000Z  INFO kelvaroq_gpu::pipeline::offline: precompile: threads at work: 5 busy, 6 allowed (memory 6, launcher cap none, started 8), free memory 9123 MB");
-        tally.Add(esc + "[2m2026-12-08T07:45:46.000000Z" + esc + "[0m  INFO kelvaroq_gpu::pipeline::offline: precompile: threads at work: 3 busy, 4 allowed (memory 4, launcher cap 6, started 8), free memory 3100 MB");
+        tally.Add("2026-12-08T07:44:46.103498Z  INFO oceanbay::precompile: precompile: at most 8 threads make pipelines threads=8");
+        tally.Add("2026-12-08T07:45:16.000000Z  INFO oceanbay_gpu::pipeline::offline: precompile: threads at work: 5 busy, 6 allowed (memory 6, launcher cap none, started 8), free memory 9123 MB");
+        tally.Add(esc + "[2m2026-12-08T07:45:46.000000Z" + esc + "[0m  INFO oceanbay_gpu::pipeline::offline: precompile: threads at work: 3 busy, 4 allowed (memory 4, launcher cap 6, started 8), free memory 3100 MB");
         var run = new WarmupProgress { Done = 1200, Total = 1300, Listed = 5000 };
         tally.Into(run);
         Check(run.ThreadsBusyMost == 5 && run.ThreadsAllowed == 4 && run.ThreadsMemory == 4 && run.ThreadsCap == 6 && run.ThreadsStarted == 8 && run.FreeMbLeast == 3100L);
         var floored = new PrecompileReport();
-        floored.Add("2026-12-08T18:15:00.000000Z  INFO kelvaroq_gpu::pipeline::offline: precompile: threads at work: 1 busy, 4 allowed (memory 2, floor 4, launcher cap 8, started 31), free memory 4440 MB");
+        floored.Add("2026-12-08T18:15:00.000000Z  INFO oceanbay_gpu::pipeline::offline: precompile: threads at work: 1 busy, 4 allowed (memory 2, floor 4, launcher cap 8, started 31), free memory 4440 MB");
         var now25 = new WarmupProgress { Done = 177, Total = 6977 }; floored.Threads(now25);
         Check(now25.ThreadsAllowed == 4 && now25.ThreadsStarted == 31 && now25.ThreadsFloor == 4 && now25.ThreadsCap == 8 && !now25.MemoryBound);
         var ran25 = new WarmupProgress(); floored.Into(ran25);
@@ -2578,8 +2578,8 @@ internal static class Checks {
     }
     static void BenchVersionChecks(string root) {
         string sessionLog = Path.Combine(root,"virage-session.log");
-        File.WriteAllText(sessionLog,"2026-12-08T21:00:00Z  INFO kelvaroq: applied: output=3840x2160 render=1920x1080\n" +
-            "2026-12-08T21:00:00Z  INFO kelvaroq: bench: plugin=virage scenario=benchmark_flyover.asi sha256=ba7816bf8f01cfea shvi=-\n");
+        File.WriteAllText(sessionLog,"2026-12-08T21:00:00Z  INFO oceanbay: applied: output=3840x2160 render=1920x1080\n" +
+            "2026-12-08T21:00:00Z  INFO oceanbay: bench: plugin=virage scenario=benchmark_flyover.asi sha256=ba7816bf8f01cfea shvi=-\n");
         var seen = SessionFacts.Read(sessionLog);
         Check(seen.BenchScenario == "benchmark_flyover.asi" && seen.BenchSha256 == "ba7816bf8f01cfea" && seen.BenchShvi == null);
         File.WriteAllText(sessionLog,"bench: plugin=virage scenario=x.asi sha256=BA7816BF8F01CFEA shvi=-\n");
@@ -2620,7 +2620,7 @@ internal static class Checks {
     static void OutdatedNotice(string root,string inside = "outdatedNoticeInside",params string[] beside) {
         string package = Path.Combine(root,"package"), profile = Path.Combine(root,"profile");
         Directory.CreateDirectory(Path.Combine(package,"native"));
-        string exe = Path.Combine(package,"kelvaroq-desktop.exe");
+        string exe = Path.Combine(package,"oceanbay-desktop.exe");
         File.Copy(System.Reflection.Assembly.GetExecutingAssembly().Location,exe,true);
         foreach (string name in beside) {
             string from = Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location),name);
@@ -2629,9 +2629,9 @@ internal static class Checks {
         File.WriteAllText(Path.Combine(package,"native","build.json"),"{\"revision\":null,\"patched_tree\":\"engine-b\",\"cache_digest\":\"cache-key-2\",\"patches\":[]}");
         var start = new System.Diagnostics.ProcessStartInfo(exe,"--self-test " + inside) { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = package };
-        start.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] = profile;
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER_UPDATES"] = "0";
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER_HARDWARE"] = "0";
+        start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = profile;
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER_UPDATES"] = "0";
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER_HARDWARE"] = "0";
         using (var child = System.Diagnostics.Process.Start(start)) {
             var output = child.StandardOutput.ReadToEndAsync(); string error = child.StandardError.ReadToEnd();
             if (!child.WaitForExit(60000)) { try { child.Kill(); } catch (InvalidOperationException) {} throw new TimeoutException(inside); }
@@ -2643,9 +2643,9 @@ internal static class Checks {
     internal static void PlayPackage(string root,string inside,string program = null) {
         string package = Path.Combine(root,"package"), profile = Path.Combine(root,"profile");
         Directory.CreateDirectory(package);
-        string exe = Path.Combine(package,"kelvaroq-desktop.exe");
+        string exe = Path.Combine(package,"oceanbay-desktop.exe");
         File.Copy(program ?? System.Reflection.Assembly.GetExecutingAssembly().Location,exe,true);
-        foreach (var name in new[]{"kelvaroq-cli.exe",@"native\oceanbay-engine.exe",@"native\shader-replace\stand-in.dxil",@"native\D3D12\D3D12Core.dll",
+        foreach (var name in new[]{"oceanbay-cli.exe",@"native\oceanbay-engine.exe",@"native\shader-replace\stand-in.dxil",@"native\D3D12\D3D12Core.dll",
             @"native\benchmark\virage\shvi\shvi_core.dll",@"native\benchmark\virage\shvi\scenarios\benchmark_flyover.asi",
             @"native\benchmark\virage\shvi\plugins\hello_engine.asi",@"native\benchmark\virage\save\7952987A\saves\SARC-stand-in",
             @"native\benchmark\virage\save\7952987A\storage\settings\stand-in"}) {
@@ -2660,10 +2660,10 @@ internal static class Checks {
         }
         var start = new System.Diagnostics.ProcessStartInfo(exe,"--self-test " + inside) { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = package };
-        start.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] = profile;
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER_UPDATES"] = "0";
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER_HARDWARE"] = "0";
-        foreach (var name in new[]{"KELVAROQ_TEST_HEADLESS","KELVAROQ_LAUNCHER_DIAGNOSTICS","KELVAROQ_LAUNCHER_STORAGE","KELVAROQ_LOAD_DLLS","KELVAROQ_MODS","KELVAROQ_DATA_DIR","KELVAROQ_CACHE_DIR"})
+        start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = profile;
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER_UPDATES"] = "0";
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER_HARDWARE"] = "0";
+        foreach (var name in new[]{"OCEANBAY_TEST_HEADLESS","OCEANBAY_LAUNCHER_DIAGNOSTICS","OCEANBAY_LAUNCHER_STORAGE","OCEANBAY_LOAD_DLLS","OCEANBAY_MODS","OCEANBAY_DATA_DIR","OCEANBAY_CACHE_DIR"})
             start.EnvironmentVariables.Remove(name);
         using (var child = System.Diagnostics.Process.Start(start)) {
             var output = child.StandardOutput.ReadToEndAsync(); string error = child.StandardError.ReadToEnd();
@@ -2733,7 +2733,7 @@ internal static class Checks {
         Check(!Ed25519.Verify(pub1,new byte[]{0x72},sig1) && !Ed25519.Verify(pub2,new byte[]{0x72},sig1) && !Ed25519.Verify(pub1,new byte[0],new byte[63]));
         var high = (byte[])sig1.Clone(); high[63] |= 0x20; Check(!Ed25519.Verify(pub1,new byte[0],high));
         Check(UpdateManifest.SafePath("native/streamline/sl.common.dll") && UpdateManifest.SafePath("OceanBay.exe"));
-        foreach (var bad in new[]{"","../x","a/../b","C:/x","/x","a\\b","a//b",".kelvaroq-backup-1/x","CON/x","native/nul.txt","a/./b"})
+        foreach (var bad in new[]{"","../x","a/../b","C:/x","/x","a\\b","a//b",".ocean-bay-backup-1/x","CON/x","native/nul.txt","a/./b"})
             Check(!UpdateManifest.SafePath(bad));
         Check(Updater.Signer(System.Reflection.Assembly.GetExecutingAssembly().Location) == null);
         string git = @"C:\Program Files\Git\cmd\git.exe";
@@ -3039,11 +3039,11 @@ internal static class Checks {
         FormerPut(Path.Combine(other,"cache","series-x","pipelines","created-pipelines.bin"),"not ours");
         FormerPut(Path.Combine(other,"data","12345678","saves","x"),"theirs");
         FormerPut(Path.Combine(other,"shader-replace","b.dxil"),"theirs");
-        string today = Path.Combine(local,"Kelvaroq","cache"); FormerSignCache(today);
+        string today = Path.Combine(local,"OceanBay","cache"); FormerSignCache(today);
         string current = Path.Combine(programs,"Current");
         FormerPut(Path.Combine(current,"native","shader-replace","a.dxil"),"dxil"); FormerPut(Path.Combine(current,"native","D3D12","D3D12Core.dll"),"dll");
         string chosen = Path.Combine(local,"Chosen","cache"); FormerSignCache(chosen);
-        var protect = new[]{ current, Path.Combine(roaming,"Kelvaroq"), chosen, null, "" };
+        var protect = new[]{ current, Path.Combine(roaming,"OceanBay"), chosen, null, "" };
         Func<string> snapshot = () => String.Join("\n",Directory.GetFileSystemEntries(profile,"*",SearchOption.AllDirectories).OrderBy(e => e,StringComparer.Ordinal)
             .Select(e => e + (File.Exists(e) ? "=" + File.ReadAllText(e) : "")));
         var logged = new List<string>();
@@ -3069,7 +3069,7 @@ internal static class Checks {
         need(File.ReadAllText(save) == saved && File.ReadAllText(storage) == stored,"the saves and the title's storage never touched");
         need(File.Exists(Path.Combine(other,"cache","series-x","pipelines","created-pipelines.bin")) && File.Exists(Path.Combine(other,"data","12345678","saves","x"))
             && File.Exists(Path.Combine(other,"shader-replace","b.dxil")) && Directory.Exists(today) && File.Exists(Path.Combine(current,"native","D3D12","D3D12Core.dll")) && Directory.Exists(chosen),
-            "another program's, Kelvaroq's own, the launcher's and the settings' folders untouched");
+            "another program's, OceanBay's own, the launcher's and the settings' folders untouched");
         need(!Leftovers.Find(new[]{local,roaming,programs},protect,null).Any(),"a folder with only saves left not offered again");
         FormerSignCache(oldCache);
         var again = Leftovers.Find(new[]{local},protect,null);
@@ -3079,7 +3079,7 @@ internal static class Checks {
         var changed = Leftovers.Remove(again,true,() => false,null);
         need(changed.Folders == 0 && changed.Kept == 1 && File.Exists(Path.Combine(oldCache,"series-x","pipelines","created-pipelines.bin")),"a folder no longer ours left in place");
         need(logged.Count >= 3 && logged.All(l => l.IndexOf("Before",StringComparison.OrdinalIgnoreCase) < 0 && l.IndexOf("Older-Build",StringComparison.OrdinalIgnoreCase) < 0),"the folders never named in the log");
-        Console.WriteLine("nvRepair: old installations found by their content, read only; a no and a running engine respected; on a yes all but the saves removed, another program's and Kelvaroq's own untouched");
+        Console.WriteLine("nvRepair: old installations found by their content, read only; a no and a running engine respected; on a yes all but the saves removed, another program's and OceanBay's own untouched");
     }
     static bool Throws<T>(Action act) where T : Exception {
         try { act(); } catch (T) { return true; }
@@ -3148,13 +3148,13 @@ internal static class Checks {
         Product.SetMipTiming(start,true);
         Check(start.EnvironmentVariables[Product.MipTimingVariable] == "0");
         start.EnvironmentVariables.Remove(Product.MipTimingVariable);
-        string before = Environment.GetEnvironmentVariable("KELVAROQ_FRAME_INTERVAL_MS");
+        string before = Environment.GetEnvironmentVariable("OCEANBAY_FRAME_INTERVAL_MS");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_FRAME_INTERVAL_MS",null);
-            start.EnvironmentVariables.Remove("KELVAROQ_FRAME_INTERVAL_MS");
+            Environment.SetEnvironmentVariable("OCEANBAY_FRAME_INTERVAL_MS",null);
+            start.EnvironmentVariables.Remove("OCEANBAY_FRAME_INTERVAL_MS");
             g.Cap = 60; g.Apply(start,GraphicsSettings.PathIn(home));
-            Check(start.EnvironmentVariables["KELVAROQ_GRAPHICS_FILE"] == GraphicsSettings.PathIn(home) && !start.EnvironmentVariables.ContainsKey("KELVAROQ_FRAME_INTERVAL_MS"));
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_FRAME_INTERVAL_MS",before); }
+            Check(start.EnvironmentVariables["OCEANBAY_GRAPHICS_FILE"] == GraphicsSettings.PathIn(home) && !start.EnvironmentVariables.ContainsKey("OCEANBAY_FRAME_INTERVAL_MS"));
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_FRAME_INTERVAL_MS",before); }
         var card = new System.Diagnostics.ProcessStartInfo();
         foreach (string name in Product.CardDiagnosticVariables) card.EnvironmentVariables.Remove(name);
         Product.ApplyCardDiagnostics(card,false);
@@ -3173,9 +3173,9 @@ internal static class Checks {
         Check(Directory.Exists(Path.Combine(root,"fresh","cache")) && Directory.GetFiles(Path.Combine(root,"fresh","cache")).Length == 0);
         string refused;
         Check(App.Home(Path.Combine(root,"home-ok"),out refused) == Path.Combine(root,"home-ok") && refused == null);
-        string fallback = App.Home(Path.Combine(file,"Kelvaroq"),out refused);
-        Check(refused != null && fallback != Path.Combine(file,"Kelvaroq") && Directory.Exists(fallback));
-        Check(App.LockHome(new[]{ Path.Combine(file,"Kelvaroq"), Path.Combine(root,"lock-next") }) == Path.Combine(root,"lock-next"));
+        string fallback = App.Home(Path.Combine(file,"OceanBay"),out refused);
+        Check(refused != null && fallback != Path.Combine(file,"OceanBay") && Directory.Exists(fallback));
+        Check(App.LockHome(new[]{ Path.Combine(file,"OceanBay"), Path.Combine(root,"lock-next") }) == Path.Combine(root,"lock-next"));
     }
     static void CurrentEngine(string root,string home,Preferences p) {
         string native = Path.Combine(root,"native-menu"); Directory.CreateDirectory(native);
@@ -3200,10 +3200,10 @@ internal static class Checks {
         var game = new Installation { Image = Path.Combine(root,"bin","sample.exe"), Root = root };
         var start = new System.Diagnostics.ProcessStartInfo();
         Product.Configure(start,game,p,new Locale("en"),true,null,"series-s");
-        Check(start.EnvironmentVariables["KELVAROQ_NOTICE_FILE"] == UpdateStore.Current.NoticePath);
-        Check(start.EnvironmentVariables["KELVAROQ_GAME_DIR"] == root && start.EnvironmentVariables["KELVAROQ_CACHE_DIR"] == Path.Combine(p.ActiveCache,"series-s") &&
-              start.EnvironmentVariables["KELVAROQ_DATA_DIR"] == p.ActiveData && start.EnvironmentVariables["KELVAROQ_PIPELINE_PRECOMPILE"] == "1" &&
-              start.EnvironmentVariables["KELVAROQ_LANGUAGE"] == "en" && start.EnvironmentVariables["KELVAROQ_RELEASE"] == Product.Version);
+        Check(start.EnvironmentVariables["OCEANBAY_NOTICE_FILE"] == UpdateStore.Current.NoticePath);
+        Check(start.EnvironmentVariables["OCEANBAY_GAME_DIR"] == root && start.EnvironmentVariables["OCEANBAY_CACHE_DIR"] == Path.Combine(p.ActiveCache,"series-s") &&
+              start.EnvironmentVariables["OCEANBAY_DATA_DIR"] == p.ActiveData && start.EnvironmentVariables["OCEANBAY_PIPELINE_PRECOMPILE"] == "1" &&
+              start.EnvironmentVariables["OCEANBAY_LANGUAGE"] == "en" && start.EnvironmentVariables["OCEANBAY_RELEASE"] == Product.Version);
         Check(Precompile.Arguments("precompile --check","series-s") == "precompile --check --console series-s" && Precompile.Arguments("precompile",null) == "precompile --console series-x");
         Check(Precompile.HasRecipes(p.cache) && Precompile.HasRecipes(p.cache,"series-x") && !Precompile.HasRecipes(p.cache,"series-s"));
         var g = GraphicsSettings.Defaults();
@@ -3252,11 +3252,11 @@ internal static class Checks {
         var graphics = GraphicsSettings.Ensure(home,"en");
         var start = Product.Command(game,p,locale,true,null,"series-s");
         graphics.Apply(start,GraphicsSettings.PathIn(home));
-        string appdata = Path.Combine(root,"appdata"); Directory.CreateDirectory(Path.Combine(appdata,"Kelvaroq"));
+        string appdata = Path.Combine(root,"appdata"); Directory.CreateDirectory(Path.Combine(appdata,"OceanBay"));
         start.EnvironmentVariables["APPDATA"] = appdata;
         Console.WriteLine("engine folder: " + Engine.Folder);
         Console.WriteLine("play command: " + start.FileName + " " + start.Arguments);
-        foreach (string key in new[]{"KELVAROQ_GAME_DIR","KELVAROQ_CACHE_DIR","KELVAROQ_DATA_DIR","KELVAROQ_GRAPHICS_FILE","KELVAROQ_PIPELINE_PRECOMPILE"})
+        foreach (string key in new[]{"OCEANBAY_GAME_DIR","OCEANBAY_CACHE_DIR","OCEANBAY_DATA_DIR","OCEANBAY_GRAPHICS_FILE","OCEANBAY_PIPELINE_PRECOMPILE"})
             Console.WriteLine("  " + key + "=" + start.EnvironmentVariables[key]);
         var config = new System.Diagnostics.ProcessStartInfo(Product.EngineIn(Engine.Folder),"config") { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Engine.Folder };
@@ -3273,7 +3273,7 @@ internal static class Checks {
             Console.WriteLine("play command exit " + child.ExitCode + ": " + error.Trim());
             Console.WriteLine("journal window lines: " + journal.Result.Split('\n').Length);
         }
-        string log = Path.Combine(appdata,"Kelvaroq","session.log");
+        string log = Path.Combine(appdata,"OceanBay","session.log");
         Console.WriteLine("engine output (session.log):");
         Console.WriteLine(File.Exists(log) ? File.ReadAllText(log).Trim() : "(none)");
         Check(File.Exists(log) && File.ReadAllText(log).Trim().Length > 0);
@@ -3288,7 +3288,7 @@ internal static class Checks {
         string path = OverlayKey.PathIn(home);
         OverlayKey.Save(home,0x7B);
         Check(File.ReadAllText(path) == "[overlay]\nkey = \"F12\"\n" && OverlayKey.Load(home) == 0x7B);
-        string engine = "# Kelvaroq: the in-game panel's and the window's settings, written by the panel.\n# The graphics settings are in graphics.json, shared with the launcher.\n\n" +
+        string engine = "# OceanBay: the in-game panel's and the window's settings, written by the panel.\n# The graphics settings are in graphics.json, shared with the launcher.\n\n" +
             "[overlay]\nkey = \"Insert\"\ncorner = \"top-right\"\nopacity = 70\n\n[window]\nmode = \"fullscreen\"\nmaximized = false\n";
         File.WriteAllText(path,engine);
         OverlayKey.Save(home,0xBF);
@@ -3301,7 +3301,7 @@ internal static class Checks {
         Check(OverlayKey.Read("[overlay]\nkey = \"F11\"\n") == OverlayKey.Insert && OverlayKey.Read("[window]\nkey = \"F12\"\n") == OverlayKey.Insert);
         Check(OverlayKey.Read("[Overlay]\r\nKEY = 'x' \r\nkey = \"f13\" # chosen\r\n") == 0x7C);
         Reject(() => OverlayKey.Save(home,0x1B));
-        Check(Directory.GetFiles(home,".kelvaroq-*").Length == 0);
+        Check(Directory.GetFiles(home,".ocean-bay-*").Length == 0);
         GraphicsSettings.Ensure(home,"en");
         string file = GraphicsSettings.PathIn(home);
         var raw = Files.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file));
@@ -3330,7 +3330,7 @@ internal static class Checks {
         Func<string,string,string> entry = (reason,id) => "{\"available\":false,\"reason\":" + (reason == null ? "null" : "\"" + reason + "\"") +
             ",\"reason_id\":" + (id == null ? "null" : "\"" + id + "\"") + ",\"multipliers\":{}}";
         Func<string,string,FrameGen> read = (dlss,fsr) => {
-            File.WriteAllText(file,"{\"format\":\"kelvaroq-capabilities\",\"version\":1,\"card\":{\"tier\":\"rtx40\",\"video_memory_mb\":24564}," +
+            File.WriteAllText(file,"{\"format\":\"oceanbay-capabilities\",\"version\":1,\"card\":{\"tier\":\"rtx40\",\"video_memory_mb\":24564}," +
                 "\"frame_generation\":{\"generators\":{\"dlss\":" + dlss + ",\"fsr\":" + fsr + "}}}");
             return FrameGen.FromFile(file);
         };
@@ -3378,10 +3378,10 @@ internal static class Checks {
         g = GraphicsSettings.Ensure(home,"fr");
         string path = GraphicsSettings.PathIn(home);
         var json = Files.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
-        Check((string)json["format"] == "kelvaroq-graphics" && (int)json["version"] == 1 && (int)json["frame_rate_cap"] == 0 && (string)json["upscaler"] == "dlss");
+        Check((string)json["format"] == "oceanbay-graphics" && (int)json["version"] == 1 && (int)json["frame_rate_cap"] == 0 && (string)json["upscaler"] == "dlss");
         Check((string)json["dlss_mode"] == "performance" && (string)json["reflex"] == "on" && json.ContainsKey("ray_tracing_mode") && json["ray_tracing_mode"] == null);
         Check(((json.Get("title_settings") as Dictionary<string,object>).Get("frame_rate") == null) && (string)json["shadows"] == "console" && (string)json["language"] == "fr");
-        File.WriteAllText(path,"{\"format\":\"kelvaroq-graphics\",\"version\":1}");
+        File.WriteAllText(path,"{\"format\":\"oceanbay-graphics\",\"version\":1}");
         g = GraphicsSettings.Load(home);
         Check(g.Exists && g.Upscaler == "off" && g.Reflex == "off" && g.DlssMode == "quality" && g.TitleFrameRate == null && g.Departures().SequenceEqual(new[]{"dep_cap"}) && !g.HasLanguage);
         json["overlay_corner"] = "top-left"; json["frame_rate_cap"] = 45; json["quality"] = "ultra"; json["upscaler"] = "dlss"; json["ray_tracing_mode"] = "EXACT";
@@ -3448,7 +3448,7 @@ internal static class Checks {
         g.DlssMode = "quality"; Check(!g.Recommended());
         g.Recommend(); Check(g.Recommended() && g.DlssMode == "performance" && g.Passes["shadows"] == "off" && g.Upscaler == "dlss" && g.TitleFrameRate == null && g.Cap == 0);
         var start = new System.Diagnostics.ProcessStartInfo();
-        g.Apply(start,path); Check(start.EnvironmentVariables["KELVAROQ_GRAPHICS_FILE"] == path);
+        g.Apply(start,path); Check(start.EnvironmentVariables["OCEANBAY_GRAPHICS_FILE"] == path);
         json["version"] = 2; File.WriteAllText(path,Files.Json.Serialize(json));
         g = GraphicsSettings.Load(home); Check(g.ReadOnly && g.Cap == 30);
         Reject(() => g.Save(home,"launcher"));
@@ -3483,7 +3483,7 @@ internal static class Checks {
         Func<Tuning,string> said = t => t.Console + " " + t.Resolution + ": " + t.DlssMode + (t.FrameGeneration == "off" ? "" : " + " + t.FrameGeneration)
             + " (" + t.AdvisedBase.ToString("0.0",inv) + ")";
         Func<string,FrameGen> engine = block => FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>(
-            "{\"format\":\"kelvaroq-capabilities\",\"base_fps\":{\"stable_minute\":60}" + (block == "" ? "" : ",\"measured_with\":" + (block ?? "null")) + "}"));
+            "{\"format\":\"oceanbay-capabilities\",\"base_fps\":{\"stable_minute\":60}" + (block == "" ? "" : ",\"measured_with\":" + (block ?? "null")) + "}"));
         Func<int,double,string,string,int,int,int,int,string,string> measure = (seconds,median,console,mode,rw,rh,ow,oh,titleRate) => String.Format(inv,
             "{{\"segment_since_s\":{0},\"seconds\":{0},\"base_fps\":{{\"median\":{1},\"low_1pct\":20.5,\"run_average\":{1}}},\"fg_paused_share\":0.0,\"console\":\"{2}\"," +
             "\"upscaler\":{{\"running\":\"dlss\",\"mode\":\"{3}\",\"custom_percent\":null,\"scale\":0.5}},\"render\":{{\"width\":{4},\"height\":{5},\"from\":\"dlss_feature\"}}," +
@@ -3569,7 +3569,7 @@ internal static class Checks {
     static void FgLowBaseChecks() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("fgLowBase: " + what); };
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        Func<long,string,FrameGen> engine = (mb,block) => FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"kelvaroq-capabilities\",\"card\":{\"tier\":\"rtx40\","
+        Func<long,string,FrameGen> engine = (mb,block) => FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"oceanbay-capabilities\",\"card\":{\"tier\":\"rtx40\","
             + "\"video_memory_mb\":" + mb + "}" + (block == null ? "" : ",\"measured_with\":" + block) + "}"));
         Func<int,double,double,string> measure = (seconds,median,paused) => String.Format(inv,"{{\"segment_since_s\":{0},\"seconds\":{0},\"base_fps\":{{\"median\":{1},\"low_1pct\":null,"
             + "\"run_average\":{1}}},\"fg_paused_share\":{2},\"console\":\"series-x\",\"upscaler\":{{\"running\":\"dlss\",\"mode\":\"quality\",\"custom_percent\":null,\"scale\":0.667}},"
@@ -3610,7 +3610,7 @@ internal static class Checks {
         var off = GraphicsSettings.Defaults(); MfgUnlocker.Set(off,false);
         var on = GraphicsSettings.Defaults();
         string forced = GameMenu.Tr("fr","menu.status.forced");
-        Check(MfgUnlocker.Lock(null,forced) == null && MfgUnlocker.Lock(" ",forced) == null && MfgUnlocker.Lock("0",forced).Contains("KELVAROQ_MFG_UNLOCKER"));
+        Check(MfgUnlocker.Lock(null,forced) == null && MfgUnlocker.Lock(" ",forced) == null && MfgUnlocker.Lock("0",forced).Contains("OCEANBAY_MFG_UNLOCKER"));
         Check(MfgUnlocker.ForcedOn("0") == false && MfgUnlocker.ForcedOn("OFF") == false && MfgUnlocker.ForcedOn("1") == true && MfgUnlocker.ForcedOn("force") == true && MfgUnlocker.ForcedOn(null) == null);
         Check(MfgUnlocker.Effective(on,null) && !MfgUnlocker.Effective(off,null) && MfgUnlocker.Effective(off,"force") && !MfgUnlocker.Effective(on,"0"));
 
@@ -3644,7 +3644,7 @@ internal static class Checks {
         Check(f.Mfg == null && f.Accepts["dlss"].SetEquals(new[]{"2x","3x","4x"}) && f.Locked("6x","dlss") == "fgAfterGame");
 
         string caps = Path.Combine(root,"mfg-caps","capabilities.json"); Directory.CreateDirectory(Path.GetDirectoryName(caps));
-        Action<string,string,string[]> write = (tier,block,accepted) => File.WriteAllText(caps,"{\"format\":\"kelvaroq-capabilities\",\"card\":{\"tier\":\"" + tier + "\",\"video_memory_mb\":12288}," +
+        Action<string,string,string[]> write = (tier,block,accepted) => File.WriteAllText(caps,"{\"format\":\"oceanbay-capabilities\",\"card\":{\"tier\":\"" + tier + "\",\"video_memory_mb\":12288}," +
             "\"frame_generation\":{\"generators\":{\"dlss\":{\"available\":true,\"reason_id\":null,\"multipliers\":{" +
             String.Join(",",FrameGen.Choices.Where(c => c != "off").Select(c => "\"" + c + "\":{\"accepted\":" + (accepted.Contains(c) ? "true" : "false") +
                 (c == "dynamic" && tier == "rtx40" ? ",\"reason\":\"dynamic is not offered through MFG Unlocker\"" : "") + "}")) + "}}," +
@@ -3693,7 +3693,7 @@ internal static class Checks {
                 "mfgWhySettingsChanged","mfgWhyLoadFailed","mfgRtx50","mfgRtx2030Route","mfgNoTarget","mfgUnknownCard","mfgFallbackBefore","mfgFallbackEntering","mfgReactivate","mfgReactivated",
                 "fgBeyondMfg","fgMfgOff","fgMfgNotLoaded"}) {
                 Check(l.Strings.ContainsKey(key) && l.T(key,"×6").Length > 0);
-                string words = l.T(key,"×6").Replace("KELVAROQ_MFG_UNLOCKER","").ToLowerInvariant();
+                string words = l.T(key,"×6").Replace("OCEANBAY_MFG_UNLOCKER","").ToLowerInvariant();
                 Check(words.IndexOf("unlocker") < 0 && words.IndexOf("github") < 0 && words.IndexOf("http") < 0 && words.IndexOf("www.") < 0
                     && words.IndexOf("://") < 0 && !System.Text.RegularExpressions.Regex.IsMatch(words,@"\b[a-z0-9-]+\.(com|net|org|io|gg|dev|app|me)\b"));
                 Check(words.Contains("dashdogy") == (key == "mfgHint"));
@@ -3701,7 +3701,7 @@ internal static class Checks {
             Check(l.T("mfgHint").Contains(" dashdogy. "));
             Check(!l.Strings.ContainsKey("mfgCredit"));
             Check(!l.Strings.Keys.Any(k => k.StartsWith("fgUnlock")) && !l.Strings.ContainsKey("fgNeedsUnlock"));
-            Check(!l.Strings.Values.Any(v => v.Contains("Kelvaroq for now") || v.Contains("Kelvaroq pour l")));
+            Check(!l.Strings.Values.Any(v => v.Contains("OceanBay for now") || v.Contains("OceanBay pour l")));
             string streamline = l.T("fgNoDlssStreamline"), fsrHere = l.T("fgFsrHere"), useFsr = l.T("fgUseFsr");
             Check(streamline.Contains("DLSS") && streamline.Contains("RTX 20") && streamline.Contains("30") && streamline.Contains("FSR") && !streamline.Contains("Streamline") && streamline.Length <= 160);
             Check(fsrHere.Contains("FSR ×2") && useFsr.Contains("FSR ×2") && useFsr.Length <= 20 && !useFsr.EndsWith("."));
@@ -3722,10 +3722,10 @@ internal static class Checks {
             var settings = Files.Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(bytes));
             Check(settings.Count == 13 && (bool)settings["followGame"] && (string)settings["mode"] == "follow" && Convert.ToString(settings["multiplier"]) == pair[1]);
             Check((int)settings["dynamicTargetFrameRate"] == 0 && (int)settings["dlssgPreset"] == 0 && (int)settings["dlssgDefaults"] == 1 && (int)settings["dlssSrPreset"] == 0 && (int)settings["dlssRrPreset"] == 0);
-            Check((int)settings["vsyncMode"] == 0 && (int)settings["reflexFrameLimitFps"] == 0 && (int)settings["xemfgStandalone"] == 0 && !(bool)settings["xessVulkan"] && (string)settings["updatedBy"] == "kelvaroq-launcher");
+            Check((int)settings["vsyncMode"] == 0 && (int)settings["reflexFrameLimitFps"] == 0 && (int)settings["xemfgStandalone"] == 0 && !(bool)settings["xessVulkan"] && (string)settings["updatedBy"] == "oceanbay-launcher");
         }
         Check(MfgUnlocker.Config("4x") == "{\"followGame\": true, \"mode\": \"follow\", \"multiplier\": 4, \"dynamicTargetFrameRate\": 0, \"dlssgPreset\": 0, \"dlssgDefaults\": 1, \"dlssSrPreset\": 0, " +
-            "\"dlssRrPreset\": 0, \"vsyncMode\": 0, \"reflexFrameLimitFps\": 0, \"xemfgStandalone\": 0, \"xessVulkan\": false, \"updatedBy\": \"kelvaroq-launcher\"}");
+            "\"dlssRrPreset\": 0, \"vsyncMode\": 0, \"reflexFrameLimitFps\": 0, \"xemfgStandalone\": 0, \"xessVulkan\": false, \"updatedBy\": \"oceanbay-launcher\"}");
         File.WriteAllText(config,"kept");
         MfgUnlocker.Set(g,false); g.FrameGeneration = "4x";
         MfgUnlocker.Prepare(start,game,g);
@@ -3734,7 +3734,7 @@ internal static class Checks {
 
         var rich = new Hardware { gpus = new[]{card("NVIDIA GeForce RTX 4080",0x10de,16)}, physical = 8, logical = 16, ram = 32L << 30, available_ram = 24L << 30 };
         var tuned = Tuning.For(rich,true);
-        tuned.AfterGame(FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"kelvaroq-capabilities\",\"measured_with\":{\"seconds\":600,"
+        tuned.AfterGame(FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"oceanbay-capabilities\",\"measured_with\":{\"seconds\":600,"
             + "\"base_fps\":{\"median\":42},\"console\":\"series-x\",\"upscaler\":{\"running\":\"dlss\",\"mode\":\"dlaa\"},\"render\":{\"width\":3840,\"height\":2160},"
             + "\"output\":{\"width\":3840,\"height\":2160},\"frame_generation\":null,\"ray_tracing\":\"dxr\",\"title_rate\":60}}")));
         var unlocked = FrameGen.For(rich.Preferred,true,tuned.Tier); unlocked.MfgNext(true,true);
@@ -3762,7 +3762,7 @@ internal static class Checks {
         Check(MfgUnlocker.Said("mfg unlocker   loading MFG Unlocker 1.7.3 (unofficial) on this rtx40: the provider's count check") == "loading");
         Check(MfgUnlocker.Said(e + "[32mmfg unlocker" + e + "[0m   loaded: MFG Unlocker 1.7.3 (unofficial) on this rtx40; DLSS frame generation offered up to 6x") == "loaded");
         Check(MfgUnlocker.Said("mfg unlocker   not loaded (rtx30_no_streamline): no Streamline") == "not loaded" && MfgUnlocker.Said("  scene          shown: the title's first frame of 500 draws or more") == "scene");
-        Check(MfgUnlocker.Said("2026-12-07T10:00:00Z  INFO kelvaroq_engine::ngx: mfg unlocker   loaded: MFG Unlocker 1.7.3") == "loaded");
+        Check(MfgUnlocker.Said("2026-12-07T10:00:00Z  INFO oceanbay_engine::ngx: mfg unlocker   loaded: MFG Unlocker 1.7.3") == "loaded");
         Check(MfgUnlocker.Said("settings       mfg unlocker loading") == null && MfgUnlocker.Said("the scene shown: no") == null && MfgUnlocker.Said("") == null);
         Check(MfgUnlocker.Said("scene          shown: the title's first frame of 500 draws or more (frame 412)") == "scene");
         Check(MfgUnlocker.Said("mfg unlocker   on by default: graphics.json has no \"mfg_unlocker\"") == null);
@@ -3848,7 +3848,7 @@ internal static class Checks {
         var start = new System.Diagnostics.ProcessStartInfo();
         start.EnvironmentVariables.Remove(DlssFgRtx2030.Env);
         g = GraphicsSettings.Load(game); g.Apply(start,file); MfgUnlocker.Prepare(start,game,g);
-        Check(!start.EnvironmentVariables.ContainsKey(DlssFgRtx2030.Env) && DlssFgRtx2030.Env == "KELVAROQ_DLSS_FG_RTX2030");
+        Check(!start.EnvironmentVariables.ContainsKey(DlssFgRtx2030.Env) && DlssFgRtx2030.Env == "OCEANBAY_DLSS_FG_RTX2030");
         string forced = GameMenu.Tr("fr","menu.status.forced");
         Check(DlssFgRtx2030.Lock(null,forced) == null && DlssFgRtx2030.Lock(" ",forced) == null && DlssFgRtx2030.Lock("1",forced).Contains(DlssFgRtx2030.Env));
 
@@ -3968,9 +3968,9 @@ internal static class Checks {
         string names = Path.Combine(root,"names","Local");
         Check(FormerFolders.Candidate(Path.Combine(names,FormerName,"cache").ToUpperInvariant() + "\\",names,"cache")
             && FormerFolders.Candidate(Path.Combine(names,"Other","data"),names,"data"));
-        Check(!FormerFolders.Candidate(Path.Combine(names,FormerName,"data"),names,"cache") && !FormerFolders.Candidate(Path.Combine(names,"kelvaroq","cache"),names,"cache")
+        Check(!FormerFolders.Candidate(Path.Combine(names,FormerName,"data"),names,"cache") && !FormerFolders.Candidate(Path.Combine(names,"oceanbay","cache"),names,"cache")
             && !FormerFolders.Candidate(Path.Combine(names,"OceanBay","cache"),names,"cache")
-            && !FormerFolders.Candidate(Path.Combine(names,FormerName,"Kelvaroq-cache"),names,"cache") && !FormerFolders.Candidate(Path.Combine(names,"a","b","cache"),names,"cache")
+            && !FormerFolders.Candidate(Path.Combine(names,FormerName,"OceanBay-cache"),names,"cache") && !FormerFolders.Candidate(Path.Combine(names,"a","b","cache"),names,"cache")
             && !FormerFolders.Candidate(Path.Combine(root,"elsewhere",FormerName,"cache"),names,"cache") && !FormerFolders.Candidate(Path.Combine(names,"cache"),names,"cache")
             && !FormerFolders.Candidate(null,names,"cache") && !FormerFolders.Candidate("cache",names,"cache"));
         string signs = Path.Combine(root,"signs");
@@ -3999,7 +3999,7 @@ internal static class Checks {
         var r = FormerRun(c,false,true,Plenty);
         Check(r.Count == 0 && FormerSettings(c) == settings && File.ReadAllText(Path.Combine(other,"index.db")) == "theirs" && Directory.Exists(c.Data)
             && !Directory.Exists(Path.Combine(c.Local,"OceanBay")));
-        if (Diagnostics.Enabled) Check(FormerLog(c).Contains("nothing in it is Kelvaroq's"));
+        if (Diagnostics.Enabled) Check(FormerLog(c).Contains("nothing in it is OceanBay's"));
 
         c = FormerProfile(root,"full");
         string tc = FormerFolders.Today(c.Local,"cache"), td = FormerFolders.Today(c.Local,"data");
@@ -4032,12 +4032,12 @@ internal static class Checks {
         tc = FormerFolders.Today(c.Local,"cache");
         FormerSignCache(c.Cache); FormerPut(Path.Combine(c.Cache,"cache-key.txt"),new string('a',64) + "\n");
         Directory.CreateDirectory(Path.Combine(tc,"series-x"));
-        c.Prefs.data = Path.Combine(root,"present","D","Kelvaroq-data"); FormerSignData(c.Prefs.data); c.Prefs.Write(c.Home);
+        c.Prefs.data = Path.Combine(root,"present","D","OceanBay-data"); FormerSignData(c.Prefs.data); c.Prefs.Write(c.Home);
         r = FormerRun(c,false,true,Plenty);
         Check(r.Count == 1 && r[0].Kind == "cache" && r[0].Result == "merged" && r[0].Count == 2 && !Directory.Exists(c.Cache) && !FormerBackups(c)
             && File.ReadAllText(Path.Combine(tc,"series-x","pipelines","created-pipelines.bin")) == "VICPSOS1rec" && File.ReadAllText(Path.Combine(tc,"cache-key.txt")) == new string('a',64) + "\n");
         saved = Preferences.Load(c.Home);
-        Check(Files.Names.Equals(saved.cache,tc) && Files.Names.Equals(saved.data,Path.Combine(root,"present","D","Kelvaroq-data"))
+        Check(Files.Names.Equals(saved.cache,tc) && Files.Names.Equals(saved.data,Path.Combine(root,"present","D","OceanBay-data"))
             && File.ReadAllText(Path.Combine(saved.data,"7952987A","saves","SARC0000~0","v1","slot")) == "save-1");
 
         c = FormerProfile(root,"taken");
@@ -4090,7 +4090,7 @@ internal static class Checks {
             && Files.Names.Equals(Preferences.Load(c.Home).cache,FormerFolders.Today(c.Local,"cache")));
 
         c = FormerProfile(root,"chosen");
-        c.Prefs.cache = Path.Combine(c.Local,FormerName,"Kelvaroq-cache"); c.Prefs.data = Path.Combine(root,"chosen","D","Kelvaroq-data");
+        c.Prefs.cache = Path.Combine(c.Local,FormerName,"OceanBay-cache"); c.Prefs.data = Path.Combine(root,"chosen","D","OceanBay-data");
         FormerSignCache(c.Prefs.cache); FormerSignData(c.Prefs.data); FormerSignCache(c.Cache);
         c.Prefs.Write(c.Home);
         settings = FormerSettings(c);
@@ -4098,7 +4098,7 @@ internal static class Checks {
         Check(r.Count == 0 && FormerSettings(c) == settings && File.Exists(Path.Combine(c.Prefs.cache,"series-x","pipelines","created-pipelines.bin"))
             && File.Exists(Path.Combine(c.Prefs.data,"7952987A","saves","SARC0000~0","v1","slot")) && File.Exists(Path.Combine(c.Cache,"series-x","pipelines","created-pipelines.bin"))
             && !Directory.Exists(Path.Combine(c.Local,"OceanBay")));
-        Console.WriteLine("formerMove: the cache and data of an earlier launcher found by their content, moved once (renamed, merged, copied to another disk), the saves copied first; another program's folder, the player's and Kelvaroq's untouched; held, kept where they must be");
+        Console.WriteLine("formerMove: the cache and data of an earlier launcher found by their content, moved once (renamed, merged, copied to another disk), the saves copied first; another program's folder, the player's and OceanBay's untouched; held, kept where they must be");
     }
     static void Reject(Action action) {
         try { action(); } catch (Exception ex) {
@@ -4119,11 +4119,11 @@ internal static class Checks {
     }
     internal static void Run(string suite,string root) {
         if (suite.StartsWith("cli",StringComparison.Ordinal)) {
-            Environment.SetEnvironmentVariable("KELVAROQ_CLI_CREATE_DIRS",null);
-            Environment.SetEnvironmentVariable("KELVAROQ_CLI_PROFILE_CHANGES",null);
-            Environment.SetEnvironmentVariable("KELVAROQ_CLI_BENCH_OUTPUT",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_CLI_CREATE_DIRS",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_CLI_PROFILE_CHANGES",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_CLI_BENCH_OUTPUT",null);
             Environment.SetEnvironmentVariable(CliChangelog.Variable,null);
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP",null);
         }
         string home = Path.Combine(root,"preferences"), history = Path.Combine(home,"snapshots");
         var p = new Preferences { data = Path.Combine(root,"data"), cache = Path.Combine(root,"cache") };
@@ -4154,7 +4154,7 @@ internal static class Checks {
                 WithDefaultFeature(NvidiaFiles.Switch,() => { NvidiaFilesChecks.Run(root); Shell.NvidiaFilesWindowChecks(root,home); });
                 break;
             case "engine":
-                var launcherName = Path.Combine(root,"kelvaroq.exe");
+                var launcherName = Path.Combine(root,"oceanbay.exe");
                 var branded = Path.Combine(root,"oceanbay-engine.exe");
                 Check(Product.EngineIn(root) == branded && !File.Exists(Product.EngineIn(root)));
                 File.WriteAllText(launcherName,"launcher"); Check(Product.EngineIn(root) == branded && !File.Exists(Product.EngineIn(root)));
@@ -4269,17 +4269,17 @@ internal static class Checks {
                 break;
             case "options":
                 var info = new System.Diagnostics.ProcessStartInfo { UseShellExecute = false };
-                foreach (var gone in new[]{"KELVAROQ_LAUNCHER_MONITOR","KELVAROQ_STATS_SHM"}) info.EnvironmentVariables.Remove(gone);
+                foreach (var gone in new[]{"OCEANBAY_LAUNCHER_MONITOR","OCEANBAY_STATS_SHM"}) info.EnvironmentVariables.Remove(gone);
                 var game = new Installation { Image = Path.Combine(root,"bin","sample.exe"), Root = root };
                 p.monitor = true; p.preload = false;
                 Product.Configure(info,game,p,new Locale("en"),true);
-                Check(info.EnvironmentVariables["KELVAROQ_GAME_DIR"] == root && info.EnvironmentVariables["KELVAROQ_CACHE_DIR"] == Path.Combine(p.cache,"series-x") &&
-                    info.EnvironmentVariables["KELVAROQ_DATA_DIR"] == p.data && info.EnvironmentVariables["KELVAROQ_PIPELINE_PRECOMPILE"] == "0");
-                Check(!info.EnvironmentVariables.ContainsKey("KELVAROQ_LAUNCHER_MONITOR") && !info.EnvironmentVariables.ContainsKey("KELVAROQ_STATS_SHM"));
-                Check(info.EnvironmentVariables["KELVAROQ_LAUNCHER"] == "1" && info.EnvironmentVariables["KELVAROQ_LANGUAGE"] == "en" &&
-                    info.EnvironmentVariables["KELVAROQ_LAUNCHER_DARK"] == "1");
+                Check(info.EnvironmentVariables["OCEANBAY_GAME_DIR"] == root && info.EnvironmentVariables["OCEANBAY_CACHE_DIR"] == Path.Combine(p.cache,"series-x") &&
+                    info.EnvironmentVariables["OCEANBAY_DATA_DIR"] == p.data && info.EnvironmentVariables["OCEANBAY_PIPELINE_PRECOMPILE"] == "0");
+                Check(!info.EnvironmentVariables.ContainsKey("OCEANBAY_LAUNCHER_MONITOR") && !info.EnvironmentVariables.ContainsKey("OCEANBAY_STATS_SHM"));
+                Check(info.EnvironmentVariables["OCEANBAY_LAUNCHER"] == "1" && info.EnvironmentVariables["OCEANBAY_LANGUAGE"] == "en" &&
+                    info.EnvironmentVariables["OCEANBAY_LAUNCHER_DARK"] == "1");
                 Product.Configure(info,game,p,new Locale("en"),false,null,"series-s");
-                Check(info.EnvironmentVariables["KELVAROQ_CACHE_DIR"] == Path.Combine(p.cache,"series-s") && info.EnvironmentVariables["KELVAROQ_LAUNCHER_DARK"] == "0");
+                Check(info.EnvironmentVariables["OCEANBAY_CACHE_DIR"] == Path.Combine(p.cache,"series-s") && info.EnvironmentVariables["OCEANBAY_LAUNCHER_DARK"] == "0");
                 break;
             case "session":
                 Directory.CreateDirectory(p.data);
@@ -4298,7 +4298,7 @@ internal static class Checks {
             case "recovery":
                 Directory.CreateDirectory(history);
                 var token = Guid.NewGuid().ToString("N");
-                var prefix = Path.Combine(root,".kelvaroq-" + token);
+                var prefix = Path.Combine(root,".ocean-bay-" + token);
                 Directory.CreateDirectory(prefix + ".previous");
                 File.WriteAllText(Path.Combine(prefix + ".previous","save"),"last good");
                 Directory.CreateDirectory(prefix + ".incoming");
@@ -4512,7 +4512,7 @@ internal static class Checks {
                 break;
             case "benchOthers": {
                 var ours = new HashSet<int> { 1234, 5678 };
-                bool ok = !BenchProbe.CountsAsOther("oceanbay-engine",99,ours) && !BenchProbe.CountsAsOther("Kelvaroq",98,ours) && !BenchProbe.CountsAsOther("kelvaroq-watch",97,ours)
+                bool ok = !BenchProbe.CountsAsOther("oceanbay-engine",99,ours) && !BenchProbe.CountsAsOther("OceanBay",98,ours) && !BenchProbe.CountsAsOther("oceanbay-watch",97,ours)
                     && !BenchProbe.CountsAsOther("anything",1234,ours) && !BenchProbe.CountsAsOther("dwm",96,ours) && !BenchProbe.CountsAsOther("audiodg",95,ours)
                     && !BenchProbe.CountsAsOther("System",4,ours) && !BenchProbe.CountsAsOther("Idle",0,ours) && !BenchProbe.CountsAsOther("NVDisplay.Container",94,ours)
                     && !BenchProbe.CountsAsOther("csrss",93,ours) && BenchProbe.CountsAsOther("MsMpEng",92,ours) && BenchProbe.CountsAsOther("chrome",91,ours)
@@ -4524,7 +4524,7 @@ internal static class Checks {
                 if (second < 0 || primed.Count == 0) throw new InvalidOperationException("benchOthers: the sum over this PC's processes");
                 double? busy = BenchProbe.BusyNow(300);
                 if (busy.HasValue && (busy.Value < 0 || busy.Value > 100)) throw new InvalidOperationException("benchOthers: a share in 0 to 100");
-                Console.WriteLine("benchOthers: Kelvaroq's processes, Windows' own and the graphics drivers' never counted as other programs");
+                Console.WriteLine("benchOthers: OceanBay's processes, Windows' own and the graphics drivers' never counted as other programs");
                 break;
             }
             case "completeRuns":
@@ -4602,7 +4602,7 @@ internal static class Checks {
             case "overlayMetrics":
                 OverlayMetricsChecks.Run(root);
                 break;
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
             case "deliveryStage":
                 KvsigChecks.DeliveryStage(home);
                 break;
@@ -4722,9 +4722,9 @@ internal static class Checks {
                 var said = new WarmupProgress(); report.Threads(said);
                 ok &= said.ThreadsBound == "card_cap" && said.ThreadsCardCap == 8 && said.CardCapReason == "driver stability" && Shell.ThreadsWhy(said,false) == "card";
                 var trial = new PrecompileReport();
-                trial.Add("precompile: threads at work: 4 busy, 6 allowed (memory 31, floor 4, launcher cap none, started 6), free memory 20480 MB, card cap 6 (amd rdna3: KELVAROQ_COMPILER_WORKERS_AMD), bound card_cap");
+                trial.Add("precompile: threads at work: 4 busy, 6 allowed (memory 31, floor 4, launcher cap none, started 6), free memory 20480 MB, card cap 6 (amd rdna3: OCEANBAY_COMPILER_WORKERS_AMD), bound card_cap");
                 var trialSaid = new WarmupProgress(); trial.Threads(trialSaid);
-                ok &= trialSaid.CardCapReason == "KELVAROQ_COMPILER_WORKERS_AMD" && trialSaid.ThreadsCardCap == 6;
+                ok &= trialSaid.CardCapReason == "OCEANBAY_COMPILER_WORKERS_AMD" && trialSaid.ThreadsCardCap == 6;
                 var mem = new PrecompileReport();
                 mem.Add("precompile: threads at work: 6 busy, 6 allowed (memory 6, floor 4, launcher cap none, started 12), free memory 3000 MB, bound memory");
                 var memSaid = new WarmupProgress(); mem.Threads(memSaid);
@@ -4742,7 +4742,7 @@ internal static class Checks {
                 StabilityChecks.Run(home);
                 break;
             case "warmProgress":
-                WithDefaultFeature("KELVAROQ_WARMUP_PROGRESS",() => Shell.WarmProgressChecks(home));
+                WithDefaultFeature("OCEANBAY_WARMUP_PROGRESS",() => Shell.WarmProgressChecks(home));
                 break;
             case "prepFinish":
                 OutdatedNotice(root,"prepFinishInside");
@@ -4874,12 +4874,12 @@ internal static class Checks {
                 EngineHeap(root,p);
                 break;
             case "historyFooter": Shell.HistoryFooterChecks(home); break;
-            case "historyWindowsClock": WithDefaultFeature("KELVAROQ_BENCH_WINDOWS_TIME",() => Shell.HistoryClockChecks(home)); break;
-            case "modsFirstGuide": WithDefaultFeature("KELVAROQ_MODS_GUIDE_INTRO",() => Shell.ModsFirstGuideChecks(home)); break;
+            case "historyWindowsClock": WithDefaultFeature("OCEANBAY_BENCH_WINDOWS_TIME",() => Shell.HistoryClockChecks(home)); break;
+            case "modsFirstGuide": WithDefaultFeature("OCEANBAY_MODS_GUIDE_INTRO",() => Shell.ModsFirstGuideChecks(home)); break;
             case "benchRoutes":
-                WithDefaultFeature("KELVAROQ_BENCH_ROUTES",() => Shell.BenchRoutesChecks(home));
+                WithDefaultFeature("OCEANBAY_BENCH_ROUTES",() => Shell.BenchRoutesChecks(home));
                 break;
-            case "benchWindowZone": WithDefaultFeature("KELVAROQ_BENCH_ZONE_PICKER",() => Shell.BenchWindowZoneChecks(home)); break;
+            case "benchWindowZone": WithDefaultFeature("OCEANBAY_BENCH_ZONE_PICKER",() => Shell.BenchWindowZoneChecks(home)); break;
             case "guides":
                 GuidesChecks.Run(home);
                 break;
@@ -5232,7 +5232,7 @@ internal static class Checks {
             case "noClaim46Field":
                 NoClaim46Checks.Field(root);
                 break;
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
             case "keptPub46":
                 Pub46Checks.Kept(root);
                 break;
@@ -5428,7 +5428,7 @@ internal sealed partial class Shell {
                 VerifySuggestion(LogicalTexts(table).Any(t => t.Contains(expected)),"series clock");
                 VerifySuggestion(runs[0].At == local.ToUniversalTime(),"history UTC");
             }
-            Environment.SetEnvironmentVariable("KELVAROQ_BENCH_WINDOWS_TIME","0");
+            Environment.SetEnvironmentVariable("OCEANBAY_BENCH_WINDOWS_TIME","0");
             var locale = new Locale("en","fr");
             VerifySuggestion(locale.BenchDate(local.ToUniversalTime()) == local.ToString("g",locale.Culture),"locale clock when disabled");
         } finally { System.Threading.Thread.CurrentThread.CurrentCulture = previous; }
@@ -5462,7 +5462,7 @@ internal sealed partial class Shell {
             prefs.Write(home);
             var next = new Shell(home,Preferences.Load(home),true);
             VerifySuggestion(String.IsNullOrEmpty(AutomationProperties.GetHelpText(button(next.ModsScopeBar(),"modsGuide"))),"first visit persisted");
-            Environment.SetEnvironmentVariable("KELVAROQ_MODS_GUIDE_INTRO","0");
+            Environment.SetEnvironmentVariable("OCEANBAY_MODS_GUIDE_INTRO","0");
             prefs.modsGuideSeen = false;
             VerifySuggestion(String.IsNullOrEmpty(AutomationProperties.GetHelpText(button(shell.ModsScopeBar(),"modsGuide"))),"guide switch off");
         } finally { window.Close(); OpenProbe = probe; }
@@ -5502,7 +5502,7 @@ internal sealed partial class Shell {
         VerifySuggestion(records[0].Fingerprint != records[1].Fingerprint,"full and targeted results compare separately");
         var csv = BenchHistory.Csv(records).Split('\n');
         VerifySuggestion(csv[0].EndsWith(",selected_zone") && csv[1].EndsWith(",6") && csv[2].EndsWith(","),"CSV zone identity");
-        Environment.SetEnvironmentVariable("KELVAROQ_BENCH_ZONE_PICKER","0");
+        Environment.SetEnvironmentVariable("OCEANBAY_BENCH_ZONE_PICKER","0");
         VerifySuggestion(Benchmark.WindowPlan(true,2,route,6).Select(p => p.Zone).SequenceEqual(full.Select(p => p.Zone)),"disabled selector uses full route");
     }
 }

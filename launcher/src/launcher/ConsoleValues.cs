@@ -6,7 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ConsoleValues {
     internal const string FileName = "console-values.json";
     static readonly string[] Order = {"series-s","series-x"};

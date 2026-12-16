@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class GameMenu {
     internal static readonly string[] Contexts = {"on_foot","vehicle","boat","aircraft","passenger","menu"};
     internal const string ContextComment = "# The keys in this context. An action not listed has the context's default keys.";
@@ -14,7 +14,7 @@ internal static partial class GameMenu {
         string v = value.Trim();
         return v != "0" && !String.Equals(v,"off",StringComparison.OrdinalIgnoreCase);
     }
-    internal static bool ContextsOn { get { return ContextsSwitch(Environment.GetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS")); } }
+    internal static bool ContextsOn { get { return ContextsSwitch(Environment.GetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS")); } }
 
     static readonly int[][] Driving = {
         new[]{0x20,0x0D}, new[]{0x123,0x08}, new[]{0x113,0}, new[]{0x121,0},

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class NvHeap {
-    internal const string Switch = "KELVAROQ_NV_SHADER_HEAP";
+    internal const string Switch = "OCEANBAY_NV_SHADER_HEAP";
     internal static readonly string[] Choices = { "auto", "1", "2" };
     internal static bool Enabled {
         get { return Environment.GetEnvironmentVariable(Switch) != "0" && !EngineSwitches.OffForLauncher(Switch,Engine.Folder); }

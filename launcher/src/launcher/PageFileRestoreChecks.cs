@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PageFileRestoreChecks {
     static void Need(bool ok,string what) {
         if (!ok) throw new InvalidOperationException("pageFileRestore: " + what);

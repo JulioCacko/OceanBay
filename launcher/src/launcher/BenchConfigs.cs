@@ -7,7 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class BenchConfig {
     internal bool Current;
     internal string Upscaler = "dlss", Mode = "quality";
@@ -68,7 +68,7 @@ internal static class BenchStandard {
     internal static bool Valid(string mode) { return mode == "gpu" || mode == "cpu"; }
     internal static bool Dxr(Gpu gpu) { return gpu != null && gpu.dxr.HasValue && gpu.dxr.Value >= 10 && !gpu.DxrEmulated; }
     internal static string CpuUpscaler(Gpu gpu,bool fsr) { return gpu != null && gpu.Rtx ? "dlss" : fsr ? "fsr" : "off"; }
-    internal static bool Shape169() { return (Environment.GetEnvironmentVariable("KELVAROQ_BENCH_16_9") ?? "").Trim() != "0"; }
+    internal static bool Shape169() { return (Environment.GetEnvironmentVariable("OCEANBAY_BENCH_16_9") ?? "").Trim() != "0"; }
     internal static void ApplyTo(GraphicsSettings g,string mode,Gpu gpu,bool fsr) {
         if (!Valid(mode)) throw new ArgumentException(mode);
         g.ConsoleImage();
@@ -111,7 +111,7 @@ internal static class BenchStandard {
 }
 
 internal static class BenchConfigs {
-    internal const string FileName = "compare.json", Format = "kelvaroq-virage-compare";
+    internal const string FileName = "compare.json", Format = "oceanbay-virage-compare";
     internal const int Least = 2, Most = 4;
     internal static readonly string[] Modes = {"dlaa","quality","balanced","performance","ultra_performance","custom"};
     internal static readonly int[] ShortZones = {1,2};

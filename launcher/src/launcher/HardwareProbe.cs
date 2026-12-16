@@ -9,7 +9,7 @@ using System.Text;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class HardwareProbe {
     [ComImport, Guid("c1b6694f-ff09-44a9-b03c-77900a0a1d17"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IDXGIFactory6 {

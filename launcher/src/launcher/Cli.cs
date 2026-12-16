@@ -8,7 +8,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class Cli {
     internal const int Ok = 0, Failed = 1, Usage = 2, NoGame = 3, Busy = 4, Interrupted = 5, Refused = 6, Consent = 7, Quota = 8;
     internal const int Schema = 1;
@@ -125,7 +125,7 @@ internal static partial class Cli {
                     r.Console = value; i++; break;
                 case "--profile":
                     if (String.IsNullOrWhiteSpace(value) || value.StartsWith("--",StringComparison.Ordinal) || value.IndexOfAny(new[]{'\\','/',':'}) >= 0 || value.Length > 64) {
-                        error = "--profile: a preset's or a profile's name (a preset file goes in through Kelvaroq's Profiles, or profile save NAME --from - < file)"; return null;
+                        error = "--profile: a preset's or a profile's name (a preset file goes in through OceanBay's Profiles, or profile save NAME --from - < file)"; return null;
                     }
                     r.Profile = value.Trim(); i++; break;
                 case "--zones":
@@ -133,7 +133,7 @@ internal static partial class Cli {
                     if (error != null) return null;
                     i++; break;
                 case "--sweep":
-                    if (value == null || GameMenu.Find(value) == null) { error = "--sweep: a setting's key (see \"kelvaroq-cli settings\")" + (value != null ? ", not " + value : ""); return null; }
+                    if (value == null || GameMenu.Find(value) == null) { error = "--sweep: a setting's key (see \"oceanbay-cli settings\")" + (value != null ? ", not " + value : ""); return null; }
                     r.Sweep = value; i++; break;
                 case "--values":
                     if (String.IsNullOrWhiteSpace(value)) { error = "--values: the setting's values, separated by commas"; return null; }
@@ -182,7 +182,7 @@ internal static partial class Cli {
                     r.Backup = value; i++; break;
                 case "--set": {
                     var m = SetWord.Match(value ?? "");
-                    if (!m.Success) { error = "--set: key=value (a setting of \"kelvaroq-cli settings\")"; return null; }
+                    if (!m.Success) { error = "--set: key=value (a setting of \"oceanbay-cli settings\")"; return null; }
                     r.Sets.Add(new KeyValuePair<string,string>(m.Groups[1].Value,m.Groups[2].Value.Trim())); i++; break;
                 }
                 case "--matrix":
@@ -262,8 +262,8 @@ internal static partial class Cli {
                 if (r.Sub == "validate" && (said = words(1,1)) != null) return said;
                 if (r.Sub == "validate" && r.Words[0] != "-") return "settings validate -: the settings on the standard input (settings validate - < file.json)";
                 if (r.Sub == "get" || r.Sub == "apply" || r.Sub == "restore") r.Game = r.Words[0];
-                if (r.Sub == "apply" && r.Profile == null) return "settings apply: --profile <name> (a profile of \"kelvaroq-cli profile list\", or a preset's name)";
-                if (r.Sub != "catalogue" && scopeSaid) return "--scope: the catalogue only (kelvaroq-cli settings --scope ...)";
+                if (r.Sub == "apply" && r.Profile == null) return "settings apply: --profile <name> (a profile of \"oceanbay-cli profile list\", or a preset's name)";
+                if (r.Sub != "catalogue" && scopeSaid) return "--scope: the catalogue only (oceanbay-cli settings --scope ...)";
                 if (r.Backup != null && r.Sub != "restore") return "--backup: settings restore only";
                 break;
             case "profile":
@@ -341,48 +341,48 @@ internal static partial class Cli {
         }
         return zones.Distinct().OrderBy(z => z).ToArray();
     }
-    internal static string HelpLine() { return "kelvaroq-cli <command> --help [--lang en|fr]"; }
+    internal static string HelpLine() { return "oceanbay-cli <command> --help [--lang en|fr]"; }
     internal static string Help(string lang) {
         if (lang == "fr") return String.Join(Environment.NewLine,
-            "kelvaroq-cli : le lanceur Kelvaroq sans sa fenêtre, pour les scripts et les agents (docs/cli.md).",
+            "oceanbay-cli : le lanceur OceanBay sans sa fenêtre, pour les scripts et les agents (docs/cli.md).",
             "",
-            "  kelvaroq-cli list [--json]",
+            "  oceanbay-cli list [--json]",
             "      Les jeux de la bibliothèque : numéro, titre, console, état des shaders.",
-            "  kelvaroq-cli prepare <jeu> [--level essential|complete] [--console series-x|series-s] [--json]",
+            "  oceanbay-cli prepare <jeu> [--level essential|complete] [--console series-x|series-s] [--json]",
             "      Prépare les shaders du jeu. essential : ce qu'il faut pour jouer sans saccades ; complete : tous.",
-            "  kelvaroq-cli warmup <jeu> [--console …] [--json]",
+            "  oceanbay-cli warmup <jeu> [--console …] [--json]",
             "      La Préparation complète, comme le lanceur : la passe cachée d'abord sur une installation neuve.",
-            "  kelvaroq-cli launch <jeu> [--profile <préréglage>] [--console …] [--json]",
+            "  oceanbay-cli launch <jeu> [--profile <préréglage>] [--console …] [--json]",
             "      Lance le jeu et attend sa fin.",
-            "  kelvaroq-cli bench <jeu> [--zones 1,2|all] [--warm] [--prep-essential] [--profile <préréglage>] [--console …] [--json]",
+            "  oceanbay-cli bench <jeu> [--zones 1,2|all] [--warm] [--prep-essential] [--profile <préréglage>] [--console …] [--json]",
             "      Le banc intégré (toutes les zones, ou celles données) : par zone, fps, 1 % bas, images de plus de 100 ms.",
-            "  kelvaroq-cli bench <jeu> --sweep <réglage> [--values a,b] [--zones 1,2] [--reference-runs 1-5] [--profile …] [--json]",
+            "  oceanbay-cli bench <jeu> --sweep <réglage> [--values a,b] [--zones 1,2] [--reference-runs 1-5] [--profile …] [--json]",
             "      Un passage court par valeur du réglage, comparé à la référence rejouée pour mesurer le bruit :",
             "      « sans effet mesurable » quand l'écart reste dans ce bruit.",
-            "  kelvaroq-cli bench <jeu> [--set k=v]… [--matrix \"k=a,b;k2=c\"|--matrix-file -] [--strategy oat|grid]",
+            "  oceanbay-cli bench <jeu> [--set k=v]… [--matrix \"k=a,b;k2=c\"|--matrix-file -] [--strategy oat|grid]",
             "        [--order interleaved|random --seed n] [--max-games N] [--throwaway auto|on|off] [--repeat N]",
             "        [--shots default|all|off] [--dry-run] [--resume sweep:<dossier>] [--json]",
             "      Une matrice de réglages : contraintes respectées, références intercalées, bornes de 24 parties et 90 min.",
-            "  kelvaroq-cli settings [--scope graphics|title|overlay|all] [--json]",
+            "  oceanbay-cli settings [--scope graphics|title|overlay|all] [--json]",
             "      Le catalogue des réglages : clés, valeurs, moment d'effet, variable qui s'impose.",
-            "  kelvaroq-cli settings get <jeu> | validate - | apply <jeu> --profile P | restore <jeu> [--backup id]",
+            "  oceanbay-cli settings get <jeu> | validate - | apply <jeu> --profile P | restore <jeu> [--backup id]",
             "      Les valeurs effectives d'un jeu ; un fichier vérifié clé par clé ; un profil écrit après sauvegarde.",
-            "  kelvaroq-cli config [--json]",
+            "  oceanbay-cli config [--json]",
             "      Ce PC : cartes, processeur, mémoire, Windows, écrans, alimentation ; ce que le moteur a vu de chaque jeu.",
-            "  kelvaroq-cli status [<jeu>] [--wait-prep [--timeout s]] [--json]",
+            "  oceanbay-cli status [<jeu>] [--wait-prep [--timeout s]] [--json]",
             "      Ce qui tourne (moteur, fenêtre, tâche d'agent) et l'état des shaders ; --wait-prep attend la Préparation.",
-            CliChangelog.Help("fr") + "  kelvaroq-cli schema [--json]",
+            CliChangelog.Help("fr") + "  oceanbay-cli schema [--json]",
             "      Les clés de chaque ligne JSON, les codes de retour et les reason_id.",
-            "  kelvaroq-cli profile list | show <nom> | save <nom> (--from - | --set k=v…) | delete <nom>",
+            "  oceanbay-cli profile list | show <nom> | save <nom> (--from - | --set k=v…) | delete <nom>",
             "      Les profils d'agent (agent\\profiles), séparés des préréglages du joueur.",
-            "  kelvaroq-cli results list | show <id> [--detail full] | compare <a> <b> | frames <id> [--zone z] [--step-ms 100]",
-            "  kelvaroq-cli sessions list | show <id>",
+            "  oceanbay-cli results list | show <id> [--detail full] | compare <a> <b> | frames <id> [--zone z] [--step-ms 100]",
+            "  oceanbay-cli sessions list | show <id>",
             "      Les résultats des bancs et des séances mesurées ; frames : temps d'image par tranches, à-coups.",
-            "  kelvaroq-cli shots list <id> | get <id> <nom> [--max-width 1280] [--crop x,y,w,h] | pair <a> <b>",
+            "  oceanbay-cli shots list <id> | get <id> <nom> [--max-width 1280] [--crop x,y,w,h] | pair <a> <b>",
             "      Les captures d'un passage ; get en écrit une copie réduite dans agent\\view.",
-            "  kelvaroq-cli stop [--json]",
+            "  oceanbay-cli stop [--json]",
             "      Arrête la tâche d'agent en cours (code 5 pour elle).",
-            "  kelvaroq-cli send",
+            "  oceanbay-cli send",
             "      Retiré en test.46 : les résultats restent sur ce PC.",
             "",
             "  <jeu> : son numéro dans « list », son titre ou le chemin de son exécutable.",
@@ -390,7 +390,7 @@ internal static partial class Cli {
             "  --profile : un préréglage enregistré dans le lanceur (son nom), un profil d'agent, ou un fichier de préréglage ;",
             "      appliqué à une copie des réglages du jeu, jamais aux siens (sauf settings apply).",
             "  --prep-essential : un jeu dont l'Essentiel est prêt est mesuré avant la fin de son Complet (de même avec",
-            "      KELVAROQ_BENCH_ALLOW_ESSENTIAL=1) ; le passage est marqué préparation incomplète.",
+            "      OCEANBAY_BENCH_ALLOW_ESSENTIAL=1) ; le passage est marqué préparation incomplète.",
             "  --json : un objet JSON par ligne (la progression, puis le résultat) ; sinon du texte.",
             "  --lang en|fr : la langue de cette aide.",
             "",
@@ -398,45 +398,45 @@ internal static partial class Cli {
             "4 occupé (la fenêtre du lanceur est occupée ou un moteur tourne : jamais deux sur la carte),",
             "5 interrompu, 6 refusé, 7 accord absent ou refusé, 8 quota atteint.");
         return String.Join(Environment.NewLine,
-            "kelvaroq-cli: the Kelvaroq launcher without its window, for scripts and agents (docs/cli.md).",
+            "oceanbay-cli: the OceanBay launcher without its window, for scripts and agents (docs/cli.md).",
             "",
-            "  kelvaroq-cli list [--json]",
+            "  oceanbay-cli list [--json]",
             "      The games of the library: number, title, console, shader state.",
-            "  kelvaroq-cli prepare <game> [--level essential|complete] [--console series-x|series-s] [--json]",
+            "  oceanbay-cli prepare <game> [--level essential|complete] [--console series-x|series-s] [--json]",
             "      Prepares the game's shaders. essential: what it needs to run smoothly; complete: all of them.",
-            "  kelvaroq-cli warmup <game> [--console ...] [--json]",
+            "  oceanbay-cli warmup <game> [--console ...] [--json]",
             "      The complete preparation, as the launcher does it: the hidden pass first on a new installation.",
-            "  kelvaroq-cli launch <game> [--profile <preset>] [--console ...] [--json]",
+            "  oceanbay-cli launch <game> [--profile <preset>] [--console ...] [--json]",
             "      Starts the game and waits for its end.",
-            "  kelvaroq-cli bench <game> [--zones 1,2|all] [--warm] [--prep-essential] [--profile <preset>] [--console ...] [--json]",
+            "  oceanbay-cli bench <game> [--zones 1,2|all] [--warm] [--prep-essential] [--profile <preset>] [--console ...] [--json]",
             "      The built-in benchmark (every zone, or those given): each zone's fps, 1% low, frames over 100 ms.",
-            "  kelvaroq-cli bench <game> --sweep <setting> [--values a,b] [--zones 1,2] [--reference-runs 1-5] [--profile ...] [--json]",
+            "  oceanbay-cli bench <game> --sweep <setting> [--values a,b] [--zones 1,2] [--reference-runs 1-5] [--profile ...] [--json]",
             "      One short run a value of the setting, against the reference replayed to measure the noise:",
             "      \"no measurable effect\" when the change stays within that noise.",
-            "  kelvaroq-cli bench <game> [--set k=v]... [--matrix \"k=a,b;k2=c\"|--matrix-file -] [--strategy oat|grid]",
+            "  oceanbay-cli bench <game> [--set k=v]... [--matrix \"k=a,b;k2=c\"|--matrix-file -] [--strategy oat|grid]",
             "        [--order interleaved|random --seed n] [--max-games N] [--throwaway auto|on|off] [--repeat N]",
             "        [--shots default|all|off] [--dry-run] [--resume sweep:<folder>] [--json]",
             "      A matrix of settings: its constraints kept, references interleaved, at most 24 games and 90 min.",
-            "  kelvaroq-cli settings [--scope graphics|title|overlay|all] [--json]",
+            "  oceanbay-cli settings [--scope graphics|title|overlay|all] [--json]",
             "      The settings' catalogue: keys, values, when they apply, the variable that overrides them.",
-            "  kelvaroq-cli settings get <game> | validate - | apply <game> --profile P | restore <game> [--backup id]",
+            "  oceanbay-cli settings get <game> | validate - | apply <game> --profile P | restore <game> [--backup id]",
             "      A game's values in effect; a file checked key by key; a profile written after a backup.",
-            "  kelvaroq-cli config [--json]",
+            "  oceanbay-cli config [--json]",
             "      This PC: cards, processor, memory, Windows, displays, power; what the engine saw of each game.",
-            "  kelvaroq-cli status [<game>] [--wait-prep [--timeout s]] [--json]",
+            "  oceanbay-cli status [<game>] [--wait-prep [--timeout s]] [--json]",
             "      What runs (an engine, the window, an agent's job) and the shaders' state; --wait-prep waits for the preparation.",
-            CliChangelog.Help(lang) + "  kelvaroq-cli schema [--json]",
+            CliChangelog.Help(lang) + "  oceanbay-cli schema [--json]",
             "      The keys of each JSON line, the exit codes and the reason_id values.",
-            "  kelvaroq-cli profile list | show <name> | save <name> (--from - | --set k=v...) | delete <name>",
+            "  oceanbay-cli profile list | show <name> | save <name> (--from - | --set k=v...) | delete <name>",
             "      The agents' profiles (agent\\profiles), apart from the player's presets.",
-            "  kelvaroq-cli results list | show <id> [--detail full] | compare <a> <b> | frames <id> [--zone z] [--step-ms 100]",
-            "  kelvaroq-cli sessions list | show <id>",
+            "  oceanbay-cli results list | show <id> [--detail full] | compare <a> <b> | frames <id> [--zone z] [--step-ms 100]",
+            "  oceanbay-cli sessions list | show <id>",
             "      The benchmarks' and the measured sessions' results; frames: frame times by slices, stutters.",
-            "  kelvaroq-cli shots list <id> | get <id> <name> [--max-width 1280] [--crop x,y,w,h] | pair <a> <b>",
+            "  oceanbay-cli shots list <id> | get <id> <name> [--max-width 1280] [--crop x,y,w,h] | pair <a> <b>",
             "      A run's captures; get writes a smaller copy into agent\\view.",
-            "  kelvaroq-cli stop [--json]",
+            "  oceanbay-cli stop [--json]",
             "      Stops the agent's job under way (code 5 for it).",
-            "  kelvaroq-cli send",
+            "  oceanbay-cli send",
             "      Removed in test.46: results stay on this PC.",
             "",
             "  <game>: its number in \"list\", its title or the path of its executable.",
@@ -444,7 +444,7 @@ internal static partial class Cli {
             "  --profile: a preset saved in the launcher (its name), an agent's profile, or an exported preset file;",
             "      applied to a copy of the game's settings, never to its own (but by settings apply).",
             "  --prep-essential: a game whose Essential is ready is measured before its Complete ends (likewise with",
-            "      KELVAROQ_BENCH_ALLOW_ESSENTIAL=1); the run is marked as an incomplete preparation.",
+            "      OCEANBAY_BENCH_ALLOW_ESSENTIAL=1); the run is marked as an incomplete preparation.",
             "  --json: one JSON object a line (progress, then the result); otherwise text.",
             "  --lang en|fr: the language of this help.",
             "",
@@ -496,7 +496,7 @@ internal static partial class Cli {
         if (reason != null) e["reason_id"] = reason;
         if (JobId != null) AgentStore.JobEvent(JobHome,JobId,Files.Json.Serialize(e));
         if (AsJson) { Out(Files.Json.Serialize(e)); return; }
-        string line = "kelvaroq: " + message + (reason != null ? " [" + reason + "]" : "");
+        string line = "oceanbay: " + message + (reason != null ? " [" + reason + "]" : "");
         if (Sink != null) { Sink(line); return; }
         try { Console.Error.WriteLine(line); Console.Error.Flush(); } catch (IOException) {} catch (ObjectDisposedException) {}
     }

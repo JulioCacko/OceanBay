@@ -9,13 +9,13 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class GuidesChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("guides: " + what); }
     static readonly string[] Expected = {"overview","script-hooks","benchmark","troubleshooting","crash-reports","f10-menu","f10-picture","f10-upscaling",
         "f10-raytracing","f10-quality","f10-panel","f10-controls","f10-sound","recommendations","nvidia-profile"};
     internal static bool LocalFile(string target) {
-        return !String.IsNullOrEmpty(target) && target.IndexOf("://",StringComparison.Ordinal) < 0 && target.IndexOf("kelvaroq.eu",StringComparison.OrdinalIgnoreCase) < 0
+        return !String.IsNullOrEmpty(target) && target.IndexOf("://",StringComparison.Ordinal) < 0 && target.IndexOf("oceanbay.eu",StringComparison.OrdinalIgnoreCase) < 0
             && target.EndsWith(".md",StringComparison.Ordinal);
     }
     internal static void Run(string home) {
@@ -45,7 +45,7 @@ internal static class GuidesChecks {
                 Need(File.Exists(path),topic + suffix + " in the package");
                 string page = File.ReadAllText(path);
                 Need(page.StartsWith("# ",StringComparison.Ordinal) && page.Length > 200,topic + suffix + " starts with its title");
-                Need(page.IndexOf("://",StringComparison.Ordinal) < 0 && page.IndexOf("kelvaroq.eu",StringComparison.OrdinalIgnoreCase) < 0 && page.IndexOf("](/",StringComparison.Ordinal) < 0,
+                Need(page.IndexOf("://",StringComparison.Ordinal) < 0 && page.IndexOf("oceanbay.eu",StringComparison.OrdinalIgnoreCase) < 0 && page.IndexOf("](/",StringComparison.Ordinal) < 0,
                     topic + suffix + ": no web address");
                 Need(page.IndexOf("---",0,Math.Min(page.Length,8),StringComparison.Ordinal) < 0 && !Regex.IsMatch(page,@"^import |<[A-Z][A-Za-z]+[ />]",RegexOptions.Multiline),
                     topic + suffix + ": plain Markdown");
@@ -160,8 +160,8 @@ internal sealed partial class Shell {
                 };
                 var stop = dialog(delegate {
                     shell.ShowReport(new Crash { Game = game, Code = 1, EngineCode = 4, Cause = "device-removed",
-                        Summary = "device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG)", Engine = "kelvaroq 0.1.0 f962b38e",
-                        ReportPath = @"%APPDATA%\Kelvaroq\crash-20261128-101500.txt", Duration = TimeSpan.FromMinutes(42), Detail = Demo.LogTail.Last() });
+                        Summary = "device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG)", Engine = "oceanbay 0.1.0 f962b38e",
+                        ReportPath = @"%APPDATA%\OceanBay\crash-20261128-101500.txt", Duration = TimeSpan.FromMinutes(42), Detail = Demo.LogTail.Last() });
                 });
                 place(stop,shell.T("docsTroubleshooting"),"troubleshooting","the stop's report");
                 need(named(stop,guideName).Count == 0,code + ": the stop's report, troubleshooting only");

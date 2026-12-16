@@ -22,8 +22,8 @@ fn needed(bytes: &[u8]) -> Option<u32> {
 }
 
 fn skipped(get: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
-    get("KELVAROQ_PIPELINE_PRECOMPILE").is_some_and(|v| v == "0")
-        || get("KELVAROQ_SKIP_PRELOAD").is_some_and(|v| v == "1")
+    get("OCEANBAY_PIPELINE_PRECOMPILE").is_some_and(|v| v == "0")
+        || get("OCEANBAY_SKIP_PRELOAD").is_some_and(|v| v == "1")
 }
 
 pub(crate) fn before_play(configure: &impl Fn() -> Result<Command>, extra: &[&str]) -> Result<()> {
@@ -64,11 +64,11 @@ pub(crate) fn before_play(configure: &impl Fn() -> Result<Command>, extra: &[&st
             Ok((progress, close))
         })
     });
-    if std::env::var_os("KELVAROQ_LAUNCHER_UI").is_some_and(|v| v == "1")
-        && std::env::var_os("KELVAROQ_LAUNCHER_DIAGNOSTICS").is_none_or(|v| v != "0")
+    if std::env::var_os("OCEANBAY_LAUNCHER_UI").is_some_and(|v| v == "1")
+        && std::env::var_os("OCEANBAY_LAUNCHER_DIAGNOSTICS").is_none_or(|v| v != "0")
         && let Some(home) = std::env::var_os("APPDATA")
     {
-        let path = std::path::Path::new(&home).join("Kelvaroq/precompile.log");
+        let path = std::path::Path::new(&home).join("OceanBay/precompile.log");
         let _ = std::fs::remove_file(&path);
         if let Ok(mut file) = std::fs::File::options()
             .create_new(true)

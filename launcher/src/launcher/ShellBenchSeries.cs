@@ -8,7 +8,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static readonly string[] SeriesShots = { "bench-series-start", "bench-series", "bench-series-stop" };
 
@@ -134,7 +134,7 @@ internal sealed partial class Shell {
 
     static Benchmark.Series DemoSeries(bool stop = false) {
         double longer = DemoLonger;
-        var s = new Benchmark.Series { Folder = @"%APPDATA%\Kelvaroq\benchmarks\20261207-190000", Rounds = 3, Duration = Math.Round(stop ? 1012 + 2 * longer : 1561 + 4 * longer) };
+        var s = new Benchmark.Series { Folder = @"%APPDATA%\OceanBay\benchmarks\20261207-190000", Rounds = 3, Duration = Math.Round(stop ? 1012 + 2 * longer : 1561 + 4 * longer) };
         var fps = new[]{ 59.4, 58.7, 59.9 };
         for (int k = 1; k <= (stop ? 2 : 3); k++) {
             var r = DemoResult();
@@ -158,7 +158,7 @@ internal sealed partial class Shell {
         var series = DemoSeries();
         foreach (var run in series.Runs) {
             var at = start.AddSeconds(run.Round * 455);
-            var r = new BenchRecord { Folder = @"%APPDATA%\Kelvaroq\benchmarks\20261207-190000\run-" + run.Round.ToString(CultureInfo.InvariantCulture), Status = "complete",
+            var r = new BenchRecord { Folder = @"%APPDATA%\OceanBay\benchmarks\20261207-190000\run-" + run.Round.ToString(CultureInfo.InvariantCulture), Status = "complete",
                 Launcher = "0.3.1-test.18", At = at, Warm = true, Quiet = true, Duration = run.Duration, Fps = run.Overall.Fps, Low1 = run.Overall.Low1, P95 = run.Overall.P95,
                 P99 = run.Overall.P99, Over100 = run.Overall.Over100, Worst = run.Overall.Worst, Series = "20261207-190000", Round = run.Round, Rounds = series.Rounds };
             r.Zones = run.Zones.Select(z => z == null ? (double?)null : z.Fps).ToArray(); r.Route = DemoRoute.Name;

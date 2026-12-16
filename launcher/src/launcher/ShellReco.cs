@@ -8,7 +8,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     Dictionary<string,TuneChange> recoDiff;
     bool recoEdit;

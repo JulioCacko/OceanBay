@@ -4,11 +4,11 @@ using Microsoft.Win32;
 using System;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class AslrPolicy {
-    internal const string Switch = "KELVAROQ_FORCE_BOTTOMUP_ASLR";
+    internal const string Switch = "OCEANBAY_FORCE_BOTTOMUP_ASLR";
     internal static bool Force { get { return Product.Enabled(Switch); } }
-    internal static bool Check { get { return Product.Enabled("KELVAROQ_ASLR_CHECK"); } }
+    internal static bool Check { get { return Product.Enabled("OCEANBAY_ASLR_CHECK"); } }
 
     internal static bool Disabled(object value) {
         var bytes = value as byte[];

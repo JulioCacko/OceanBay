@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SettingsChanged {
     internal const string Other = "other";
     internal const string GroupId = "settings_changed";

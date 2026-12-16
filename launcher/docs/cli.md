@@ -1,8 +1,8 @@
-# kelvaroq-cli: the launcher for scripts and agents
+# oceanbay-cli: the launcher for scripts and agents
 
-`kelvaroq-cli.exe`, beside `OceanBay.exe` in the package, runs the launcher's own work without its window: the same
+`oceanbay-cli.exe`, beside `OceanBay.exe` in the package, runs the launcher's own work without its window: the same
 library, preparation, games and benchmark, with text or JSON output and an exit code a script can trust. For the tools
-available to AI agents through the local MCP server (`kelvaroq-cli mcp`), see [mcp.md](mcp.md).
+available to AI agents through the local MCP server (`oceanbay-cli mcp`), see [mcp.md](mcp.md).
 
 - **One engine on the card at a time.** A command that starts an engine (`prepare`, `warmup`, `launch`, `bench`,
   `settings apply`) refuses (code 4) while an engine runs or the launcher's window is busy with a game, a preparation or
@@ -11,55 +11,55 @@ available to AI agents through the local MCP server (`kelvaroq-cli mcp`), see [m
   `results`, `sessions`, `shots` and `stop` answer while the window is open or a game runs, and never start an engine.
   An agent's `list` gives each game's title and number, never its executable's path.
 - Nothing else starts: no update, notice, tour, upload or background preparation.
-- `kelvaroq-cli <command> --help [--lang en|fr]` prints the full help.
+- `oceanbay-cli <command> --help [--lang en|fr]` prints the full help.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `kelvaroq-cli list [--json]` | The library: number, title, console, shader state. |
-| `kelvaroq-cli prepare <game> [--level essential\|complete] [--console C] [--json]` | Prepares the game's shaders. |
-| `kelvaroq-cli warmup <game> [--console C] [--json]` | The complete preparation, as the launcher does it: on a new installation the hidden pass reads the game's shaders first, then Essential, then the rest. |
-| `kelvaroq-cli launch <game> [--profile P] [--console C] [--json]` | Starts the game and waits for its end. |
-| `kelvaroq-cli bench <game> [--zones 1,2\|all] [--warm] [--profile P] [--console C] [--json]` | The built-in benchmark: every zone, or those given; `--warm` flies them once first, unmeasured. |
-| `kelvaroq-cli bench <game> --sweep <setting> [--values a,b] [--zones 1,2] [--reference-runs 1-5] [--profile P] [--console C] [--json]` | One short run for each value of a setting, against the reference (see "Sweep"). |
-| `kelvaroq-cli bench <game> [--set k=v]... [--matrix M \| --matrix-file -] [options] [--json]` | A matrix of settings (see "Matrix"); `--matrix-file -` reads it on the standard input. |
-| `kelvaroq-cli settings [--scope graphics\|title\|all] [--json]` | The settings' catalogue: keys, values, default, when each applies, the variable that overrides it, its constraints. |
-| `kelvaroq-cli settings get <game> [--json]` | The game's values in effect, the values its file holds that the engine refuses, the settings a variable imposes. |
-| `kelvaroq-cli settings validate - [--json]` | Settings on the standard input checked key by key: a preset, graphics.json's fields, or the catalogue's keys and values (and their constraints). |
-| `kelvaroq-cli settings apply <game> --profile P [--json]` | Writes the profile into the game's own settings, after a backup in `agent\backups\`. The player allows it first in Kelvaroq's dialog. |
-| `kelvaroq-cli settings restore <game> [--backup ID] [--json]` | Puts a backup back (the latest by default). The player allows it first. |
-| `kelvaroq-cli config [--json]` | This PC: cards (VRAM, budget, driver and its date, Resizable BAR, GPU upload heaps, DXR, mesh shaders, SM 6.6), processor (cores, threads, 3D V-Cache), memory and page file, Windows, displays, hardware scheduling, power plan, battery; what the engine saw of each game (`capabilities.json`, filtered). |
-| `kelvaroq-cli status [<game>] [--wait-prep [--timeout S]] [--json]` | What runs (an engine, the window and its state, an agent's job), each game's shaders (`ready`, `partial`, `building`, `needed`), `complete_left`, `prep_incomplete`, the welcome screens passed. `--wait-prep` waits for the game's preparation to end. |
-| `kelvaroq-cli schema [--json]` | The keys of every JSON line, the exit codes, the `reason_id` values, the settings and their constraints. |
-| `kelvaroq-cli changelog [version] [--lang CODE] [--json]` | Read one release's verified notes from the current channel's cache. |
-| `kelvaroq-cli profile list \| show <name> \| save <name> (--from - \| --set k=v...) \| delete <name>` | The agents' profiles, in `agent\profiles\`, apart from the player's presets. Saving and deleting ask the player first. |
-| `kelvaroq-cli results list [--limit N] \| show <id> [--detail full] \| compare <a> <b> \| frames <id> [--zone Z] [--step-ms 100] [--offset N --limit N]` | The benchmarks' results (see "Results"). |
-| `kelvaroq-cli sessions list [--limit N] \| show <id>` | The measured sessions ("Measure this game"). |
-| `kelvaroq-cli shots list <id> \| get <id> <name> [--max-width 1280] [--crop x,y,w,h] \| pair <a> <b>` | A run's captures (see "Captures"). |
-| `kelvaroq-cli stop [--json]` | Stops the AI agent's job under way: it ends with code 5. |
-| `kelvaroq-cli results csv <id> [--offset N] [--limit M] [--json]` | A page of the run's `frames.csv` (1000 lines at most), and where the next starts. |
+| `oceanbay-cli list [--json]` | The library: number, title, console, shader state. |
+| `oceanbay-cli prepare <game> [--level essential\|complete] [--console C] [--json]` | Prepares the game's shaders. |
+| `oceanbay-cli warmup <game> [--console C] [--json]` | The complete preparation, as the launcher does it: on a new installation the hidden pass reads the game's shaders first, then Essential, then the rest. |
+| `oceanbay-cli launch <game> [--profile P] [--console C] [--json]` | Starts the game and waits for its end. |
+| `oceanbay-cli bench <game> [--zones 1,2\|all] [--warm] [--profile P] [--console C] [--json]` | The built-in benchmark: every zone, or those given; `--warm` flies them once first, unmeasured. |
+| `oceanbay-cli bench <game> --sweep <setting> [--values a,b] [--zones 1,2] [--reference-runs 1-5] [--profile P] [--console C] [--json]` | One short run for each value of a setting, against the reference (see "Sweep"). |
+| `oceanbay-cli bench <game> [--set k=v]... [--matrix M \| --matrix-file -] [options] [--json]` | A matrix of settings (see "Matrix"); `--matrix-file -` reads it on the standard input. |
+| `oceanbay-cli settings [--scope graphics\|title\|all] [--json]` | The settings' catalogue: keys, values, default, when each applies, the variable that overrides it, its constraints. |
+| `oceanbay-cli settings get <game> [--json]` | The game's values in effect, the values its file holds that the engine refuses, the settings a variable imposes. |
+| `oceanbay-cli settings validate - [--json]` | Settings on the standard input checked key by key: a preset, graphics.json's fields, or the catalogue's keys and values (and their constraints). |
+| `oceanbay-cli settings apply <game> --profile P [--json]` | Writes the profile into the game's own settings, after a backup in `agent\backups\`. The player allows it first in OceanBay's dialog. |
+| `oceanbay-cli settings restore <game> [--backup ID] [--json]` | Puts a backup back (the latest by default). The player allows it first. |
+| `oceanbay-cli config [--json]` | This PC: cards (VRAM, budget, driver and its date, Resizable BAR, GPU upload heaps, DXR, mesh shaders, SM 6.6), processor (cores, threads, 3D V-Cache), memory and page file, Windows, displays, hardware scheduling, power plan, battery; what the engine saw of each game (`capabilities.json`, filtered). |
+| `oceanbay-cli status [<game>] [--wait-prep [--timeout S]] [--json]` | What runs (an engine, the window and its state, an agent's job), each game's shaders (`ready`, `partial`, `building`, `needed`), `complete_left`, `prep_incomplete`, the welcome screens passed. `--wait-prep` waits for the game's preparation to end. |
+| `oceanbay-cli schema [--json]` | The keys of every JSON line, the exit codes, the `reason_id` values, the settings and their constraints. |
+| `oceanbay-cli changelog [version] [--lang CODE] [--json]` | Read one release's verified notes from the current channel's cache. |
+| `oceanbay-cli profile list \| show <name> \| save <name> (--from - \| --set k=v...) \| delete <name>` | The agents' profiles, in `agent\profiles\`, apart from the player's presets. Saving and deleting ask the player first. |
+| `oceanbay-cli results list [--limit N] \| show <id> [--detail full] \| compare <a> <b> \| frames <id> [--zone Z] [--step-ms 100] [--offset N --limit N]` | The benchmarks' results (see "Results"). |
+| `oceanbay-cli sessions list [--limit N] \| show <id>` | The measured sessions ("Measure this game"). |
+| `oceanbay-cli shots list <id> \| get <id> <name> [--max-width 1280] [--crop x,y,w,h] \| pair <a> <b>` | A run's captures (see "Captures"). |
+| `oceanbay-cli stop [--json]` | Stops the AI agent's job under way: it ends with code 5. |
+| `oceanbay-cli results csv <id> [--offset N] [--limit M] [--json]` | A page of the run's `frames.csv` (1000 lines at most), and where the next starts. |
 
 - `<game>`: its number in `list`, its title, or the path of its executable.
 - `<id>`: `run:<folder>`, `sweep:<folder>`, `sweep:<folder>/step-<n>`, `run:<folder>/run-<k>` (a series' run), as
   `results list` gives them; a capture is `shot:<folder>/<name>`, a job `job:<date>-<time>-<hex>`.
 - `C`: `series-x` or `series-s` (default: the game's own console).
 - `P` (`--profile`): a preset saved in the launcher (its name) or an agent's profile (its name), never a file: an
-  exported preset goes in through Kelvaroq's Profiles, or as an agent's profile (`profile save NAME --from - < file.json`).
+  exported preset goes in through OceanBay's Profiles, or as an agent's profile (`profile save NAME --from - < file.json`).
   For `launch` and `bench` it applies to a copy of the game's settings for this command only; only `settings apply`
   changes the game's own.
 - No command reads a file named on its command line: settings, a profile or a matrix come on the standard input
   (`--from -`, `settings validate -`, `--matrix-file -`), 64 KB at most.
 - The benchmark needs the game prepared (`prepare` or `warmup`) and launched once past its welcome screens.
-- To stop a game or a benchmark, quit the game (Esc during a benchmark), or run `kelvaroq-cli stop` for an agent's job:
+- To stop a game or a benchmark, quit the game (Esc during a benchmark), or run `oceanbay-cli stop` for an agent's job:
   the command ends with code 5.
 
 ## Offline release notes
 
 ```text
-kelvaroq-cli changelog
-kelvaroq-cli changelog 0.3.1-test.42 --lang fr --json
-kelvaroq-cli changelog --help --lang en
+oceanbay-cli changelog
+oceanbay-cli changelog 0.3.1-test.42 --lang fr --json
+oceanbay-cli changelog --help --lang en
 ```
 
 `changelog` looks for the exact installed version. If that version is absent, it returns the first release in the cache
@@ -81,7 +81,7 @@ Profile access failures return 1. Invalid arguments return 2. A missing cache, a
 returns 3 (`not_found`).
 An invalid signature, malformed cache or wrong channel returns 6 without notes. The same code covers an
 oversized cache (`too_large`), a link (`outside_root`) or an invalid cached version (`bad_id`).
-Set `KELVAROQ_CLI_CHANGELOG=0` to remove the command from the list, help and schema and reject it as unknown.
+Set `OCEANBAY_CLI_CHANGELOG=0` to remove the command from the list, help and schema and reject it as unknown.
 It is enabled by default.
 
 ## Exit codes
@@ -101,13 +101,13 @@ It is enabled by default.
 ## Errors and reasons
 
 An error is one line: `{"event":"error","message":"...","reason_id":"..."}` with `--json` (`reason_id` only when the
-refusal has one), else `kelvaroq: <message> [<reason_id>]` on standard error. An agent reads the `reason_id`, never the
+refusal has one), else `oceanbay: <message> [<reason_id>]` on standard error. An agent reads the `reason_id`, never the
 message. The list is closed:
 
 | reason_id | When |
 | --- | --- |
 | `agent_disabled` | AI agents are off (Settings › AI agents): every job and every read with `--origin agent`, the schema aside. |
-| `agent_unavailable` | AI agents are closed on this PC (`KELVAROQ_MCP=0`). |
+| `agent_unavailable` | AI agents are closed on this PC (`OCEANBAY_MCP=0`). |
 | `consent_refused` | The player refused, or did not allow agents to see the captures. |
 | `consent_timeout` | No answer within 120 s: a refusal. |
 | `on_battery` | The PC runs on its battery. |
@@ -130,12 +130,12 @@ message. The list is closed:
 | `intake_not_ready` | No command gives it since sending was removed (test.46). |
 | `not_found` | No such run, capture, profile, session, game or cached release notes. |
 | `bad_id` | Not an id of its kind. |
-| `outside_root` | A path outside the Kelvaroq folder, or through a link. |
+| `outside_root` | A path outside the OceanBay folder, or through a link. |
 | `too_large` | A file over its cap (results 2 MB, an image 16 MB, an input 64 KB, a signed changelog 4 MiB). |
 | `not_comparable` | Two runs of another route, save, version, driver, console or output. |
 | `no_job` | No agent job under way. |
-| `profile_changes_disabled` | `KELVAROQ_CLI_PROFILE_CHANGES=0`: profile and settings changes refused before any question. |
-| `output_disabled` | `KELVAROQ_CLI_BENCH_OUTPUT=0`: `bench` and `launch --profile` refused. |
+| `profile_changes_disabled` | `OCEANBAY_CLI_PROFILE_CHANGES=0`: profile and settings changes refused before any question. |
+| `output_disabled` | `OCEANBAY_CLI_BENCH_OUTPUT=0`: `bench` and `launch --profile` refused. |
 | `job_store_unavailable` | The job's folder could not be reserved in `agent\jobs` (30 jobs under way or a folder refused). |
 
 ## JSON (`--json`)
@@ -146,7 +146,7 @@ One JSON object a line on standard output, each with an `"event"`, the last one 
 `game` (a matrix's game, and `list`'s games), `plan` (a matrix), `job` (an agent's job: its `job_id`), `warning`,
 `notice` (the launcher's own message, in its language), `setting` (settings), `config`, `status`, `schema`, `changelog`, `run`
 (results list), `session`, `shot`, `profile`, `result`, `error`. `start` and `result` carry `"schema": 1`: within it,
-fields are added, never renamed, removed or given another meaning. `kelvaroq-cli schema --json` lists every line's keys.
+fields are added, never renamed, removed or given another meaning. `oceanbay-cli schema --json` lists every line's keys.
 Without `--json`, errors go to standard error. Redirected (a pipe, a file), both are UTF-8 without a byte-order mark.
 
 **bench** result: `schema`, `command` (`"bench"`), `mode` (`"run"`), `game`, `console`, `profile`, `status`
@@ -244,7 +244,7 @@ and a folder a game, `step-<n>\`.
   `env_overrides`, `sendable`.
 - `results show <id>` gives `results.json` (its summary; `--detail full`: all of it), the settings applied
   (`bench-settings.json`), the marks, `pipelines.jsonl` counted (its first lines with `--detail full`), the number of
-  captures and the run's files. Paths are masked (`%KELVAROQ%`, `%USERPROFILE%`); a file over 2 MB is refused
+  captures and the run's files. Paths are masked (`%OCEANBAY%`, `%USERPROFILE%`); a file over 2 MB is refused
   (`too_large`).
 - `results frames <id>` reads the run's `frames.csv`: the frame times in slices of `--step-ms` (least, mean, most),
   a histogram, every stutter over 50 and 100 ms with its zone and phase, the card's clocks (`gpu-clocks.csv`) and the
@@ -270,24 +270,24 @@ Every file the command line reads or writes stays in the launcher's folder (`ben
 `presets`, `agent`, `cli`): a path through a link, a junction, a share or a device, or with a part `..`, is refused
 (`outside_root`) before anything is opened. A file is opened as itself, never through a link, and its final path, as
 Windows resolves it, must be the one asked; a file with another name for its data (a hard link) is neither read nor
-written; the folders written into are held open until the writing ends. A Kelvaroq folder that is itself a link has
+written; the folders written into are held open until the writing ends. A OceanBay folder that is itself a link has
 no root: everything is refused.
 
-Three switches, on by default: `KELVAROQ_CLI_CREATE_DIRS=0` makes no folder, `KELVAROQ_CLI_PROFILE_CHANGES=0` refuses
+Three switches, on by default: `OCEANBAY_CLI_CREATE_DIRS=0` makes no folder, `OCEANBAY_CLI_PROFILE_CHANGES=0` refuses
 `profile save`, `profile delete`, `settings apply` and `settings restore` before any question, and
-`KELVAROQ_CLI_BENCH_OUTPUT=0` refuses `bench` and `launch --profile`.
+`OCEANBAY_CLI_BENCH_OUTPUT=0` refuses `bench` and `launch --profile`.
 
 ## AI agents
 
 The MCP server passes the hidden `--origin agent` and its session's own `--owner`. Then:
 
-- AI agents must be on in Settings › AI agents (off by default; `KELVAROQ_MCP=0`
+- AI agents must be on in Settings › AI agents (off by default; `OCEANBAY_MCP=0`
   closes them): off, every command but `schema` is refused (`agent_disabled`), nothing read and nothing written.
 - A session sees and stops its own jobs only: `status --job <id> [--cursor N] [--wait S]` (the job's state and its
-  events after the cursor, waited for up to S seconds), `stop --job <id>`. The player's own `kelvaroq-cli stop` stops
+  events after the cursor, waited for up to S seconds), `stop --job <id>`. The player's own `oceanbay-cli stop` stops
   whatever job runs.
 - Every job (a benchmark, a preparation, `settings apply`, `settings restore`) and every profile saved or deleted asks
-  the player first in Kelvaroq's own dialog: the game, the settings changed (a profile's own, as shown, is what goes
+  the player first in OceanBay's own dialog: the game, the settings changed (a profile's own, as shown, is what goes
   in), the games and minutes, and that the game takes the screen. Refuse is the default; no answer in
   120 s is a refusal (code 7).
 - Refused without a question: on battery, a program in full screen, the session locked, the processor more than 15 %
@@ -297,28 +297,28 @@ The MCP server passes the hidden `--origin agent` and its session's own `--owner
 - An idle launcher window steps aside (`agent\agent-run.request`, 20 s at most) and opens again on its page at the end; one
   busy with a game or a benchmark refuses (`window_busy`), one preparing refuses (`prep_running`).
 - During the job a banner says the step, the minutes left and offers Stop (hidden while a flight is measured).
-  Opening Kelvaroq asks whether to stop the job; a start from Steam stops it (`player_wants_to_play`).
+  Opening OceanBay asks whether to stop the job; a start from Steam stops it (`player_wants_to_play`).
 - Every agent command is written in `agent\audit.jsonl`: the command, its arguments in short (option names, ids,
   numbers, setting keys and offered values; any other word as `<text>`), the consent's answer, the exit code, the time it took. Settings › AI agents shows it.
 
 ## Files
 
-Results stay in the launcher's folder, `%APPDATA%\Kelvaroq\benchmarks\`: a run in `<date>\` (its `results.json`, as
+Results stay in the launcher's folder, `%APPDATA%\OceanBay\benchmarks\`: a run in `<date>\` (its `results.json`, as
 the window's, its `frames.csv`, `cli-marks.json` for a command line's run), a sweep in `<date>-sweep\` (`sweep.json`,
 and a folder a game, `step-<n>\`), a matrix in `<date>-sweep\` too (`matrix.json`). The agents' own folder is
-`%APPDATA%\Kelvaroq\agent\`: `profiles\`, `backups\`, `view\`, `jobs\` (the 30 newest), `audit.jsonl`; the command line's own
+`%APPDATA%\OceanBay\agent\`: `profiles\`, `backups\`, `view\`, `jobs\` (the 30 newest), `audit.jsonl`; the command line's own
 work in `cli\`, removed after.
 
 ## Examples
 
 ```
-kelvaroq-cli list --json
-kelvaroq-cli status 1 --wait-prep --timeout 3600
-kelvaroq-cli warmup 1
-kelvaroq-cli bench 1 --zones 1,2 --json
-kelvaroq-cli bench 1 --sweep reflex --json
-kelvaroq-cli bench 1 --sweep upscaler_mode --values "performance,ultra performance" --profile "4K RT" --reference-runs 3
-kelvaroq-cli bench 1 --set upscaler=dlss --matrix "upscaler_mode=quality,balanced,performance" --dry-run --json
-kelvaroq-cli results frames run:20261209-120000 --zone 2 --step-ms 250 --json
-kelvaroq-cli shots get run:20261209-120000 zone2-12h-q1 --crop 640,360,640,360
+oceanbay-cli list --json
+oceanbay-cli status 1 --wait-prep --timeout 3600
+oceanbay-cli warmup 1
+oceanbay-cli bench 1 --zones 1,2 --json
+oceanbay-cli bench 1 --sweep reflex --json
+oceanbay-cli bench 1 --sweep upscaler_mode --values "performance,ultra performance" --profile "4K RT" --reference-runs 3
+oceanbay-cli bench 1 --set upscaler=dlss --matrix "upscaler_mode=quality,balanced,performance" --dry-run --json
+oceanbay-cli results frames run:20261209-120000 --zone 2 --step-ms 250 --json
+oceanbay-cli shots get run:20261209-120000 zone2-12h-q1 --crop 640,360,640,360
 ```

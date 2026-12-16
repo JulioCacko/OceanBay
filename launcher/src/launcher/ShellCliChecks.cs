@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void CliChecks(string root,string home) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("cliCommands: " + what); };

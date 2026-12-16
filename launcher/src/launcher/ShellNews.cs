@@ -9,7 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     ChangelogFile changelog;
     string newsQuery = "";
@@ -139,7 +139,7 @@ internal sealed partial class Shell {
             version = v, date = date, channel = "testers",
             highlights = new Dictionary<string,ChangelogHighlights> { { locale.Code, new ChangelogHighlights { title = title, items = nw.Concat(imp).Take(5).ToList() } } },
             notes = new Dictionary<string,ChangelogNotes> { { locale.Code, new ChangelogNotes { @new = nw.ToList(), improved = imp.ToList(), @fixed = fix.ToList(), known = known.ToList() } } } };
-        return new ChangelogFile { format = "kelvaroq-changelog", version = 1, product = "kelvaroq", channel = "testers", releases = new List<ChangelogRelease> {
+        return new ChangelogFile { format = "oceanbay-changelog", version = 1, product = "oceanbay", channel = "testers", releases = new List<ChangelogRelease> {
             make(Product.Version,"2026-12-07",T("demoNewsTitle1"),T("demoNewsNew1").Split('|'),T("demoNewsImproved1").Split('|'),T("demoNewsFixed1").Split('|'),T("demoNewsKnown1").Split('|')),
             make("0.3.1-test.8","2026-12-06",T("demoNewsTitle2"),T("demoNewsNew2").Split('|'),T("demoNewsImproved2").Split('|'),T("demoNewsFixed2").Split('|'),new string[0]),
             make("0.3.1-test.7","2026-12-06",T("demoNewsTitle3"),T("demoNewsNew3").Split('|'),new string[0],T("demoNewsFixed3").Split('|'),new string[0]) } };

@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void SettingsDocChecks(string home) {
         const string S = "settingsDoc";
@@ -25,9 +25,9 @@ internal sealed partial class Shell {
         string package = Path.Combine(home,"settingsDoc-package"), inside = Path.Combine(package,"docs");
         Directory.CreateDirectory(inside);
         need(Mods.Guide(package,"en","settings") == null && Mods.Guide(null,"fr","settings") == null,"none in a build folder");
-        File.WriteAllText(Path.Combine(inside,"settings.md"),"# Kelvaroq settings files\n");
+        File.WriteAllText(Path.Combine(inside,"settings.md"),"# OceanBay settings files\n");
         need(Mods.Guide(package,"fr","settings") == Path.Combine(inside,"settings.md") && Mods.Guide(package,"en","settings") == Path.Combine(inside,"settings.md"),"English when the French is missing");
-        File.WriteAllText(Path.Combine(inside,"settings.fr.md"),"# Fichiers de réglages de Kelvaroq\n");
+        File.WriteAllText(Path.Combine(inside,"settings.fr.md"),"# Fichiers de réglages de OceanBay\n");
         need(Mods.Guide(package,"fr","settings") == Path.Combine(inside,"settings.fr.md") && Mods.Guide(package,"de","settings") == Path.Combine(inside,"settings.md"),"French in French");
         need(Mods.Guide(package,"en") == null,"the mods guide is another file");
         UiContext();

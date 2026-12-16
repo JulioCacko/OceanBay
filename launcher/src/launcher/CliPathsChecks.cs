@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliPathsChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("cliPaths: " + what); }
     const string Token = "OUTSIDE-TOKEN", OwnerA = "0123456789abcdef0123456789abcdef", OwnerB = "fedcba9876543210fedcba9876543210";
@@ -32,12 +32,12 @@ internal static class CliPathsChecks {
     static void Checks(string root,string home) {
         var lines = new List<string>();
         string outside = Path.Combine(root,"outside"); Directory.CreateDirectory(outside);
-        File.WriteAllText(Path.Combine(outside,"results.json"),"{\"format\":\"kelvaroq-virage-results\",\"status\":\"complete\",\"note\":\"" + Token + "\"}");
-        File.WriteAllText(Path.Combine(outside,BenchCaptures.ManifestFile),"{\"format\":\"kelvaroq-bench-shots\",\"version\":1,\"shots\":[{\"file\":\"zone1-12h-q1.jpg\",\"zone\":1,\"checkpoint\":\"" + Token + "\"}]}");
+        File.WriteAllText(Path.Combine(outside,"results.json"),"{\"format\":\"oceanbay-virage-results\",\"status\":\"complete\",\"note\":\"" + Token + "\"}");
+        File.WriteAllText(Path.Combine(outside,BenchCaptures.ManifestFile),"{\"format\":\"oceanbay-bench-shots\",\"version\":1,\"shots\":[{\"file\":\"zone1-12h-q1.jpg\",\"zone\":1,\"checkpoint\":\"" + Token + "\"}]}");
         File.WriteAllText(Path.Combine(outside,"secret.txt"),Token);
         string runs = Benchmark.Runs(home);
         string run = Path.Combine(runs,"20261209-120000"); Directory.CreateDirectory(run);
-        File.WriteAllText(Path.Combine(run,"results.json"),"{\"format\":\"kelvaroq-virage-results\",\"status\":\"complete\"}");
+        File.WriteAllText(Path.Combine(run,"results.json"),"{\"format\":\"oceanbay-virage-results\",\"status\":\"complete\"}");
         var prefs = new Preferences { onboarded = true, language = "en", agentOn = false };
         prefs.library.Add(new GameEntry { path = Path.Combine(outside,"title.exe"), title = "Stand-in", console = "series-x", shaders = "ready" });
         prefs.Write(home);
@@ -77,11 +77,11 @@ internal static class CliPathsChecks {
         CliShots.AllowedProbe = () => true;
         AgentPolicy.Ask asked = null; string answer = "refused";
         AgentPolicy.ConsentProbe = ask => { asked = ask; return answer; };
-        string changesOption = "KELVAROQ_CLI_PROFILE_CHANGES", savedChanges = Environment.GetEnvironmentVariable(changesOption);
+        string changesOption = "OCEANBAY_CLI_PROFILE_CHANGES", savedChanges = Environment.GetEnvironmentVariable(changesOption);
         try {
             Environment.SetEnvironmentVariable(changesOption,"0");
             Need(CliGate.Pass(AgentReq(OwnerA,"profile","save","Fast","--set","upscaler=fsr"),home,new string[0]) == Cli.Refused
-                && Cli.LastReason == "profile_changes_disabled" && asked == null,"KELVAROQ_CLI_PROFILE_CHANGES=0: profile changes refused before any question");
+                && Cli.LastReason == "profile_changes_disabled" && asked == null,"OCEANBAY_CLI_PROFILE_CHANGES=0: profile changes refused before any question");
         } finally { Environment.SetEnvironmentVariable(changesOption,savedChanges); }
         var save = AgentReq(OwnerA,"profile","save","Fast","--set","upscaler=fsr");
         Need(Said(lines,() => CliGate.Pass(save,home,new string[0])) == Cli.Consent && asked != null && asked.Kind == "profile-save" && asked.Profile == "Fast" && asked.Changes.Contains("upscaler=fsr"),
@@ -175,11 +175,11 @@ internal static class CliPathsChecks {
             File.Delete(audit);
         } else Console.WriteLine("cliPaths: no hard link made here (mklink /H): that case not run");
 
-        string outputOption = "KELVAROQ_CLI_BENCH_OUTPUT", savedOutput = Environment.GetEnvironmentVariable(outputOption);
+        string outputOption = "OCEANBAY_CLI_BENCH_OUTPUT", savedOutput = Environment.GetEnvironmentVariable(outputOption);
         try {
             Environment.SetEnvironmentVariable(outputOption,"0");
             foreach (var request in new[]{Req("bench","1"),AgentReq(OwnerA,"bench","1"),Req("launch","1","--profile","Fast")})
-                Need(CliGate.Pass(request,home,new string[0]) == Cli.Refused && Cli.LastReason == "output_disabled","KELVAROQ_CLI_BENCH_OUTPUT=0: output refused before admission");
+                Need(CliGate.Pass(request,home,new string[0]) == Cli.Refused && Cli.LastReason == "output_disabled","OCEANBAY_CLI_BENCH_OUTPUT=0: output refused before admission");
             Need(CliGate.Pass(Req("bench","1","--dry-run"),home,new string[0]) == Cli.Ok,"planning with output disabled");
             Environment.SetEnvironmentVariable(outputOption,null);
             Need(CliGate.Pass(Req("bench","1"),home,new string[0]) == Cli.Ok,"output on by default: a local benchmark admitted");
@@ -204,11 +204,11 @@ internal static class CliPathsChecks {
         string pictures = Path.Combine(root,"pictures"); Directory.CreateDirectory(pictures);
         for (int k = 0; k < 70; k++) File.WriteAllText(Path.Combine(pictures,"photo" + k + ".jpg"),"a picture");
         string run2 = Path.Combine(runs,"20261209-140000"); Directory.CreateDirectory(Path.Combine(run2,BenchCaptures.FolderName));
-        File.WriteAllText(Path.Combine(run2,"results.json"),"{\"format\":\"kelvaroq-virage-results\",\"status\":\"complete\"}");
+        File.WriteAllText(Path.Combine(run2,"results.json"),"{\"format\":\"oceanbay-virage-results\",\"status\":\"complete\"}");
         var jpeg = new System.Windows.Media.Imaging.JpegBitmapEncoder();
         jpeg.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(System.Windows.Media.Imaging.BitmapSource.Create(64,36,96,96,System.Windows.Media.PixelFormats.Bgr32,null,new byte[64 * 36 * 4],64 * 4)));
         using (var f = File.Create(Path.Combine(run2,BenchCaptures.FolderName,"zone1-12h-q1.jpg"))) jpeg.Save(f);
-        File.WriteAllText(Path.Combine(run2,BenchCaptures.FolderName,BenchCaptures.ManifestFile),"{\"format\":\"kelvaroq-bench-shots\",\"version\":1,\"shots\":[{\"file\":\"zone1-12h-q1.jpg\",\"zone\":1,\"checkpoint\":\"quarter\",\"hour\":12}]}");
+        File.WriteAllText(Path.Combine(run2,BenchCaptures.FolderName,BenchCaptures.ManifestFile),"{\"format\":\"oceanbay-bench-shots\",\"version\":1,\"shots\":[{\"file\":\"zone1-12h-q1.jpg\",\"zone\":1,\"checkpoint\":\"quarter\",\"hour\":12}]}");
         string view = AgentStore.Sub(home,AgentStore.View);
         if (Directory.Exists(view)) Directory.Delete(view,true);
         Need(Gated(lines,AgentReq(OwnerA,"shots","get","run:20261209-140000","zone1-12h-q1","--inline"),home) == Cli.Ok && lines.Any(l => l.Contains("\"data\":\"/9j/")) && !Directory.Exists(view),
@@ -272,9 +272,9 @@ internal static class CliPathsChecks {
         string sweep = Path.Combine(runs,"20261209-150000-sweep");
         foreach (var step in new[]{"step-1","step-2","step-x"}) {
             Directory.CreateDirectory(Path.Combine(sweep,step));
-            File.WriteAllText(Path.Combine(sweep,step,"results.json"),"{\"format\":\"kelvaroq-virage-results\",\"status\":\"complete\",\"started_utc\":\"2026-12-09T15:00:00Z\"}");
+            File.WriteAllText(Path.Combine(sweep,step,"results.json"),"{\"format\":\"oceanbay-virage-results\",\"status\":\"complete\",\"started_utc\":\"2026-12-09T15:00:00Z\"}");
         }
-        File.WriteAllText(Path.Combine(sweep,CliBench.SweepFile),"{\"format\":\"kelvaroq-cli-sweep\",\"version\":1,\"result\":{\"status\":\"done\"}}");
+        File.WriteAllText(Path.Combine(sweep,CliBench.SweepFile),"{\"format\":\"oceanbay-cli-sweep\",\"version\":1,\"result\":{\"status\":\"done\"}}");
         Need(CliResults.All(home,1).Count == 1 && CliResults.All(home,50).Count(row => (row["id"] as string ?? "").StartsWith("sweep:20261209-150000-sweep/",StringComparison.Ordinal)) == 2,
             "results list: --limit 1 one row; step-x left out");
 
@@ -304,12 +304,12 @@ internal static class CliPathsChecks {
 
     static void CheckHeldParents(string home) {
         string parent = Path.Combine(home,"cli","held-check"), moved = parent + "-moved";
-        string option = "KELVAROQ_CLI_CREATE_DIRS", saved = Environment.GetEnvironmentVariable(option);
+        string option = "OCEANBAY_CLI_CREATE_DIRS", saved = Environment.GetEnvironmentVariable(option);
         try {
             Environment.SetEnvironmentVariable(option,"0");
             bool refused = false;
             try { using (Confined.Make(home,parent)) { } } catch (IOException) { refused = true; }
-            Need(refused && !Directory.Exists(parent),"KELVAROQ_CLI_CREATE_DIRS=0: creation disabled leaves no directory");
+            Need(refused && !Directory.Exists(parent),"OCEANBAY_CLI_CREATE_DIRS=0: creation disabled leaves no directory");
             Environment.SetEnvironmentVariable(option,null);
             using (var child = Confined.Make(home,Path.Combine(parent,"child"))) {
                 bool blocked = false;

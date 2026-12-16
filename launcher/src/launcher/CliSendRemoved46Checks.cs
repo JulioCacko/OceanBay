@@ -5,7 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliSendRemoved46Checks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("cliSendRemoved46: " + what); }
     internal static void Run(string home) {
@@ -37,7 +37,7 @@ internal static class CliSendRemoved46Checks {
                     var said = Files.Json.Deserialize<Dictionary<string,object>>(lines[0]);
                     Need(said != null && said.Get("event") as string == "error" && said.Get("message") as string == Cli.SendRemoved && !said.ContainsKey("reason_id"),
                         what + ": " + lines[0]);
-                } else Need(lines[0] == "kelvaroq: " + Cli.SendRemoved,what + ": " + lines[0]);
+                } else Need(lines[0] == "oceanbay: " + Cli.SendRemoved,what + ": " + lines[0]);
                 lines.Clear();
                 Need(CliGate.Pass(r,home,args) == Cli.Usage && lines.Count == 1 && lines[0].Contains(Cli.SendRemoved),what + ": the gate (" + String.Join(" | ",lines) + ")");
             }

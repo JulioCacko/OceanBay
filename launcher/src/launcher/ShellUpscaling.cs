@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static string When(string key) {
         string effect;
@@ -145,7 +145,7 @@ internal sealed partial class Shell {
         } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
     }
     void DlssPresetRow(Panel card,GraphicsSettings g,bool edit,bool dlss) {
-        string presetForced = !String.IsNullOrEmpty(Environment.GetEnvironmentVariable("KELVAROQ_DLSS_PRESET")) ? GameMenu.Format(M("menu.status.forced"),"KELVAROQ_DLSS_PRESET") : null;
+        string presetForced = !String.IsNullOrEmpty(Environment.GetEnvironmentVariable("OCEANBAY_DLSS_PRESET")) ? GameMenu.Format(M("menu.status.forced"),"OCEANBAY_DLSS_PRESET") : null;
         string presetLock = presetForced ?? (dlss ? null : T("upscalerMenuNoDlss"));
         Opt(card,M("panel.dlss_preset"),When("dlss_preset"),M("panel.help.dlss_preset"),Segmented(M("panel.dlss_preset"),
             GameMenu.Presets.Select(p => p == "default" ? M("menu.hint.default") : p == "recommended" ? M("menu.dlss_preset.recommended") : p.ToUpperInvariant()).ToArray(),
@@ -204,7 +204,7 @@ internal sealed partial class Shell {
         return nvidia ? Math.Max(0,Array.IndexOf(GraphicsSettings.Reflexes,reflex)) : 0;
     }
     static bool AntiLagReporting {
-        get { return Environment.GetEnvironmentVariable("KELVAROQ_ANTILAG2_STATUS") != "0"; }
+        get { return Environment.GetEnvironmentVariable("OCEANBAY_ANTILAG2_STATUS") != "0"; }
     }
     string AntiLagSample(Dictionary<string,object> caps) {
         return AntiLagReporting ? EngineOffer.AntiLagState(caps,CapabilitiesStale()) : null;
@@ -228,12 +228,12 @@ internal sealed partial class Shell {
         if (state != null) {
             string key = state == "on" || state == "off" ? state : state == "unavailable" ? "unknown" : "menu.antilag." + state;
             string label = M("menu.antilag.sample") + " · " + M(key);
-            if (state == "bypassed") label += " (KELVAROQ_ANTILAG2=0)";
+            if (state == "bypassed") label += " (OCEANBAY_ANTILAG2=0)";
             note = Text(label,12.5,P(locked ? "Amber" : "Muted"));
             note.Margin = new Thickness(0,6,0,0);
         }
         var warning = Text(T("antiLagAdvice"),13,P("Amber"));
-        bool warn = Product.Enabled("KELVAROQ_ANTILAG_WARNING");
+        bool warn = Product.Enabled("OCEANBAY_ANTILAG_WARNING");
         warning.Visibility = warn && !locked && g.AntiLag ? Visibility.Visible : Visibility.Collapsed;
         var notes = new StackPanel();
         if (note != null) notes.Children.Add(note);

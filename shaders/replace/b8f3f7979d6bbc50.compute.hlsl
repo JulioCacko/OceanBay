@@ -26,7 +26,7 @@
 // element (dword c of table 1 +0x20) + dword 800 + c + dword c * 32 + w + its count below (0x1060-0x110c).
 // The program writes memory there alone.
 //
-// Unless KELVAROQ_CUT_WIDE_TILES is defined, the word stored is the widened one (kelvaroq_shader::wide_tiles):
+// Unless OCEANBAY_CUT_WIDE_TILES is defined, the word stored is the widened one (ocean_bay_shader::wide_tiles):
 // x | (y << 9) | (word << 16 with bit 16 cleared), so that a render wider than 4096 pixels keeps its tiles past
 // x = 255 apart; the decodes of the 32 programs that read the lists take it, in their replacements and in
 // their translations alike.
@@ -299,10 +299,10 @@ void main(uint3 group_id : SV_GroupID)
         uint fe = list_word(table1, 32u);
         uint fs = view_shift(fe);
         RWByteAddressBuffer fv = ResourceDescriptorHeap[min(fe, NULL_SLOT)];
-#ifdef KELVAROQ_CUT_WIDE_TILES
+#ifdef OCEANBAY_CUT_WIDE_TILES
         uint value = (y << 8u) | x | (word << 16u);
 #else
-        // The widened tile word (kelvaroq_shader::wide_tiles): x on bits 0-8, y on 9-16, flags 1-15
+        // The widened tile word (ocean_bay_shader::wide_tiles): x on bits 0-8, y on 9-16, flags 1-15
         // on 17-31; bit 0, set on every listed tile, left for the readers to put back.
         uint value = x | (y << 9u) | ((word << 16u) & 0xfffe0000u);
 #endif

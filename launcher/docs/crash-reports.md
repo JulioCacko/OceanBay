@@ -4,7 +4,7 @@ Find the logs, read what the launcher says after a stop, and save a report you c
 
 ## Where the logs are
 
-Everything is in `%APPDATA%\Kelvaroq`: Settings › Diagnostics › **Logs folder** › **Open**.
+Everything is in `%APPDATA%\OceanBay`: Settings › Diagnostics › **Logs folder** › **Open**.
 
 | File | Content |
 | --- | --- |
@@ -18,7 +18,7 @@ Everything is in `%APPDATA%\Kelvaroq`: Settings › Diagnostics › **Logs folde
 | `launcher-crash-<date>.txt` | the launcher's own crash report |
 | `benchmarks\<date>\` | each benchmark run, with the benchmark's and ScriptHook's logs |
 
-The 20 most recent crash reports are kept, each with its snapshot; older ones are deleted. Saves, caches and mods live in `%LOCALAPPDATA%\Kelvaroq`.
+The 20 most recent crash reports are kept, each with its snapshot; older ones are deleted. Saves, caches and mods live in `%LOCALAPPDATA%\OceanBay`.
 
 ## Diagnostics settings
 
@@ -30,7 +30,7 @@ Settings › **Diagnostics**:
 | **Session log** | keeps the last two games' logs, for crash reports. On by default |
 | **Journal window** | opens the Journal with each game. Off by default; **Open** shows it now |
 | **Detailed graphics card diagnostics** | for lost graphics cards: the report then says what the card was doing. Slower; off by default |
-| **Logs folder** | **Open** shows `%APPDATA%\Kelvaroq` |
+| **Logs folder** | **Open** shows `%APPDATA%\OceanBay` |
 | **Clear the logs** | deletes the logs and crash reports; settings, saves and caches stay |
 
 From a command prompt, `OceanBay.exe --dump-logs [folder]` saves the diagnostics without opening the window.
@@ -91,7 +91,7 @@ What to do for each cause: [Troubleshooting](troubleshooting.md).
 ```
 cause: crash|device-removed|hang|out-of-memory|unsupported|other
 code: 0x…
-engine: kelvaroq <version> <commit>
+engine: oceanbay <version> <commit>
 console: series-x|series-s
 time: <date and time, UTC>
 summary: <one sentence>
@@ -115,13 +115,13 @@ Mods that cause stops: [Mods](mods.md).
 | **Shader preparation logs** | preparation results and the engine's messages |
 | **Launcher log** | launcher starts, sessions and the engine profile used |
 | **Performance monitor export** | the latest CSV saved from the monitor |
-| **System summary** | GPU, driver, Windows, memory, the PC check, Kelvaroq's and the game's settings |
+| **System summary** | GPU, driver, Windows, memory, the PC check, OceanBay's and the game's settings |
 
 From the flag or a game's page, the engine log, the shader preparation logs, the launcher log and the system summary are ticked. After a stop, and in **Create a diagnostics report** (Settings › Diagnostics), every part found is ticked.
 
 1. Tick what you saw (Black areas, Stutter, Flicker, Sound, Crash) and describe it under **Describe the problem (optional)**, or **What were you doing? (optional)** after a stop. Leave out anything personal.
 2. Choose the parts.
-3. **Save report…** writes one ZIP in a folder you choose; its `README.txt` lists what was left out. **Show in folder** then shows it, and **Logs folder** opens `%APPDATA%\Kelvaroq`.
+3. **Save report…** writes one ZIP in a folder you choose; its `README.txt` lists what was left out. **Show in folder** then shows it, and **Logs folder** opens `%APPDATA%\OceanBay`.
 4. To ask for help, attach the ZIP yourself to your message in the testers' space. Sharing it is your choice: it is a plain ZIP you can read first.
 
 Reports that an earlier version kept for sending stay on this PC and are never sent.

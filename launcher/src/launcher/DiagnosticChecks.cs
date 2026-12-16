@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class DiagnosticChecks {
     static void Require(bool ok,string reason) { if (!ok) throw new InvalidOperationException(reason); }
     static Dictionary<string,string> Read(string zip) {
@@ -31,7 +31,7 @@ internal static class DiagnosticChecks {
         var first = Diagnostics.Write(home,p,app,dest,system,privacy,4096);
         var missing = Read(first);
         Require(missing.Count == 3 && missing["system.txt"].Contains("GPU: unknown") && missing["README.txt"].Contains("defaults"),"missing hardware or folders");
-        Require(Regex.IsMatch(Path.GetFileName(first),@"^kelvaroq-diagnostics-\d{8}-\d{6}\.zip$"),"filename");
+        Require(Regex.IsMatch(Path.GetFileName(first),@"^oceanbay-diagnostics-\d{8}-\d{6}\.zip$"),"filename");
         Directory.CreateDirectory(app);
         string temp = Path.Combine(p.data,"12345678","temp"), pipelines = Path.Combine(p.cache,"pipelines");
         Directory.CreateDirectory(temp); Directory.CreateDirectory(pipelines);
@@ -51,12 +51,12 @@ internal static class DiagnosticChecks {
         File.WriteAllText(Path.Combine(pipelines,"precompiled-v1.txt"),"precompiled 123");
         File.WriteAllText(Path.Combine(home,"session.log"),"frame 24");
         var launch = new System.Diagnostics.ProcessStartInfo();
-        launch.EnvironmentVariables["KELVAROQ_WIDE_THREADS"] = "7";
+        launch.EnvironmentVariables["OCEANBAY_WIDE_THREADS"] = "7";
         Diagnostics.RecordLaunch(home,p,launch);
         File.WriteAllText(Path.Combine(home,"precompile.log"),"precompile total=14");
-        File.WriteAllText(Path.Combine(app,"kelvaroq-1-1.csv"),"frame,draws\n1,999");
-        File.SetLastWriteTimeUtc(Path.Combine(app,"kelvaroq-1-1.csv"),DateTime.UtcNow.AddDays(-1));
-        File.WriteAllText(Path.Combine(app,"kelvaroq-2-2.csv"),"frame,draws\n2,3");
+        File.WriteAllText(Path.Combine(app,"oceanbay-1-1.csv"),"frame,draws\n1,999");
+        File.SetLastWriteTimeUtc(Path.Combine(app,"oceanbay-1-1.csv"),DateTime.UtcNow.AddDays(-1));
+        File.WriteAllText(Path.Combine(app,"oceanbay-2-2.csv"),"frame,draws\n2,3");
         string zip = Diagnostics.Write(home,p,app,dest,profile.Replace('\\','/') + " sample-host",privacy,4096);
         Require(zip != first && File.Exists(first),"no replacement on collision");
         var files = Read(zip);
@@ -64,7 +64,7 @@ internal static class DiagnosticChecks {
         Require(files.Count == 10 && files.Keys.Count(k => k.StartsWith("logs/crash-")) == 2,"eligible sources");
         Require(files["system.txt"].Contains("%USERPROFILE%") && files["config/settings.json"].Contains("%USERPROFILE%"),"profile masking");
         Require(files["logs/monitor.csv"] == "frame,draws\n2,3\n" && all.Contains("exception 0xc0000005"),"diagnostic values");
-        Require(files["logs/launcher.log"].Contains("KELVAROQ_WIDE_THREADS=7"),"profile at launch");
+        Require(files["logs/launcher.log"].Contains("OCEANBAY_WIDE_THREADS=7"),"profile at launch");
         Require(all.Contains("LoadLibrary failed: nvngx_dlss.dll not found in [folder]\\nvngx_dlss.dll"),"engine words kept");
         Require(all.Contains("\nunknownOpaqueValue\n"),"unknown words kept");
         foreach (string secret in new[]{"SampleAccount","sample-host","sample-secret","192.0.2.1","private-save","private.exe","999",

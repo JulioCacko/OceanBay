@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     string GuidePath(string topic) { return demo ? Guides.Name(topic,locale.Code) : Guides.Find(Product.Base,topic,locale.Code); }
     Button DocsButton(string topic,string caption = null,string style = "Ghost") {

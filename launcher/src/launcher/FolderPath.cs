@@ -5,9 +5,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class FolderPath {
-    internal const string Switch = "KELVAROQ_FOLDER_REFUSAL_FIX";
+    internal const string Switch = "OCEANBAY_FOLDER_REFUSAL_FIX";
     internal static bool Enabled { get { return Product.Enabled(Switch); } }
 
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]

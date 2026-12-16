@@ -3,9 +3,9 @@
 using System;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class OutputShapes {
-    internal static bool ChosenSize { get { return (Environment.GetEnvironmentVariable("KELVAROQ_CHOSEN_SIZE") ?? "").Trim() != "0"; } }
+    internal static bool ChosenSize { get { return (Environment.GetEnvironmentVariable("OCEANBAY_CHOSEN_SIZE") ?? "").Trim() != "0"; } }
 
     internal sealed class OutputPlan {
         internal int[] Size, Scene, Stage;

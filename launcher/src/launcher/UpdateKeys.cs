@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class UpdateKeys {
     internal static readonly string[][] Published = new string[][] {
         new[]{"k1","d4pbp8LXYjG3zM2pdMn+D628LJIHnf3SyLs3N+ZslCI="},
@@ -17,7 +17,7 @@ internal static class UpdateKeys {
     internal static Dictionary<string,byte[]> Trusted() {
         var keys = new Dictionary<string,byte[]>(StringComparer.Ordinal);
         foreach (var pair in Published) Add(keys,pair[0],pair[1]);
-        string test = Environment.GetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY");
+        string test = Environment.GetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY");
         if (test != null && TestKeysForTests) {
             var parts = test.Split(new[]{':'},2);
             if (parts.Length == 2) Add(keys,parts[0].Trim(),parts[1].Trim());
@@ -30,7 +30,7 @@ internal static class UpdateKeys {
     internal const int HybridBytes = 32 + 1952;
     static readonly byte[] HybridDomain = System.Text.Encoding.ASCII.GetBytes("kvupd-pq1\0");
     internal static byte[] Hybrid() {
-        string test = Environment.GetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY_PQ1");
+        string test = Environment.GetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY_PQ1");
         if (test != null && TestKeysForTests) return Decode(test.Trim());
         return Decode(Pq1);
     }

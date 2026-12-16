@@ -1,41 +1,41 @@
 # Writing a script hook
 
-The entry point Kelvaroq calls in a script hook, its rules, and how to test a hook.
+The entry point OceanBay calls in a script hook, its rules, and how to test a hook.
 
-A script hook is a 64-bit DLL that Kelvaroq loads after the mods and calls once with the game, before the game's first code. Players add it on the Mods page with **Add a script hook…**; see [Mods](mods.md).
+A script hook is a 64-bit DLL that OceanBay loads after the mods and calls once with the game, before the game's first code. Players add it on the Mods page with **Add a script hook…**; see [Mods](mods.md).
 
 ## The entry point
 
-Export one C function, `kelvaroq_on_title_mapped`:
+Export one C function, `oceanbay_on_title_mapped`:
 
 ```c
 #include <stdint.h>
 #include <wchar.h>
 
-typedef struct KelvaroqTitleInfo {
+typedef struct OceanBayTitleInfo {
     uint32_t struct_size;    /* 32 today; read only the fields you know */
     uint32_t version;        /* 1 */
     void *image_base;        /* where the game's executable is mapped */
     uint64_t image_size;     /* its size in memory (SizeOfImage) */
     const wchar_t *exe_path; /* full path of the game's executable, UTF-16, valid for the whole game */
-} KelvaroqTitleInfo;
+} OceanBayTitleInfo;
 
-__declspec(dllexport) int32_t kelvaroq_on_title_mapped(const KelvaroqTitleInfo *info);
+__declspec(dllexport) int32_t oceanbay_on_title_mapped(const OceanBayTitleInfo *info);
 ```
 
 | Field | Value |
 | --- | --- |
-| `struct_size` | the size of the structure Kelvaroq passes, 32 or more |
+| `struct_size` | the size of the structure OceanBay passes, 32 or more |
 | `version` | 1 |
 | `image_base`, `image_size` | where the game's executable lies in memory, and its size |
 | `exe_path` | the game's executable, UTF-16, kept valid until the game ends |
 
 ## When it is called
 
-1. Kelvaroq maps the game and binds its imports.
-2. Kelvaroq sets its own hooks.
+1. OceanBay maps the game and binds its imports.
+2. OceanBay sets its own hooks.
 3. The mods load.
-4. Each script hook loads, in the order of the list, and its `kelvaroq_on_title_mapped` is called at once, on the engine's start-up thread.
+4. Each script hook loads, in the order of the list, and its `oceanbay_on_title_mapped` is called at once, on the engine's start-up thread.
 5. The game's own DLLs start, then its TLS callbacks and its entry point run.
 
 ## Rules
@@ -61,15 +61,15 @@ host dll       "D:\\Mods\\my-hook\\my-hook.dll" loaded
 host dll       "D:\\Mods\\other\\other.dll" refused: missing mapped-title callback
 ```
 
-4. After the game, the Mods page shows **Loaded** or **Refused** with the reason; the same lines are in `%APPDATA%\Kelvaroq\session.log`.
+4. After the game, the Mods page shows **Loaded** or **Refused** with the reason; the same lines are in `%APPDATA%\OceanBay\session.log`.
 
 Write your hook's own log beside its DLL: the Mods page reads a ScriptHook log (`shvi.log`) there to tell a likely conflict between two hooks. For a hook that stops the game, see [Logs and crash reports](crash-reports.md): crash reports name every third-party module loaded in the game.
 
 ## Without the launcher
 
-Scripts that start `native\kelvaroq-engine.exe` themselves pass the lists in two variables. The launcher sets or clears both at every launch, from its own lists.
+Scripts that start `native\oceanbay-engine.exe` themselves pass the lists in two variables. The launcher sets or clears both at every launch, from its own lists.
 
 | Variable | Value |
 | --- | --- |
-| `KELVAROQ_LOAD_DLLS` | full paths of the script hooks, separated by `;`, in load order |
-| `KELVAROQ_MODS` | file names from the mods folder, separated by `;`, in load order (`all`: every DLL there) |
+| `OCEANBAY_LOAD_DLLS` | full paths of the script hooks, separated by `;`, in load order |
+| `OCEANBAY_MODS` | file names from the mods folder, separated by `;`, in load order (`all`: every DLL there) |

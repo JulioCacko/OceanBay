@@ -10,7 +10,7 @@ using System.Reflection;
 using System.Threading;
 using System.Windows;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Locale {
     internal static readonly string[] Codes = InterfaceLanguages.Codes;
     internal static readonly string[] Names = InterfaceLanguages.Names;
@@ -19,7 +19,7 @@ internal sealed class Locale {
     internal CultureInfo Culture;
     internal Locale(string preference) : this(preference,CultureInfo.CurrentUICulture.Name) {}
     internal Locale(string preference,string system) {
-        if (!Product.Enabled("KELVAROQ_LAUNCHER_I18N")) preference = "fr";
+        if (!Product.Enabled("OCEANBAY_LAUNCHER_I18N")) preference = "fr";
         Code = Resolve(preference,system);
         Culture = CultureInfo.CreateSpecificCulture(Code);
         using (var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(Code + ".json")))
@@ -40,7 +40,7 @@ internal sealed class Locale {
     internal string T(string key, params object[] args) { return String.Format(Culture,Strings[key],args); }
     internal string BenchDate(DateTime utc) {
         DateTime local = utc.ToLocalTime();
-        if (!Product.Enabled("KELVAROQ_BENCH_WINDOWS_TIME")) return local.ToString("g",Culture);
+        if (!Product.Enabled("OCEANBAY_BENCH_WINDOWS_TIME")) return local.ToString("g",Culture);
         return local.ToString("d",CultureInfo.CurrentCulture) + " " + local.ToString("t",CultureInfo.CurrentCulture);
     }
     internal string Error(Exception ex) {
@@ -68,7 +68,7 @@ internal static class Product {
     internal static bool Enabled(string key) { return Environment.GetEnvironmentVariable(key) != "0"; }
     internal static string ProfileDir {
         get {
-            string dir = Environment.GetEnvironmentVariable("KELVAROQ_PROFILE_DIR");
+            string dir = Environment.GetEnvironmentVariable("OCEANBAY_PROFILE_DIR");
             if (String.IsNullOrWhiteSpace(dir)) return null;
             dir = dir.Trim();
             bool absolute = dir.Length > 2 && ((Char.IsLetter(dir[0]) && dir[1] == ':' && (dir[2] == '\\' || dir[2] == '/')) || dir.StartsWith(@"\\"));
@@ -76,7 +76,7 @@ internal static class Product {
             try { return Path.GetFullPath(dir).TrimEnd('\\'); } catch (Exception e) { if (e is ArgumentException || e is NotSupportedException || e is PathTooLongException || e is System.Security.SecurityException) return null; throw; }
         }
     }
-    internal static bool TestHeadless { get { return ProfileDir != null && Environment.GetEnvironmentVariable("KELVAROQ_TEST_HEADLESS") == "1"; } }
+    internal static bool TestHeadless { get { return ProfileDir != null && Environment.GetEnvironmentVariable("OCEANBAY_TEST_HEADLESS") == "1"; } }
     internal static string Roaming { get { string d = ProfileDir; return d != null ? Path.Combine(d,"Roaming") : Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); } }
     internal static string Local { get { string d = ProfileDir; return d != null ? Path.Combine(d,"Local") : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
     internal static void Isolate(ProcessStartInfo start) {
@@ -171,7 +171,7 @@ internal static class Product {
         if (File.Exists(engine)) using (var bytes = File.OpenRead(engine)) receipt.patched_tree = Files.Hash(bytes);
         return receipt;
     }
-    internal static bool PreloadAllowed { get { return Enabled("KELVAROQ_PIPELINE_PRECOMPILE"); } }
+    internal static bool PreloadAllowed { get { return Enabled("OCEANBAY_PIPELINE_PRECOMPILE"); } }
     internal static string Arguments(Installation game, string console) {
         return "play --console " + (console == "series-s" ? "series-s" : "series-x") + " -- \"" + game.Image + "\"";
     }
@@ -179,14 +179,14 @@ internal static class Product {
     internal static bool CleanEngineEnvironment;
     internal const bool EngineSwitchesForGames = true;
     internal static void HandForeground() { if (TestHeadless) return; try { AllowSetForegroundWindow(-1); } catch (Exception) {} }
-    internal const string DredVariable = "KELVAROQ_D3D12_DRED";
-    internal const string MipTimingVariable = "KELVAROQ_MIP_TIMING";
+    internal const string DredVariable = "OCEANBAY_D3D12_DRED";
+    internal const string MipTimingVariable = "OCEANBAY_MIP_TIMING";
     internal static void SetMipTiming(ProcessStartInfo start,bool on) {
         if (on && String.IsNullOrEmpty(start.EnvironmentVariables[MipTimingVariable])) start.EnvironmentVariables[MipTimingVariable] = "1";
     }
-    internal const string GpuMarkersVariable = "KELVAROQ_GPU_MARKERS";
-    internal const string GpuMarkersFlushVariable = "KELVAROQ_GPU_MARKERS_FLUSH";
-    internal static readonly string[] CardDiagnosticVariables = {DredVariable,GpuMarkersVariable,GpuMarkersFlushVariable,"KELVAROQ_VARIANT_PROGRAMS"};
+    internal const string GpuMarkersVariable = "OCEANBAY_GPU_MARKERS";
+    internal const string GpuMarkersFlushVariable = "OCEANBAY_GPU_MARKERS_FLUSH";
+    internal static readonly string[] CardDiagnosticVariables = {DredVariable,GpuMarkersVariable,GpuMarkersFlushVariable,"OCEANBAY_VARIANT_PROGRAMS"};
     internal static void ApplyCardDiagnostics(ProcessStartInfo start,Preferences prefs,bool clean) {
         ApplyCardDiagnostics(start,prefs.cardDiagnostics && !clean);
     }
@@ -205,9 +205,9 @@ internal static class Product {
         if (String.IsNullOrEmpty(start.EnvironmentVariables[GpuMarkersVariable])) start.EnvironmentVariables[GpuMarkersVariable] = "1";
     }
     internal static ProcessStartInfo Command(Installation game, Preferences p, Locale locale, bool dark, Hardware hardware, string console = null) {
-        string cli = Path.Combine(Base,"kelvaroq-cli.exe");
-        if (!File.Exists(cli) && Files.Names.Equals(Path.GetFileName(Environment.GetEnvironmentVariable("KELVAROQ_LAUNCHER_EXE")),"kelvaroq-launcher.exe"))
-            cli = Path.Combine(Base,"kelvaroq.exe");
+        string cli = Path.Combine(Base,"oceanbay-cli.exe");
+        if (!File.Exists(cli) && Files.Names.Equals(Path.GetFileName(Environment.GetEnvironmentVariable("OCEANBAY_LAUNCHER_EXE")),"oceanbay-launcher.exe"))
+            cli = Path.Combine(Base,"oceanbay.exe");
         if (!File.Exists(cli) || !File.Exists(EngineIn(Engine.Folder))) throw new Problem("engineMissing");
         Engine.Check(Engine.Folder);
         var start = new ProcessStartInfo(cli,Arguments(game,console)) {
@@ -216,7 +216,7 @@ internal static class Product {
         if (CleanEngineEnvironment) AgentPolicy.CleanStart(start);
         Configure(start,game,p,locale,dark,hardware,console);
         CardDiagnosticsThenSwitches(start,p,Engine.Folder);
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER_JOURNAL"] = "1";
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER_JOURNAL"] = "1";
         SetMipTiming(start,p.mipTiming && !CleanEngineEnvironment);
         return start;
     }
@@ -229,27 +229,27 @@ internal static class Product {
         if (!AslrPolicy.Force) start.EnvironmentVariables[AslrPolicy.Switch] = "0";
         GpuPreference.Configure(start,hardware);
         Isolate(start);
-        start.EnvironmentVariables["KELVAROQ_LOG_DIR"] = LogFiles.Folder;
-        start.EnvironmentVariables["KELVAROQ_DESKTOP_LOG"] = "1";
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER_UI"] = "1";
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER"] = "1";
-        start.EnvironmentVariables["KELVAROQ_RELEASE"] = Version;
+        start.EnvironmentVariables["OCEANBAY_LOG_DIR"] = LogFiles.Folder;
+        start.EnvironmentVariables["OCEANBAY_DESKTOP_LOG"] = "1";
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER_UI"] = "1";
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER"] = "1";
+        start.EnvironmentVariables["OCEANBAY_RELEASE"] = Version;
         UpdateStore.Current.ConfigureNotice(start);
-        start.EnvironmentVariables["KELVAROQ_GAME_DIR"] = game.Root;
-        start.EnvironmentVariables["KELVAROQ_CACHE_DIR"] = Engine.CacheFor(p.ActiveCache,console);
-        start.EnvironmentVariables["KELVAROQ_DATA_DIR"] = p.ActiveData;
-        start.EnvironmentVariables["KELVAROQ_PIPELINE_SHARE"] = "0";
-        if (String.IsNullOrEmpty(start.EnvironmentVariables["KELVAROQ_ALLOCATOR"])) start.EnvironmentVariables["KELVAROQ_ALLOCATOR"] = "system";
-        start.EnvironmentVariables["KELVAROQ_AUTO_SEND"] = "0";
-        start.EnvironmentVariables["KELVAROQ_LANGUAGE"] = locale.Code;
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER_DARK"] = dark ? "1" : "0";
-        start.EnvironmentVariables["KELVAROQ_PIPELINE_PRECOMPILE"] = p.preload && PreloadAllowed ? "1" : "0";
-        if (!p.sessionLog) start.EnvironmentVariables["KELVAROQ_LAUNCHER_SESSION_LOG"] = "0";
+        start.EnvironmentVariables["OCEANBAY_GAME_DIR"] = game.Root;
+        start.EnvironmentVariables["OCEANBAY_CACHE_DIR"] = Engine.CacheFor(p.ActiveCache,console);
+        start.EnvironmentVariables["OCEANBAY_DATA_DIR"] = p.ActiveData;
+        start.EnvironmentVariables["OCEANBAY_PIPELINE_SHARE"] = "0";
+        if (String.IsNullOrEmpty(start.EnvironmentVariables["OCEANBAY_ALLOCATOR"])) start.EnvironmentVariables["OCEANBAY_ALLOCATOR"] = "system";
+        start.EnvironmentVariables["OCEANBAY_AUTO_SEND"] = "0";
+        start.EnvironmentVariables["OCEANBAY_LANGUAGE"] = locale.Code;
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER_DARK"] = dark ? "1" : "0";
+        start.EnvironmentVariables["OCEANBAY_PIPELINE_PRECOMPILE"] = p.preload && PreloadAllowed ? "1" : "0";
+        if (!p.sessionLog) start.EnvironmentVariables["OCEANBAY_LAUNCHER_SESSION_LOG"] = "0";
         string mods = Mods.List(p.mods);
         if (mods == null) start.EnvironmentVariables.Remove(Mods.Variable); else start.EnvironmentVariables[Mods.Variable] = mods;
-        if (p.scriptHooks != null && p.scriptHooks.Count > 0) start.EnvironmentVariables["KELVAROQ_LOAD_DLLS"] = String.Join(";",p.scriptHooks);
-        else start.EnvironmentVariables.Remove("KELVAROQ_LOAD_DLLS");
-        foreach (var budget in new[]{new KeyValuePair<string,int>("KELVAROQ_STREAM_BUDGET_MB",Tuning.Floored(p.streamBudget,console)),new KeyValuePair<string,int>("KELVAROQ_CARD_BUDGET_MB",p.cardBudget)}) {
+        if (p.scriptHooks != null && p.scriptHooks.Count > 0) start.EnvironmentVariables["OCEANBAY_LOAD_DLLS"] = String.Join(";",p.scriptHooks);
+        else start.EnvironmentVariables.Remove("OCEANBAY_LOAD_DLLS");
+        foreach (var budget in new[]{new KeyValuePair<string,int>("OCEANBAY_STREAM_BUDGET_MB",Tuning.Floored(p.streamBudget,console)),new KeyValuePair<string,int>("OCEANBAY_CARD_BUDGET_MB",p.cardBudget)}) {
             if (budget.Value > 0) start.EnvironmentVariables[budget.Key] = budget.Value.ToString(CultureInfo.InvariantCulture);
             else start.EnvironmentVariables.Remove(budget.Key);
         }
@@ -319,7 +319,7 @@ internal static class Session {
 }
 internal static class App {
     [STAThread] internal static int Main(string[] args) {
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
         if (args.Length == 2 && args[0] == "--verify-setup")
             return TesterBuild.VerifyStage(args[1]) ? 0 : 1;
 #endif
@@ -449,7 +449,7 @@ internal static class App {
                         + " " + Shell.ModsEmptyRefreshSwitch + "=" + (Shell.ModsEmptyRefreshEnabled ? "1" : "0")
                         + " " + OverlayKey.SimpleCloseSwitch + "=" + (OverlayKey.SimpleCloseEnabled ? "1" : "0")
                         + " " + GameMenu.BandSwitch + "=" + (GameMenu.BandEnabled ? "1" : "0")
-                        + " KELVAROQ_CHOSEN_SIZE=" + (OutputShapes.ChosenSize ? "1" : "0");
+                        + " OCEANBAY_CHOSEN_SIZE=" + (OutputShapes.ChosenSize ? "1" : "0");
                     if (!interactive && Diagnostics.Enabled) Diagnostics.LauncherLog(home,start);
                     prefs = FolderConflict.Load(home,interactive,refused != null || Product.ProfileDir != null,
                         issue => {

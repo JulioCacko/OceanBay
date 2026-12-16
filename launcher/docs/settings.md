@@ -1,4 +1,4 @@
-# Kelvaroq settings files
+# OceanBay settings files
 
 For players. French version: `settings.fr.md`.
 
@@ -6,18 +6,18 @@ For players. French version: `settings.fr.md`.
 
 - Each game keeps its settings in its own folder; the launcher's **Game settings** pages and the in-game menu (F10) read and write the same files, so a change made in one shows in the other.
 - To compare two setups, or to move one to another PC, export a preset and import it there.
-- Kelvaroq never changes the game's own files.
+- OceanBay never changes the game's own files.
 
 ## Where the files are
 
 | What | Where |
 | --- | --- |
-| A game's graphics, sound and language | `%APPDATA%\Kelvaroq\games\<key>\graphics.json` |
-| A game's performance panel and key bindings | `%APPDATA%\Kelvaroq\games\<key>\overlay.toml` |
-| Saved presets | `%APPDATA%\Kelvaroq\presets\<name>.json` |
-| The launcher's own files, used as the starting point of a new game | `%APPDATA%\Kelvaroq\graphics.json`, `%APPDATA%\Kelvaroq\overlay.toml` |
+| A game's graphics, sound and language | `%APPDATA%\OceanBay\games\<key>\graphics.json` |
+| A game's performance panel and key bindings | `%APPDATA%\OceanBay\games\<key>\overlay.toml` |
+| Saved presets | `%APPDATA%\OceanBay\presets\<name>.json` |
+| The launcher's own files, used as the starting point of a new game | `%APPDATA%\OceanBay\graphics.json`, `%APPDATA%\OceanBay\overlay.toml` |
 
-`<key>` is a short code derived from the game's executable name; look for the folder changed last in `%APPDATA%\Kelvaroq\games`. Both files are plain text: you can open them in any editor, but close the game and the launcher's settings first, or your edit may be overwritten.
+`<key>` is a short code derived from the game's executable name; look for the folder changed last in `%APPDATA%\OceanBay\games`. Both files are plain text: you can open them in any editor, but close the game and the launcher's settings first, or your edit may be overwritten.
 
 ## One file for the launcher and F10
 

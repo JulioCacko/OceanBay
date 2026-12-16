@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class XefgMfg {
     internal const string Field = "xefg_mfg";
-    internal const string Env = "KELVAROQ_XEFG_MFG";
+    internal const string Env = "OCEANBAY_XEFG_MFG";
     internal const string MenuKey = "menu.xefg_mfg";
     internal static readonly string[] Multipliers = {"3x","4x"};
 

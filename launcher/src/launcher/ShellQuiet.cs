@@ -5,9 +5,9 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
-    const string MinimizeSwitch = "KELVAROQ_LAUNCHER_MINIMIZE";
+    const string MinimizeSwitch = "OCEANBAY_LAUNCHER_MINIMIZE";
     readonly bool minimizeInGame = Environment.GetEnvironmentVariable(MinimizeSwitch) != "0" && !EngineSwitches.OffForLauncher(MinimizeSwitch,Engine.Folder);
     enum GameWindow { Idle, Waiting, Automatic, Manual }
     GameWindow gameWindow;

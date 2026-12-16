@@ -4,12 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class GameMenu {
     internal const string NativeSection = "keys.native";
     internal const string NativeComment = "# The native keyboard's own keys. A key not listed has its default.";
     internal const int PressureDefault = 0xA4;
-    internal static bool NativeOn { get { return ContextsSwitch(Environment.GetEnvironmentVariable("KELVAROQ_NATIVE_KBM")); } }
+    internal static bool NativeOn { get { return ContextsSwitch(Environment.GetEnvironmentVariable("OCEANBAY_NATIVE_KBM")); } }
     internal const bool NativeKbmDefault = false;
 
     internal static bool ReadNativeEnabled(string text) { return Truthy(SectionField(text,NativeSection,"enabled"),NativeKbmDefault); }

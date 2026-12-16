@@ -6,9 +6,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class FgAutoReset {
-    internal const string Switch = "KELVAROQ_FG_AUTO_RESET";
+    internal const string Switch = "OCEANBAY_FG_AUTO_RESET";
     internal static bool Enabled {
         get { return Environment.GetEnvironmentVariable(Switch) != "0" && !EngineSwitches.OffForLauncher(Switch,Engine.Folder); }
     }

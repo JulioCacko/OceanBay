@@ -15,7 +15,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const double ShotWidth = 192, ShotHeight = 108, PairWidth = 240, PairHeight = 135;
 

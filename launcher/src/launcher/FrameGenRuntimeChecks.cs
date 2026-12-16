@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class FrameGenRuntimeChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("fgRuntime: " + what); }
     static Gpu Card(string name) { return new Gpu { name = name, vendor = 0x10de, vram = 16L << 30, fl12 = true }; }
     static FrameGen Engine(string dlss) {
-        return FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"kelvaroq-capabilities\",\"version\":1,"
+        return FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"oceanbay-capabilities\",\"version\":1,"
             + "\"card\":{\"tier\":\"rtx50\",\"video_memory_mb\":16384},\"frame_generation\":{\"generators\":{\"dlss\":{" + dlss + "},"
             + "\"fsr\":{\"available\":true,\"reason\":null,\"reason_id\":null,\"multipliers\":{\"2x\":{\"accepted\":true}}}}}}"));
     }
@@ -20,7 +20,7 @@ internal static class FrameGenRuntimeChecks {
         var f = FrameGen.For(rtx50,true,"high",5);
         Need(f.Locked("2x","mvfg") == null && f.Locked("6x","mvfg") == null && f.Locked("8x","mvfg") != null,
             "MVFG offers 2x through 6x and refuses 8x");
-        var capability = Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"kelvaroq-capabilities\",\"frame_generation\":{\"generators\":{" +
+        var capability = Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"oceanbay-capabilities\",\"frame_generation\":{\"generators\":{" +
             "\"mvfg\":{\"available\":true,\"multipliers\":{\"6x\":{\"accepted\":true}}}," +
             "\"ditto\":{\"available\":true,\"multipliers\":{\"2x\":{\"accepted\":true},\"3x\":{\"accepted\":false}}}}}}");
         var imported = FrameGen.From(capability);

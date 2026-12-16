@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static readonly Dictionary<string,string> UnsetTextureBudget = new Dictionary<string,string> {
         {"en","Adaptive"}, {"fr","Adaptatif"}, {"es","Adaptativo"}, {"de","Adaptiv"}, {"it","Adattivo"}, {"pt-BR","Adaptativo"},

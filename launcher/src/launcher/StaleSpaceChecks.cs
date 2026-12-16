@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void StaleSpaceChecks() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("staleSpace: " + what); };
@@ -18,7 +18,7 @@ internal sealed partial class Shell {
         need(old.StartsWith(en.T("staleOldCache","3 GiB"),StringComparison.Ordinal) && old.EndsWith(two,StringComparison.Ordinal),"the previous generation first, when present");
         need(StaleSpace.Line(en,size,"D:",null,"C:",38 * G,0) == en.T("staleFreeDriver","38 GiB","C:") && StaleSpace.Line(en,size,"C:",null,"C:",null,0) == null
             && StaleSpace.Line(en,size,null,null,null,null,2 * G) == en.T("staleOldCache","2 GiB"),"a free space not given: left out, nothing guessed");
-        need(StaleSpace.Root(@"D:\Kelvaroq\cache") == "D:" && StaleSpace.Root(null) == null && StaleSpace.Root("") == null && StaleSpace.Root("a|b") == null,"the volume of a folder");
+        need(StaleSpace.Root(@"D:\OceanBay\cache") == "D:" && StaleSpace.Root(null) == null && StaleSpace.Root("") == null && StaleSpace.Root("a|b") == null,"the volume of a folder");
         foreach (string code in Locale.Codes) {
             var l = new Locale(code,code);
             need(l.T("staleFreeShaders","412 GiB","D:").Contains("D:") && l.T("staleFreeDriver","38 GiB","C:").Contains("38 GiB") && l.T("staleOldCache","3 GiB").Contains("3 GiB"),"the words in " + code);

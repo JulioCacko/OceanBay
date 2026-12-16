@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Fsr4Line43Checks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("fsr4Line43: " + what); }
     static Gpu Card(string name,int vendor) { return new Gpu { name = name, vendor = vendor }; }
@@ -37,7 +37,7 @@ internal static class Fsr4Line43Checks {
             foreach (string mode in new[]{"1","0"}) {
                 Environment.SetEnvironmentVariable(ConfigReasons.Fsr4LineSwitch,mode == "1" ? null : "0");
                 bool on = mode == "1";
-                string at = " (KELVAROQ_FSR4_LINE=" + mode + ")";
+                string at = " (OCEANBAY_FSR4_LINE=" + mode + ")";
                 Need(ConfigReasons.FsrNoteShown(rx7900,"4.1.2") == !on,"RX 7900 XTX under FSR 4.1.2: the line " + (on ? "left" : "said") + at);
                 Need(ConfigReasons.FsrNoteShown(rx7900,null) && ConfigReasons.FsrNoteShown(rx7900,"3.1.6"),"RX 7900 XTX before any game or under FSR 3.1.6: the line" + at);
                 Need(!ConfigReasons.FsrNoteShown(rtx,null) && !ConfigReasons.FsrNoteShown(rtx,"3.1.6") && !ConfigReasons.FsrNoteShown(null,null),"never off a Radeon" + at);
@@ -86,7 +86,7 @@ internal sealed partial class Shell {
                 Func<GraphicsSettings> fsr = () => { var g = GraphicsSettings.Defaults(); g.Upscaler = "fsr"; g.FrameGeneration = "off"; return g; };
                 foreach (string mode in new[]{"1","0"}) {
                     bool on = mode == "1";
-                    string at = " (KELVAROQ_FSR4_LINE=" + mode + ")";
+                    string at = " (OCEANBAY_FSR4_LINE=" + mode + ")";
                     Environment.SetEnvironmentVariable(ConfigReasons.Fsr4LineSwitch,on ? null : "0");
                     BuildUpscaling(shell,"fsr4Line43","AMD Radeon RX 7900 XTX",0x1002,24,Fsr4Line43Checks.AmdCaps("4.1.2",true,null,24),fsr());
                     need(lines(loaded) >= 1,code + ": RX 7900 XTX, the version line (" + loaded + ")" + at);

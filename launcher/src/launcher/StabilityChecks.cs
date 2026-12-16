@@ -7,7 +7,7 @@ using System.IO.Compression;
 using System.Linq;
 using Doc = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class StabilityChecks {
     static void Check(bool ok,string reason) {
         if (!ok) throw new InvalidOperationException("stability: " + reason);
@@ -29,7 +29,7 @@ internal static class StabilityChecks {
     }
 
     internal static void Run(string home) {
-        string[] names = { "KELVAROQ_STABILITY_REPORT","KELVAROQ_LAUNCHER_DIAGNOSTICS" };
+        string[] names = { "OCEANBAY_STABILITY_REPORT","OCEANBAY_LAUNCHER_DIAGNOSTICS" };
         var before = names.Select(k => Environment.GetEnvironmentVariable(k)).ToArray();
         try {
             Directory.CreateDirectory(home);
@@ -42,14 +42,14 @@ internal static class StabilityChecks {
             string tail = "stability; profile=series-s frame_stall_ms=30500 pipelines=4 resumed=true last_pipeline_ms=29000";
             Check(Stability.Read(home,38,now.UtcDateTime,"WARN guest: " + tail) == null,"foreign child");
             Check(Stability.Read(home,37,now.UtcDateTime.AddSeconds(3),"") == null,"stale launch");
-            var d = Stability.Read(home,37,now.UtcDateTime,"WARN kelvaroq_gpu::diag::stall: " + tail);
+            var d = Stability.Read(home,37,now.UtcDateTime,"WARN oceanbay_gpu::diag::stall: " + tail);
             Check(d != null && (int)d["origin"] == 3 && (int)d["failed"] == 1 && (int)d["thread"] == 1 &&
                 (int)d["profile"] == 1 && (int)d["pipelines"] == 4 && (int)d["resumed"] == 1,"child evidence");
             Report(home);
             File.WriteAllText(file,new string('x',321));
             Check(Stability.Read(home,37,now.UtcDateTime,"") == null,"oversized file");
             Environment.SetEnvironmentVariable(names[0],"0");
-            Check(Stability.Read(home,37,now.UtcDateTime,"WARN kelvaroq_gpu::diag::stall: " + tail) == null,"off switch");
+            Check(Stability.Read(home,37,now.UtcDateTime,"WARN oceanbay_gpu::diag::stall: " + tail) == null,"off switch");
         } finally {
             for (int i = 0; i < names.Length; ++i) Environment.SetEnvironmentVariable(names[i],before[i]);
         }

@@ -8,7 +8,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class SaveSlot {
     internal string Folder, Version;
     internal string Name, Display;

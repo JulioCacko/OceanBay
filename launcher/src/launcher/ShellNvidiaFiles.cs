@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string FrameWarpRepairShot = "details-settings-warp-repair";
     NvidiaFiles.State NvidiaState(string name) {

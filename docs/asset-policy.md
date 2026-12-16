@@ -25,7 +25,7 @@ In any form (files, string literals, fixtures, snapshots, docs):
 
 ## The one exception
 
-`crates/kelvaroq-formats/src/bcpack-tables.bin` (about 78 KB): the constant
+`crates/ocean-bay-formats/src/bcpack-tables.bin` (about 78 KB): the constant
 tables of the BCPack format (entropy models, index rank tables, control
 codes, per-format dictionaries). A BCPack stream cannot be decoded without
 exactly these tables and they cannot be derived, so they ship with this engine
@@ -36,16 +36,16 @@ accepted.
 ## Where data lives
 
 Outside the repository, in folders given by environment variables:
-`KELVAROQ_GAME_DIR` (the user's dump of the title), `KELVAROQ_CACHE_DIR`
-for everything derived (default `%LOCALAPPDATA%\kelvaroq\cache`) and
-`KELVAROQ_DATA_DIR` for what the title writes and keeps (default
-`%LOCALAPPDATA%\kelvaroq\data`). `kelvaroq-engine config` shows them.
+`OCEANBAY_GAME_DIR` (the user's dump of the title), `OCEANBAY_CACHE_DIR`
+for everything derived (default `%LOCALAPPDATA%\oceanbay\cache`) and
+`OCEANBAY_DATA_DIR` for what the title writes and keeps (default
+`%LOCALAPPDATA%\oceanbay\data`). `ocean-bay-engine config` shows them.
 
 ## Enforcement
 
 1. `.gitignore` keeps common data types out of `git status`.
 2. At runtime, everything that writes derived data calls
-   `kelvaroq_core::ensure_outside_repo`.
+   `ocean_bay_core::ensure_outside_repo`.
 3. Tests that need real files take their paths from environment variables
    and skip when unset. They assert on properties, never on snapshots.
 

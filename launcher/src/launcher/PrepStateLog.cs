@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PrepStateLog {
     internal static string Level(Preferences p) { return p != null && p.prepLevel == "essential" ? "Essential" : "Complete"; }
     internal static string Game(GameEntry g) {

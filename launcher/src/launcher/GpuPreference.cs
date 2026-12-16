@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class GpuPref {
     internal int? Level;
     internal string Adapter;
@@ -14,7 +14,7 @@ internal sealed class GpuPref {
 }
 
 internal static class GpuPreference {
-    internal const string PreferredPci = "KELVAROQ_PREFERRED_PCI";
+    internal const string PreferredPci = "OCEANBAY_PREFERRED_PCI";
 
     internal static string Dedicated(Hardware machine) {
         if (machine == null || !machine.Multiple || !machine.OneDiscrete) return null;
@@ -27,13 +27,13 @@ internal static class GpuPreference {
     internal static void Configure(System.Diagnostics.ProcessStartInfo start,Hardware machine) {
         var env = start.EnvironmentVariables;
         env.Remove(PreferredPci);
-        if (env["KELVAROQ_DEDICATED_GPU"] == "0" || String.Equals(env["KELVAROQ_ADAPTER"],"default",StringComparison.OrdinalIgnoreCase)) return;
+        if (env["OCEANBAY_DEDICATED_GPU"] == "0" || String.Equals(env["OCEANBAY_ADAPTER"],"default",StringComparison.OrdinalIgnoreCase)) return;
         string pci = Dedicated(machine);
         if (pci != null) env[PreferredPci] = pci;
     }
 
     internal static bool Fallback(string line) {
-        return line == "kelvaroq-state adapter fallback" && Product.Enabled("KELVAROQ_DEDICATED_GPU");
+        return line == "oceanbay-state adapter fallback" && Product.Enabled("OCEANBAY_DEDICATED_GPU");
     }
 
     const string Key = @"HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences";

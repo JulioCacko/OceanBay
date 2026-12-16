@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ScreenEffects {
     internal static readonly string[] Fields = {
         "vignette","depth_of_field","heat_haze","dark_edges","aim_vignette","speed_vignette"

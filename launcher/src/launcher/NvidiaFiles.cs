@@ -6,9 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class NvidiaFiles {
-    internal const string Switch = "KELVAROQ_NVIDIA_FILE_CHECK";
+    internal const string Switch = "OCEANBAY_NVIDIA_FILE_CHECK";
     internal const string Dlss = "nvngx_dlss.dll", RayReconstruction = "nvngx_dlssd.dll", FrameGeneration = "nvngx_dlssg.dll", FrameWarp = "nvngx_latewarp.dll";
     internal const string NgxSubject = "CN=NVIDIA Corporation, OU=1005bk6, O=NVIDIA Corporation, L=Santa Clara, S=California, C=US";
     internal const string NgxThumbprint = "7B7B0B6697AFB438CF6F65A155F00E86676FB186";

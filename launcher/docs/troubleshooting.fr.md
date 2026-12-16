@@ -64,7 +64,7 @@ Avant **Jouer**, la même vérification affiche « Windows risque de manquer de 
 
 - **Pilote graphique**, dans la vérification du PC, donne la version et sa date. Un pilote NVIDIA s'affiche comme NVIDIA le publie (621.14, pas le 32.0.16.2114 de Windows). Un pilote de plus d'un an reçoit « Ce pilote date de … » : installez le dernier pilote du fabricant de la carte.
 - Après une mise à jour du pilote, le lanceur affiche **Pilote graphique mis à jour** : « Les shaders préparés pour le pilote précédent ne servent plus. » Relancez la Préparation.
-- Sur une carte NVIDIA, le profil de Kelvaroq est vérifié avant chaque partie et réappliqué s'il manque ou a changé. Si le moteur est rangé dans un autre profil NVIDIA, le lanceur demande **Reprendre le moteur ?**
+- Sur une carte NVIDIA, le profil de OceanBay est vérifié avant chaque partie et réappliqué s'il manque ou a changé. Si le moteur est rangé dans un autre profil NVIDIA, le lanceur demande **Reprendre le moteur ?**
 - **Réparer** (Paramètres › Matériel › Profil NVIDIA recommandé) réapplique le profil, met de côté les caches du pilote trop gros ou périmés, et propose de retirer les restes d'anciennes installations. Les sauvegardes ne sont jamais touchées.
 - **Cache du pilote du jeu** › **Vider…** (Paramètres › Stockage › Shaders et cache, cartes NVIDIA) met de côté le cache du pilote du jeu ; le pilote en refait un au prochain lancement, et l'ancien fichier est gardé (`.old`).
 
@@ -84,9 +84,9 @@ Le moteur a vérifié le PC avant de démarrer le jeu et s'est arrêté (code de
 - « La lecture des shaders du jeu s'est arrêtée (code …). »
 - « Le moteur s'est arrêté deux fois pendant la préparation (… sur … faits). »
 
-Relancez la Préparation : le travail fini est conservé. Si cela recommence, vérifiez que votre antivirus n'a pas bloqué `kelvaroq-engine.exe` (Sécurité Windows › Historique de protection). Autorisez-le, restaurez-le s'il a été mis en quarantaine, puis relancez.
+Relancez la Préparation : le travail fini est conservé. Si cela recommence, vérifiez que votre antivirus n'a pas bloqué `oceanbay-engine.exe` (Sécurité Windows › Historique de protection). Autorisez-le, restaurez-le s'il a été mis en quarantaine, puis relancez.
 
-Un antivirus peut aussi retirer un fichier du moteur. Le lanceur nomme alors ce qui manque avant le lancement (« Le moteur est introuvable. Extrayez tout le paquet dans un même dossier. », ou les shaders de remplacement, ou le runtime DirectX 12) : autorisez Kelvaroq dans l'antivirus, puis réinstallez-le.
+Un antivirus peut aussi retirer un fichier du moteur. Le lanceur nomme alors ce qui manque avant le lancement (« Le moteur est introuvable. Extrayez tout le paquet dans un même dossier. », ou les shaders de remplacement, ou le runtime DirectX 12) : autorisez OceanBay dans l'antivirus, puis réinstallez-le.
 
 ## La fenêtre du lanceur devient noire ou grise
 

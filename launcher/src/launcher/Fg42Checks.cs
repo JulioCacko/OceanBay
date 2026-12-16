@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Fg42Checks {
     internal static Dictionary<string,object> RouteNotAsked(string most) {
         var caps = Files.Json.Deserialize<Dictionary<string,object>>(Demo.RouteCapabilities("rtx30","on",null));
@@ -74,15 +74,15 @@ internal static class Fg42Checks {
         need(MfgUnlocker.Status(new MfgReport { ReasonId = "rtx2030_route", Loaded = true, Most = "4x" },card("NVIDIA GeForce RTX 3070"),true,true)[0] == "mfgRtx2030Route",
             "loaded for the route: its line, not the RTX 40's");
         need(MfgUnlocker.Status(null,card("NVIDIA GeForce RTX 4070"),true,true)[0] == "mfgNext","an RTX 40: its own line");
-        var gone = new[]{"ce que Kelvaroq ne fait pas","which Kelvaroq does not","das tut Kelvaroq nicht","Kelvaroq no lo hace","cosa che Kelvaroq non fa",
-            "o que o Kelvaroq não faz","Kelvaroq его не использует"};
+        var gone = new[]{"ce que OceanBay ne fait pas","which OceanBay does not","das tut OceanBay nicht","OceanBay no lo hace","cosa che OceanBay non fa",
+            "o que o OceanBay não faz","OceanBay его не использует"};
         var en = new Locale("en");
         foreach (string code in Locale.Codes) {
             var l = new Locale(code);
             string label = GameMenu.Tr(code,DlssFgRtx2030.MenuKey), line = l.T("mfgRtx2030Route",label);
             need(!l.Strings.ContainsKey("mfgNoStreamline") && l.Strings["mfgRtx2030Route"].Contains("{0}"),code + ": the key renamed, the option's name given");
             need(line.Contains(label) && line.Contains("RTX 30") && line.Contains("20") && line.Contains("×4"),code + ": the line names the option and x4 (" + line + ")");
-            need(!line.Contains("Streamline") && !line.Contains("Kelvaroq") && line.Length - label.Length <= 130,code + ": plain and short (" + line + ")");
+            need(!line.Contains("Streamline") && !line.Contains("OceanBay") && line.Length - label.Length <= 130,code + ": plain and short (" + line + ")");
             need(code == "en" || l.Strings["mfgRtx2030Route"] != en.Strings["mfgRtx2030Route"],code + ": its own words");
             foreach (var pair in l.Strings)
                 foreach (string words in gone)
@@ -93,7 +93,7 @@ internal static class Fg42Checks {
             need(help.Contains("×4") && !help.Contains("×2") && help.Contains("Streamline"),code + ": F10's line says x4 (" + help + ")");
         }
         Console.WriteLine("mfgRoute42: the unlock's line on an RTX 20 or 30 (the family, the route, these cards' reasons) names F10's DLSS option and x4 in " + Locale.Codes.Length
-            + " languages; the sentence that said Kelvaroq does not go through Streamline gone; the DLSS line and F10's line say x4");
+            + " languages; the sentence that said OceanBay does not go through Streamline gone; the DLSS line and F10's line say x4");
     }
 
     internal static void XessNoMfg() {
@@ -126,7 +126,7 @@ internal static class Fg42Checks {
     }
 
     internal const string RouteTakenLine = "mfg unlocker   DLSS frame generation on an RTX 20 or 30 (unofficial, experimental): taken on this rtx30 (on), through Streamline,"
-        + " up to 4x within what Streamline says of the card (KELVAROQ_DLSS_ROUTE_MFG)";
+        + " up to 4x within what Streamline says of the card (OCEANBAY_DLSS_ROUTE_MFG)";
 
     internal static void RouteGuard(string root) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("routeGuard42: " + what); };
@@ -145,7 +145,7 @@ internal static class Fg42Checks {
 
         string taken = RouteTakenLine, e = ((char)27).ToString();
         need(DlssFgRtx2030.Said(taken) == "on" && DlssFgRtx2030.Said(taken.Replace("rtx30","rtx20")) == "on","the route taken on an RTX 30 or 20");
-        need(DlssFgRtx2030.Said("2026-12-14T10:00:00Z  INFO kelvaroq_engine::mfg_unlocker: " + taken) == "on" && DlssFgRtx2030.Said(e + "[32mmfg unlocker" + e + "[0m" + taken.Substring(12)) == "on",
+        need(DlssFgRtx2030.Said("2026-12-14T10:00:00Z  INFO oceanbay_engine::mfg_unlocker: " + taken) == "on" && DlssFgRtx2030.Said(e + "[32mmfg unlocker" + e + "[0m" + taken.Substring(12)) == "on",
             "traced or coloured");
         need(DlssFgRtx2030.Said(taken.Replace("(on)","(forced)")) == "forced" && DlssFgRtx2030.Said(taken.Replace("rtx30","rtx40")) == null,"the tests' variable, another card");
         need(DlssFgRtx2030.Said("mfg unlocker   DLSS frame generation on an RTX 20 or 30: off (third_party_ngx): version.dll is loaded from the engine's folder") == null
@@ -175,7 +175,7 @@ internal static class Fg42Checks {
             + " by the launcher (exit 0x887A0005, before the world)\n","the line at the end of the engine's report");
         var start = new System.Diagnostics.ProcessStartInfo();
         var mark = DlssFgRtx2030.Prepare(start,entry,after);
-        need(mark == entry.routeFallback && start.EnvironmentVariables[DlssFgRtx2030.FallbackVariable] == "before_world" && DlssFgRtx2030.FallbackVariable == "KELVAROQ_DLSS_ROUTE_FALLBACK",
+        need(mark == entry.routeFallback && start.EnvironmentVariables[DlssFgRtx2030.FallbackVariable] == "before_world" && DlssFgRtx2030.FallbackVariable == "OCEANBAY_DLSS_ROUTE_FALLBACK",
             "the cause told to the engine");
         entry.routeFallback.cause = "entering_world";
         DlssFgRtx2030.Prepare(start,entry,after);
@@ -272,7 +272,7 @@ internal sealed partial class Shell {
         UiContext();
         Motion.Still = true;
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("mfgRoute42: " + what); };
-        string unlockerBefore = Environment.GetEnvironmentVariable(MfgUnlocker.Env), adapterBefore = Environment.GetEnvironmentVariable("KELVAROQ_OVERLAY_ADAPTER");
+        string unlockerBefore = Environment.GetEnvironmentVariable(MfgUnlocker.Env), adapterBefore = Environment.GetEnvironmentVariable("OCEANBAY_OVERLAY_ADAPTER");
         try {
             foreach (string code in new[]{"fr","en","ru"}) {
                 var shell = new Shell(home,new Preferences { onboarded = true, language = code },true);
@@ -280,11 +280,11 @@ internal sealed partial class Shell {
                 Func<bool> row = () => Logical(shell.stage).OfType<CheckBox>().Any(c => NameOf(c) == option);
                 Func<GraphicsSettings> settings = () => { var g = GraphicsSettings.Defaults(); g.Upscaler = "dlss"; g.FrameGeneration = "2x"; return g; };
                 Environment.SetEnvironmentVariable(MfgUnlocker.Env,null);
-                Environment.SetEnvironmentVariable("KELVAROQ_OVERLAY_ADAPTER",null);
+                Environment.SetEnvironmentVariable("OCEANBAY_OVERLAY_ADAPTER",null);
                 BuildUpscaling(shell,"mfgRoute42","NVIDIA GeForce RTX 3070",0x10de,8,null,settings());
                 need(!row() && !PageSays(shell,line),code + ": no unlock row on an RTX 30 by default");
                 Environment.SetEnvironmentVariable(MfgUnlocker.Env,"1");
-                Environment.SetEnvironmentVariable("KELVAROQ_OVERLAY_ADAPTER","0");
+                Environment.SetEnvironmentVariable("OCEANBAY_OVERLAY_ADAPTER","0");
                 BuildUpscaling(shell,"mfgRoute42","NVIDIA GeForce RTX 3070",0x10de,8,null,settings());
                 need(row() && PageSays(shell,line),code + ": the variable's row, its line before any game (" + line + ")");
                 var g2 = settings(); DlssFgRtx2030.Set(g2,true);
@@ -293,7 +293,7 @@ internal sealed partial class Shell {
             }
         } finally {
             Environment.SetEnvironmentVariable(MfgUnlocker.Env,unlockerBefore);
-            Environment.SetEnvironmentVariable("KELVAROQ_OVERLAY_ADAPTER",adapterBefore);
+            Environment.SetEnvironmentVariable("OCEANBAY_OVERLAY_ADAPTER",adapterBefore);
         }
         Console.WriteLine("mfgRoute42 (window): on an RTX 3070 the unlock's row only with its variable, its line naming F10's DLSS option and x4, before and after a game through the route");
     }

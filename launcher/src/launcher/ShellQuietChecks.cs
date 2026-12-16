@@ -9,7 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void QuietGameChecks(string home) {
         UiContext();
@@ -96,7 +96,7 @@ internal sealed partial class Shell {
     internal static void QuietCpu(string home) {
         UiContext();
         int seconds;
-        if (!Int32.TryParse(Environment.GetEnvironmentVariable("KELVAROQ_QUIET_SECONDS"),NumberStyles.None,CultureInfo.InvariantCulture,out seconds) || seconds < 5 || seconds > 600) seconds = 60;
+        if (!Int32.TryParse(Environment.GetEnvironmentVariable("OCEANBAY_QUIET_SECONDS"),NumberStyles.None,CultureInfo.InvariantCulture,out seconds) || seconds < 5 || seconds > 600) seconds = 60;
         bool still = Motion.Still;
         Motion.Still = false;
         string minimize = Environment.GetEnvironmentVariable(MinimizeSwitch);
@@ -111,7 +111,7 @@ internal sealed partial class Shell {
             var g = p.library.Count > 0 ? p.library[0] : new GameEntry { path = @"C:\Games\Example\game.exe" };
             shell.current = g; shell.page = "details";
             shell.ShowSession(g,DateTime.UtcNow);
-            shell.StartJournal(g).Push("kelvaroq-state startup world");
+            shell.StartJournal(g).Push("oceanbay-state startup world");
             shell.padTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
             shell.padTimer.Tick += delegate { try { shell.PollPad(); } catch (DllNotFoundException) {} catch (EntryPointNotFoundException) {} };
             shell.padTimer.Start();

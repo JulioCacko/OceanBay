@@ -62,15 +62,15 @@ pub struct MathF32 {
 /// `state` must be aligned, initialized and writable for the whole call.
 #[cfg(all(windows, target_arch = "x86_64"))]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn kelvaroq_tanf(state: *mut MathF32) -> u32 {
-    unsafe { kelvaroq_math_f32(0, 0, state) }
+pub unsafe extern "C" fn oceanbay_tanf(state: *mut MathF32) -> u32 {
+    unsafe { oceanbay_math_f32(0, 0, state) }
 }
 
 /// # Safety
 /// `state` must be aligned, initialized and writable for the whole call.
 #[cfg(all(windows, target_arch = "x86_64"))]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn kelvaroq_math_f32(op: u32, second: u32, state: *mut MathF32) -> u32 {
+pub unsafe extern "C" fn oceanbay_math_f32(op: u32, second: u32, state: *mut MathF32) -> u32 {
     enum Operation {
         Unary(unsafe extern "C" fn(f32) -> f32),
         Binary(unsafe extern "C" fn(f32, f32) -> f32),
@@ -134,7 +134,7 @@ pub unsafe extern "C" fn kelvaroq_math_f32(op: u32, second: u32, state: *mut Mat
 /// `block` must point to a writable, aligned FmaBlock for the entire call.
 #[cfg(target_arch = "x86_64")]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn kelvaroq_fma_ps(op: u32, block: *mut FmaBlock) -> u32 {
+pub unsafe extern "C" fn oceanbay_fma_ps(op: u32, block: *mut FmaBlock) -> u32 {
     let Some(block) = (unsafe { block.as_mut() }) else {
         return 1;
     };

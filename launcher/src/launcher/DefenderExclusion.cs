@@ -9,7 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal enum DefenderState { Unknown, Active, Inactive }
 internal enum DefenderOutcome { Done, Refused, Failed, Invalid }
 

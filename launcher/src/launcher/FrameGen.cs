@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class FrameGen {
     internal static readonly string[] Choices = {"off","2x","3x","4x","5x","6x","8x","dynamic"};
     internal static readonly string[] Generators = {"dlss","fsr","mvfg","ditto"};
@@ -57,7 +57,7 @@ internal sealed class FrameGen {
         if (g == null) return f;
         f.Available["mvfg"] = true;
         foreach (var c in new[]{"2x","3x","4x","5x","6x","dynamic"}) f.Accepts["mvfg"].Add(c);
-        string ditto = Environment.GetEnvironmentVariable("KELVAROQ_DITTOSR_PATH");
+        string ditto = Environment.GetEnvironmentVariable("OCEANBAY_DITTOSR_PATH");
         if (String.IsNullOrWhiteSpace(ditto)) ditto = Path.Combine(Engine.Folder,"dittosr");
         try {
             if (File.Exists(Path.Combine(ditto,"amd_fidelityfx_dx12.dll"))) { f.Available["ditto"] = true; f.Accepts["ditto"].Add("2x"); }
@@ -213,7 +213,7 @@ internal sealed class FrameGen {
         try {
             if (!File.Exists(path)) return null;
             var root = Files.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
-            return root != null && root.Get("format") as string == "kelvaroq-capabilities" ? root : null;
+            return root != null && root.Get("format") as string == "oceanbay-capabilities" ? root : null;
         } catch (Exception e) {
             if (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException) return null;
             throw;

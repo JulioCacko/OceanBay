@@ -8,7 +8,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string HdrContractSha = "9ff433df7982b92442dada536f36a4da9f45fbad84ed77419777506de934b86b";
 

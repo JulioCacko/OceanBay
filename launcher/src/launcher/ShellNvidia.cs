@@ -10,9 +10,9 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
-    static string NvTool { get { string p = Path.Combine(Product.Base,"kelvaroq-nvprofile.exe"); return File.Exists(p) ? p : null; } }
+    static string NvTool { get { string p = Path.Combine(Product.Base,"oceanbay-nvprofile.exe"); return File.Exists(p) ? p : null; } }
     bool NvidiaPc { get { var g = hardware == null ? null : hardware.Preferred; return demo || g != null && g.vendor == 0x10de; } }
     internal sealed class NvRun { internal int Code; internal string Output; }
     internal static string NvFingerprint(IEnumerable<GameEntry> games) {
@@ -54,7 +54,7 @@ internal sealed partial class Shell {
             return new NvRun { Code = p.ExitCode, Output = (output.Result + error.Result).Trim() };
         }
     }
-    bool NvWatch { get { return !demo && prefs.nvProfile && NvidiaPc && NvTool != null && Product.Enabled("KELVAROQ_LAUNCHER_NVPROFILE"); } }
+    bool NvWatch { get { return !demo && prefs.nvProfile && NvidiaPc && NvTool != null && Product.Enabled("OCEANBAY_LAUNCHER_NVPROFILE"); } }
     internal static string NvPlan(string verdict,string applied,string fingerprint,bool take) { return NvPlan(verdict,applied,fingerprint,take,false); }
     internal static string NvPlan(string verdict,string applied,string fingerprint,bool take,bool globalLow) {
         bool declined = applied == "declined:" + fingerprint;
@@ -133,7 +133,7 @@ internal sealed partial class Shell {
     }
     static string NvVerdictLine(string verdict,NvRead read,NvRun shown,string failure) {
         if (read == null) return "not read (" + (shown != null ? "show exit " + shown.Code : failure ?? "no answer") + ")";
-        string words = verdict == "ok" ? "in place" : verdict == "missing" ? "no Kelvaroq profile in the driver" : verdict == "engine" ? "the engine is not in the profile"
+        string words = verdict == "ok" ? "in place" : verdict == "missing" ? "no OceanBay profile in the driver" : verdict == "engine" ? "the engine is not in the profile"
             : verdict == "elsewhere" ? "the engine is in another profile" : "a recommended setting differs";
         return words + " (" + String.Join(", ",NvProfile.Recommended.Select(s => s.Key + " " + read.Value(s) + (read.Value(s) == NvRead.Hexed(s,s.Value) ? "" : " for " + NvRead.Hexed(s,s.Value)))) + ")";
     }
@@ -207,7 +207,7 @@ internal sealed partial class Shell {
         prefs.nvGlobalCache = on; Persist();
         if (demo || NvTool == null) return;
         string previous = prefs.nvGlobalCachePrevious;
-        if (!on && previous == null) { NvLog("Driver shader cache switch off: nothing raised by Kelvaroq, nothing given back"); return; }
+        if (!on && previous == null) { NvLog("Driver shader cache switch off: nothing raised by OceanBay, nothing given back"); return; }
         string order = on ? NvGlobalCache.RaiseOrder : NvGlobalCache.RestoreOrder(previous);
         NvRun run = null;
         bool done = false;

@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Web.Script.Serialization;
 using Microsoft.Win32.SafeHandles;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class SharedUpdateFile {
     [StructLayout(LayoutKind.Sequential)]
     struct FileInfo {
@@ -53,7 +53,7 @@ internal sealed class SharedUpdateFile {
     }
 
     internal SharedUpdateFile Notice(string tag,bool applied) {
-        if (Environment.GetEnvironmentVariable("KELVAROQ_LEGACY_NOTICE") == "0" ||
+        if (Environment.GetEnvironmentVariable("OCEANBAY_LEGACY_NOTICE") == "0" ||
             String.IsNullOrEmpty(tag) || !System.Text.RegularExpressions.Regex.IsMatch(tag,@"\Av[0-9]+\.[0-9]+\.[0-9]+-test\.[0-9]+\z"))
             return null;
         string version = tag.Substring(1);

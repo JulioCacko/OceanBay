@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void PlayPreloadChecks(string root,string home) {
         System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
@@ -12,14 +12,14 @@ internal sealed partial class Shell {
         Action<bool,string> need = (ok,why) => {
             if (!ok) throw new InvalidOperationException("playPreload: " + why);
         };
-        const string scope = "KELVAROQ_PRECOMPILE_SCOPE", skip = "KELVAROQ_SKIP_PRELOAD";
+        const string scope = "OCEANBAY_PRECOMPILE_SCOPE", skip = "OCEANBAY_SKIP_PRELOAD";
         const int essential = 5900, rest = 36770;
         string title = Directory.CreateDirectory(Path.Combine(root,"title")).FullName;
         File.WriteAllText(Path.Combine(title,"MicrosoftGame.config"),
             "<Game><ExecutableList><Executable Name='title.exe' TargetDeviceFamily='Scarlett'/></ExecutableList></Game>");
         string path = Path.Combine(title,"title.exe");
         File.WriteAllText(path,"stand-in");
-        var saved = new[]{scope,skip,"KELVAROQ_PIPELINE_PRECOMPILE",Precompile.PlayScopeVariable}
+        var saved = new[]{scope,skip,"OCEANBAY_PIPELINE_PRECOMPILE",Precompile.PlayScopeVariable}
             .ToDictionary(key => key,key => Environment.GetEnvironmentVariable(key));
         bool quiet = NoWindowsNotice;
         ProcessStartInfo play = null;
@@ -68,8 +68,8 @@ internal sealed partial class Shell {
                 return play;
             };
             var env = launch().EnvironmentVariables;
-            need(env["KELVAROQ_CACHE_DIR"] == Path.Combine(p.cache,"series-s") && env[skip] == null
-                && env["KELVAROQ_PIPELINE_PRECOMPILE"] == "1","lost cache or disabled receipt check");
+            need(env["OCEANBAY_CACHE_DIR"] == Path.Combine(p.cache,"series-s") && env[skip] == null
+                && env["OCEANBAY_PIPELINE_PRECOMPILE"] == "1","lost cache or disabled receipt check");
             int? left = Precompile.CheckProbe(game.console,env[scope]);
             need(env[scope] == "essential" && left == 0,"second Play requested Complete, left=" + left);
             need(game.fullLeft == rest && !game.fullWanted && Environment.GetEnvironmentVariable(scope) == null,
@@ -90,7 +90,7 @@ internal sealed partial class Shell {
             Environment.SetEnvironmentVariable(scope,null);
             game.preload = false;
             env = launch().EnvironmentVariables;
-            need(env[scope] == null && env["KELVAROQ_PIPELINE_PRECOMPILE"] == "0","preload disabled");
+            need(env[scope] == null && env["OCEANBAY_PIPELINE_PRECOMPILE"] == "0","preload disabled");
             game.preload = true;
             game.essentialTotal = 0;
             need(launch().EnvironmentVariables[scope] == null,"legacy preparation without levels");
@@ -99,7 +99,7 @@ internal sealed partial class Shell {
             graphics.ConsoleRequest = "series-x";
             graphics.Save(shell.TitleHome(game),"engine");
             env = launch().EnvironmentVariables;
-            need(env[scope] == null && env["KELVAROQ_CACHE_DIR"] == Path.Combine(p.cache,"series-x"),"scope reused across consoles");
+            need(env[scope] == null && env["OCEANBAY_CACHE_DIR"] == Path.Combine(p.cache,"series-x"),"scope reused across consoles");
             game.shaderCache = "cache-a";
             need(shell.Outdated(null).Contains(game) && game.shaders == "needed","new key ignored");
             Console.WriteLine("playPreload: second Play checks Essential, 36770 optional pipelines stay in the background");

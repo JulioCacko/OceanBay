@@ -10,7 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class StoreCleanChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("storeClean: " + what); }
     static string Put(string file,int bytes) {
@@ -39,7 +39,7 @@ internal static class StoreCleanChecks {
     }
     internal static StoreClean.Places PlacesIn(string root) {
         string home = Path.Combine(root,"home");
-        return new StoreClean.Places { Home = home, Logs = home, Updates = Path.Combine(root,"local","Kelvaroq","updates"), Install = Path.Combine(root,"install"),
+        return new StoreClean.Places { Home = home, Logs = home, Updates = Path.Combine(root,"local","OceanBay","updates"), Install = Path.Combine(root,"install"),
             Cache = Path.Combine(root,"cache"), Data = Path.Combine(root,"data"), Temp = Path.Combine(root,"temp"), Version = "0.3.1-test.42" };
     }
 
@@ -56,33 +56,33 @@ internal static class StoreCleanChecks {
         string t5 = Path.Combine(up,"v0.3.1-test.5"), t41 = Path.Combine(up,"v0.3.1-test.41"), t43 = Path.Combine(up,"v0.3.1-test.43"), t44 = Path.Combine(up,"v0.3.1-test.44");
         Put(Path.Combine(t5,"blobs","a.gz"),1000); Put(Path.Combine(t41,"staged","native","oceanbay-engine.exe"),2000);
         Put(Path.Combine(t43,"blobs","b.gz.partial"),300); Put(Path.Combine(t44,"blobs","c.gz"),400); Age(t44,old);
-        Put(Path.Combine(up,"helper","kelvaroq-desktop.exe"),50);
+        Put(Path.Combine(up,"helper","oceanbay-desktop.exe"),50);
         Put(Path.Combine(up,"notes","x"),5);
         string t6 = Path.Combine(up,"v0.3.1-test.6");
         Put(Path.Combine(t6,"saves","slot"),7);
         string own = new UpdateStore(up,p.Install).Root;
         Text(Path.Combine(own,"update.json"),"{\"format\":1,\"tag\":\"v0.3.1-test.43\",\"state\":\"staged\",\"backup\":"
-            + Files.Json.Serialize(Path.Combine(p.Install,".kelvaroq-backup-0.3.1-test.42")) + "}");
-        Put(Path.Combine(own,"v0.3.1-test.43","staged","OceanBay.exe"),60); Put(Path.Combine(own,"helper","kelvaroq-desktop.exe"),50);
+            + Files.Json.Serialize(Path.Combine(p.Install,".ocean-bay-backup-0.3.1-test.42")) + "}");
+        Put(Path.Combine(own,"v0.3.1-test.43","staged","OceanBay.exe"),60); Put(Path.Combine(own,"helper","oceanbay-desktop.exe"),50);
         Put(Path.Combine(own,"v0.3.1-test.40","blobs","d.gz"),70);
         string other = Path.Combine(up,"0123456789abcdef01234567");
         Put(Path.Combine(other,"v0.3.1-test.40","blobs","e.gz"),80);
         Put(Path.Combine(other,"v0.3.1-test.39","blobs","f.gz"),90); Age(Path.Combine(other,"v0.3.1-test.39"),old);
-        string b41 = Path.Combine(p.Install,".kelvaroq-backup-0.3.1-test.41"), b42 = Path.Combine(p.Install,".kelvaroq-backup-0.3.1-test.42"), bx = Path.Combine(p.Install,".kelvaroq-backup-x");
+        string b41 = Path.Combine(p.Install,".ocean-bay-backup-0.3.1-test.41"), b42 = Path.Combine(p.Install,".ocean-bay-backup-0.3.1-test.42"), bx = Path.Combine(p.Install,".ocean-bay-backup-x");
         Put(Path.Combine(b41,"OceanBay.exe"),100); Put(Path.Combine(b42,"OceanBay.exe"),100); Put(Path.Combine(bx,"OceanBay.exe"),100);
         Need(!StoreClean.Updating(up),"staged and done: no update under way");
-        string s1 = Path.Combine(p.Temp,"Kelvaroq-Setup-0123456789"), s2 = Path.Combine(p.Temp,"Kelvaroq-Setup-abcdef0123"),
-            s3 = Path.Combine(p.Temp,"Kelvaroq-Setup-1111111111"), s4 = Path.Combine(p.Temp,"Kelvaroq-Setup-zz");
-        Put(Path.Combine(s1,"Kelvaroq-Setup.exe"),2000); Text(Path.Combine(s1,"install.log"),"log"); Age(s1,now.AddDays(-2));
-        Put(Path.Combine(s2,"Kelvaroq-Setup.exe"),2000);
-        Put(Path.Combine(s3,"Kelvaroq-Setup.exe"),2000); Text(Path.Combine(s3,"notes.txt"),"mine"); Age(s3,now.AddDays(-2));
-        Put(Path.Combine(s4,"Kelvaroq-Setup.exe"),2000); Age(s4,now.AddDays(-2));
+        string s1 = Path.Combine(p.Temp,"OceanBay-Setup-0123456789"), s2 = Path.Combine(p.Temp,"OceanBay-Setup-abcdef0123"),
+            s3 = Path.Combine(p.Temp,"OceanBay-Setup-1111111111"), s4 = Path.Combine(p.Temp,"OceanBay-Setup-zz");
+        Put(Path.Combine(s1,"OceanBay-Setup.exe"),2000); Text(Path.Combine(s1,"install.log"),"log"); Age(s1,now.AddDays(-2));
+        Put(Path.Combine(s2,"OceanBay-Setup.exe"),2000);
+        Put(Path.Combine(s3,"OceanBay-Setup.exe"),2000); Text(Path.Combine(s3,"notes.txt"),"mine"); Age(s3,now.AddDays(-2));
+        Put(Path.Combine(s4,"OceanBay-Setup.exe"),2000); Age(s4,now.AddDays(-2));
         string c = p.Cache;
-        Put(Path.Combine(c,"images","former-image-0123456789abcdef.dll"),500); Put(Path.Combine(c,"images","kelvaroq-image-0123456789abcdef.dll"),500);
+        Put(Path.Combine(c,"images","former-image-0123456789abcdef.dll"),500); Put(Path.Combine(c,"images","oceanbay-image-0123456789abcdef.dll"),500);
         Put(Path.Combine(c,"pipelines","host-pipelines.bin"),600); Put(Path.Combine(c,"pipelines","early-pipelines.txt"),10);
         Put(Path.Combine(c,"pipelines","precompile.lock"),0); Put(Path.Combine(c,"pipelines","warm-v1","0002de32"),66);
         Put(Path.Combine(c,"pipelines","precompiled-v1.txt"),10);
-        Put(Path.Combine(c,"series-x","images","kelvaroq-image-0123456789abcdef.dll"),500);
+        Put(Path.Combine(c,"series-x","images","oceanbay-image-0123456789abcdef.dll"),500);
         Put(Path.Combine(c,"series-x","pipelines","series-x","created-pipelines.bin"),100);
         string home = p.Home;
         for (int i = 0; i < 45; i++) Age(Put(Path.Combine(home,"crash-2026121" + (i % 10) + "-" + i.ToString("000") + ".dmp"),100),now.AddMinutes(-i));
@@ -133,9 +133,9 @@ internal static class StoreCleanChecks {
         Need(!gone(Path.Combine(other,"v0.3.1-test.40")) && gone(Path.Combine(other,"v0.3.1-test.39")),"another installation's folder: only the old download");
         Need(gone(b41) && !gone(b42) && !gone(bx) && File.Exists(Path.Combine(p.Install,"OceanBay.exe")),"an update's previous files: the named backup stays");
         Need(gone(s1) && !gone(s2) && !gone(s3) && !gone(s4),"the installer's temporary folders");
-        Need(gone(Path.Combine(c,"images","former-image-0123456789abcdef.dll")) && !gone(Path.Combine(c,"images","kelvaroq-image-0123456789abcdef.dll"))
+        Need(gone(Path.Combine(c,"images","former-image-0123456789abcdef.dll")) && !gone(Path.Combine(c,"images","oceanbay-image-0123456789abcdef.dll"))
             && gone(Path.Combine(c,"pipelines","host-pipelines.bin")) && gone(Path.Combine(c,"pipelines","warm-v1")) && gone(Path.Combine(c,"pipelines","early-pipelines.txt"))
-            && File.Exists(Path.Combine(c,"pipelines","precompiled-v1.txt")) && File.Exists(Path.Combine(c,"series-x","images","kelvaroq-image-0123456789abcdef.dll"))
+            && File.Exists(Path.Combine(c,"pipelines","precompiled-v1.txt")) && File.Exists(Path.Combine(c,"series-x","images","oceanbay-image-0123456789abcdef.dll"))
             && File.Exists(Path.Combine(c,"series-x","pipelines","series-x","created-pipelines.bin")),"the earliest layout only");
         var dumps = Directory.GetFiles(home,"crash-*.dmp");
         Need(dumps.Length == 40 && dumps.All(f => File.GetLastWriteTimeUtc(f) > now.AddMinutes(-40.5)) && File.Exists(Path.Combine(home,"crash-20261210-000.txt")),"40 crash dumps, the newest, their report kept");
@@ -154,7 +154,7 @@ internal static class StoreCleanChecks {
         string bad = Path.Combine(up,"fedcba9876543210fedcba98");
         Text(Path.Combine(bad,"update.json"),"{not json");
         Put(Path.Combine(bad,"v0.3.1-test.1","blobs","g.gz"),10); Age(Path.Combine(bad,"v0.3.1-test.1"),old);
-        Put(Path.Combine(p.Install,".kelvaroq-backup-0.3.1-test.30","OceanBay.exe"),10);
+        Put(Path.Combine(p.Install,".ocean-bay-backup-0.3.1-test.30","OceanBay.exe"),10);
         Need(!StoreClean.StaleDownloads(p,now).Any(x => x.StartsWith(bad,StringComparison.OrdinalIgnoreCase)) && StoreClean.StaleBackups(p).Count == 0 && StoreClean.Updating(up),
             "an unreadable journal holds its folder and every backup");
         File.Delete(Path.Combine(bad,"update.json"));
@@ -255,13 +255,13 @@ internal static class StoreCleanChecks {
         need(CacheKeeper.Due(false,false,t0,t0.AddDays(CacheKeeper.KeepOldDays),500 * G,4 * G),"after KeepOldDays");
         need(CacheKeeper.Due(false,false,t0,now,11 * G,4 * G) && !CacheKeeper.Due(false,false,t0,now,12 * G,4 * G),"the disk short: under twice its size and the margin");
         need(!CacheKeeper.Due(false,false,t0,now,-1,4 * G) && CacheKeeper.Due(false,false,null,now,500 * G,4 * G),"a free space not given; a name of another launcher");
-        Environment.SetEnvironmentVariable("KELVAROQ_STORE_CLEAN","0");
+        Environment.SetEnvironmentVariable("OCEANBAY_STORE_CLEAN","0");
         try {
             need(!StoreClean.Enabled,"the switch off");
             put(new[]{"shared","blobs","gh","b3"},"blob3");
             string a3 = CacheKeeper.Retire(cache,"k2",true,t0.AddMinutes(3));
             need(a3 != null && CacheKeeper.Recorded(a3) == null && CacheKeeper.Restored == null && Directory.Exists(a2),"no key, nothing taken back");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_STORE_CLEAN",null); }
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_STORE_CLEAN",null); }
         Console.WriteLine("storeOld: each generation keeps its key, a return to it takes it back, one generation left; kept while an update is under way,"
             + " deleted once a game is prepared, after " + CacheKeeper.KeepOldDays + " days or when the disk runs short");
     }

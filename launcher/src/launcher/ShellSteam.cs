@@ -5,11 +5,11 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static string SteamProgram {
         get {
-            string own = Path.Combine(Product.Base,"kelvaroq-desktop.exe");
+            string own = Path.Combine(Product.Base,"oceanbay-desktop.exe");
             return File.Exists(own) ? own : System.Reflection.Assembly.GetExecutingAssembly().Location;
         }
     }

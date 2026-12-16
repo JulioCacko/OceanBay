@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     RadioButton[] PromptOptions() {
         var track = Logical(sectionHost).OfType<Border>().Single(b => NameOf(b) == M("menu.prompts"));

@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     [DllImport("kernel32.dll",EntryPoint = "GetProcessInformation",SetLastError = true)]
     static extern bool QuietThrottling(IntPtr process,int infoClass,ref Precompile.PowerThrottling info,int size);
@@ -20,7 +20,7 @@ internal sealed partial class Shell {
         const string S = "prepQuiet";
         UiContext();
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException(S + ": " + what); };
-        string saved = Environment.GetEnvironmentVariable(Precompile.QuietSwitch), clockSaved = Environment.GetEnvironmentVariable("KELVAROQ_PREP_FULL_CLOCK");
+        string saved = Environment.GetEnvironmentVariable(Precompile.QuietSwitch), clockSaved = Environment.GetEnvironmentVariable("OCEANBAY_PREP_FULL_CLOCK");
         string switches = EngineSwitches.PathIn(Engine.Folder);
         string earlier = File.Exists(switches) ? File.ReadAllText(switches) : null;
         string folder = Path.Combine(root,"prep-quiet"); Directory.CreateDirectory(folder);
@@ -28,7 +28,7 @@ internal sealed partial class Shell {
         bool told = false, clock = false; int tells = 0;
         QuietRun run = null;
         Environment.SetEnvironmentVariable(Precompile.QuietSwitch,null);
-        Environment.SetEnvironmentVariable("KELVAROQ_PREP_FULL_CLOCK",null);
+        Environment.SetEnvironmentVariable("OCEANBAY_PREP_FULL_CLOCK",null);
         try {
             need(Precompile.QuietForced == null,"the switch unset");
             need(Precompile.Discreet("gentle") && !Precompile.Discreet("quiet") && !Precompile.Discreet("fast") && !Precompile.Discreet(null),"Discreet alone");
@@ -59,8 +59,8 @@ internal sealed partial class Shell {
             run = new QuietRun(folder,need);
             run.Start("gentle",shell);
             run.Profile(ProcessPriorityClass.Idle,1,1,1,"a Discreet preparation in the background");
-            need(run.Variable(Precompile.QuietSwitch) == "1" && run.Variable("KELVAROQ_PRECOMPILE_THREADS") == half.ToString(),
-                "a Discreet preparation is told: " + run.Variable(Precompile.QuietSwitch) + ", " + run.Variable("KELVAROQ_PRECOMPILE_THREADS") + " threads");
+            need(run.Variable(Precompile.QuietSwitch) == "1" && run.Variable("OCEANBAY_PRECOMPILE_THREADS") == half.ToString(),
+                "a Discreet preparation is told: " + run.Variable(Precompile.QuietSwitch) + ", " + run.Variable("OCEANBAY_PRECOMPILE_THREADS") + " threads");
             Precompile.Hurry(RunWorkers("gentle",false,true,processors));
             run.Line("threads " + half);
             run.Profile(ProcessPriorityClass.Idle,1,1,1,"a player waiting for a Discreet preparation");
@@ -75,42 +75,42 @@ internal sealed partial class Shell {
 
             Environment.SetEnvironmentVariable(Precompile.QuietSwitch,"1");
             need(Precompile.Intensity("fast") == "gentle" && Precompile.Intensity(null) == "gentle" && Precompile.Discreet(Precompile.Intensity("quiet")),
-                "KELVAROQ_PREP_QUIET=1: every intensity Discreet");
+                "OCEANBAY_PREP_QUIET=1: every intensity Discreet");
             p.warmMode = "fast";
-            need(shell.WorkersFor(false,true) == half,"KELVAROQ_PREP_QUIET=1: a player waiting at Maximum, half");
+            need(shell.WorkersFor(false,true) == half,"OCEANBAY_PREP_QUIET=1: a player waiting at Maximum, half");
             var held = shell.WarmModeChoice();
             var picked = LogicalAll<RadioButton>(held).Where(b => b.IsChecked == true).Select(b => b.Content as string).ToList();
-            need(!held.IsEnabled && picked.Count == 1 && picked[0] == shell.T("warmModeGentle"),"KELVAROQ_PREP_QUIET=1: Discreet shown and held");
+            need(!held.IsEnabled && picked.Count == 1 && picked[0] == shell.T("warmModeGentle"),"OCEANBAY_PREP_QUIET=1: Discreet shown and held");
             shell.warmGame = p.library[0]; tells = 0; shell.IntensityChanged(); shell.warmGame = null;
-            need(tells == 1 && told,"KELVAROQ_PREP_QUIET=1: Discreet at Maximum");
+            need(tells == 1 && told,"OCEANBAY_PREP_QUIET=1: Discreet at Maximum");
             foreach (string way in new[]{"environment","file"}) {
                 Environment.SetEnvironmentVariable(Precompile.QuietSwitch,way == "environment" ? "0" : null);
                 if (way == "file") File.WriteAllText(switches,Precompile.QuietSwitch + "=0\r\n");
-                need(Precompile.QuietForced == "0" && !Precompile.Discreet("gentle") && Precompile.Intensity("fast") == "fast","KELVAROQ_PREP_QUIET=0 (" + way + ")");
-                need(!shell.WarmModeHint(processors).Contains(shell.T("warmModeQuietHint")),"KELVAROQ_PREP_QUIET=0 (" + way + "): the hint as before");
+                need(Precompile.QuietForced == "0" && !Precompile.Discreet("gentle") && Precompile.Intensity("fast") == "fast","OCEANBAY_PREP_QUIET=0 (" + way + ")");
+                need(!shell.WarmModeHint(processors).Contains(shell.T("warmModeQuietHint")),"OCEANBAY_PREP_QUIET=0 (" + way + "): the hint as before");
                 p.warmMode = "gentle"; shell.warmGame = p.library[0]; tells = 0; shell.IntensityChanged(); shell.warmGame = null;
-                need(tells == 1 && !told,"KELVAROQ_PREP_QUIET=0 (" + way + "): nothing told");
+                need(tells == 1 && !told,"OCEANBAY_PREP_QUIET=0 (" + way + "): nothing told");
             }
             Environment.SetEnvironmentVariable(Precompile.QuietSwitch,"1");
             need(Precompile.QuietForced == "1","the environment first");
             Environment.SetEnvironmentVariable(Precompile.QuietSwitch,null);
             run = new QuietRun(folder,need);
             run.Start("gentle",shell);
-            need(run.Variable(Precompile.QuietSwitch) != "1" && run.Variable("KELVAROQ_PRECOMPILE_THREADS") == half.ToString(),
-                "KELVAROQ_PREP_QUIET=0: Discreet's threads alone");
-            run.Profile(ProcessPriorityClass.BelowNormal,2,0,0,"KELVAROQ_PREP_QUIET=0: the base");
+            need(run.Variable(Precompile.QuietSwitch) != "1" && run.Variable("OCEANBAY_PRECOMPILE_THREADS") == half.ToString(),
+                "OCEANBAY_PREP_QUIET=0: Discreet's threads alone");
+            run.Profile(ProcessPriorityClass.BelowNormal,2,0,0,"OCEANBAY_PREP_QUIET=0: the base");
             run.End();
-            need(!run.Lines().Any(line => line.StartsWith("quiet",StringComparison.Ordinal)),"KELVAROQ_PREP_QUIET=0: no quiet line");
+            need(!run.Lines().Any(line => line.StartsWith("quiet",StringComparison.Ordinal)),"OCEANBAY_PREP_QUIET=0: no quiet line");
         } finally {
             if (run != null) run.Leave();
             Precompile.SetQuietProbe = null; Precompile.SetClockProbe = null; Precompile.RunStartProbe = null;
             Environment.SetEnvironmentVariable(Precompile.QuietSwitch,saved);
-            Environment.SetEnvironmentVariable("KELVAROQ_PREP_FULL_CLOCK",clockSaved);
+            Environment.SetEnvironmentVariable("OCEANBAY_PREP_FULL_CLOCK",clockSaved);
             if (earlier != null) File.WriteAllText(switches,earlier); else if (File.Exists(switches)) File.Delete(switches);
         }
         Console.WriteLine("prepQuiet: Discreet below everything else: idle priority, power throttling on, " + half + " of " + processors
             + " threads, Windows' background mode by the engine, a player waiting included; Normal and Discreet while it runs; "
-            + "KELVAROQ_PREP_QUIET=1 every intensity, 0 the base (environment and package file); " + InterfaceLanguages.Bundled.Length + " languages");
+            + "OCEANBAY_PREP_QUIET=1 every intensity, 0 the base (environment and package file); " + InterfaceLanguages.Bundled.Length + " languages");
     }
 
     sealed class QuietRun {

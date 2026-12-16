@@ -3,15 +3,15 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class PqNative {
     internal const int EdPublic = 32, MlPublic = 1952, Signature = 3373;
     const int Ok = 0;
     [DefaultDllImportSearchPaths(DllImportSearchPath.ApplicationDirectory | DllImportSearchPath.System32)]
-    [DllImport("kelvaroq_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("oceanbay_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
     static extern uint kvpq_abi();
     [DefaultDllImportSearchPaths(DllImportSearchPath.ApplicationDirectory | DllImportSearchPath.System32)]
-    [DllImport("kelvaroq_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("oceanbay_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
     static extern int kvpq_verify(byte[] ed,byte[] ml,byte[] message,UIntPtr messageLength,byte[] signature,UIntPtr signatureLength);
 
     static int available = -1;

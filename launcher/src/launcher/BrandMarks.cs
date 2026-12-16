@@ -14,7 +14,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BrandMarks {
     const string Start = @"(?<![a-z0-9_])", End = @"(?![a-z0-9_])";
     const string Space = @"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]";

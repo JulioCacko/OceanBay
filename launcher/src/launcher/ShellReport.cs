@@ -12,7 +12,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal sealed class Crash {
         internal GameEntry Game;
@@ -25,14 +25,14 @@ internal sealed partial class Shell {
         internal string RouteFallback;
         internal readonly List<string> Hints = new List<string>();
         internal void NoteAntiLag(JournalSession journal) {
-            if (Product.Enabled("KELVAROQ_ANTILAG_WARNING") && journal.AntiLagActive && ReasonKey == "reasonDeviceRemoved"
+            if (Product.Enabled("OCEANBAY_ANTILAG_WARNING") && journal.AntiLagActive && ReasonKey == "reasonDeviceRemoved"
                 && !Hints.Contains("anti-lag")) Hints.Add("anti-lag");
         }
         internal bool Frozen;
         internal bool BenchTeleport;
         internal const int BodyLines = 200;
         static readonly System.Text.RegularExpressions.Regex WatchdogAt = new System.Text.RegularExpressions.Regex(
-            @"\bkelvaroq-image-[0-9a-f]+\.dll\+0x0*2215c35(?![0-9a-f])",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            @"\boceanbay-image-[0-9a-f]+\.dll\+0x0*2215c35(?![0-9a-f])",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         static readonly System.Text.RegularExpressions.Regex WriteAtNull = new System.Text.RegularExpressions.Regex(
             @"^\s+write at 0x0+(?![0-9a-f])",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         static readonly System.Text.RegularExpressions.Regex FirstFrame = new System.Text.RegularExpressions.Regex(@"^\s+#0\s");
@@ -190,7 +190,7 @@ internal sealed partial class Shell {
     }
     string CrashText(Crash crash) {
         var text = new StringBuilder();
-        text.Append("Kelvaroq ").Append(Product.Version);
+        text.Append("OceanBay ").Append(Product.Version);
         if (crash.Engine != null) text.Append(" · ").Append(crash.Engine); else text.Append(" · ").Append(T("engineShort",EngineVersion));
         if (crash.Game != null) text.Append(" · ").Append(ConsoleName(crash.Game.console));
         text.Append('\n').Append(T("crashCopyLine",Duration(crash.Duration.TotalSeconds),Lowered(T(crash.ReasonKey,crash.Status))));
@@ -316,7 +316,7 @@ internal sealed partial class Shell {
             stack.Children.Add(quick);
             stack.Children.Add(diagnosis);
         }
-        if (crashed && (demo || (Product.Enabled("KELVAROQ_SAVE_HISTORY") && Product.Enabled("KELVAROQ_SAVE_SNAPSHOTS")))) {
+        if (crashed && (demo || (Product.Enabled("OCEANBAY_SAVE_HISTORY") && Product.Enabled("OCEANBAY_SAVE_SNAPSHOTS")))) {
             if (!crash.Unsupported) { var saves = Text(T("crashSaves"),13,P("Ink")); saves.Margin = new Thickness(0,6,0,0); saves.Opacity = 0.86; stack.Children.Add(saves); }
         }
 

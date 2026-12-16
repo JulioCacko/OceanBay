@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class EngineOffer {
     internal bool? Available;
     internal string Reason, Version, Most;

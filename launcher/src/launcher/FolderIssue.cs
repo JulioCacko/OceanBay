@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class FolderIssue {
     internal readonly string Role, PathName, Reason, Suggestion;
     internal FolderIssue(string role,string path,string reason,string suggestion = null) {

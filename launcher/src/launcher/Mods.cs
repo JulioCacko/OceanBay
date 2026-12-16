@@ -5,11 +5,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class ModFile { internal string Name, Path; internal bool Legacy; }
 internal sealed class ModRow { internal string Name; internal ModFile File; internal int Order; }
 internal static class Mods {
-    internal const string Variable = "KELVAROQ_MODS";
+    internal const string Variable = "OCEANBAY_MODS";
     internal static string[] Folders(string local) {
         return new[]{ Path.Combine(local,"OceanBay","mods") };
     }

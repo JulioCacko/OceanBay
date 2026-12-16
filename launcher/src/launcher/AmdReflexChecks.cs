@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class AmdReflexChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("amdReflex: " + what); }
     static Tuning Tuned(bool nvidia) {

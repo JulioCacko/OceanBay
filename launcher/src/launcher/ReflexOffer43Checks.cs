@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ReflexOffer43Checks {
     internal static Dictionary<string,object> AfterGame(bool xell) {
         var caps = Demo.GameCaps("rtx50",12227,null);
@@ -20,9 +20,9 @@ internal static class ReflexOffer43Checks {
 
     internal static void Run() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("reflexOffer43: " + what); };
-        string forcedBefore = Environment.GetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR"), earlyBefore = Environment.GetEnvironmentVariable(ReflexOffer.Variable);
+        string forcedBefore = Environment.GetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR"), earlyBefore = Environment.GetEnvironmentVariable(ReflexOffer.Variable);
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR",null);
             var gpu = Rtx5070();
             var xell = AfterGame(true);
             var driver = AfterGame(false);
@@ -43,11 +43,11 @@ internal static class ReflexOffer43Checks {
                 need(ReflexOffer.Lock(gpu,null,generator,false,true) == null,"before any game, " + (generator ?? "Automatique") + ": offered");
                 need(ReflexOffer.Lock(gpu,ran,generator,false,true) == null,"after a game that ran Reflex, " + (generator ?? "Automatique") + ": offered");
             }
-            Environment.SetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR"," XeSS ");
-            need(ReflexOffer.XessNext("dlss") && ReflexOffer.Lock(gpu,xell,"dlss",false,true) == ReflexOffer.Xell,"KELVAROQ_FRAME_GENERATOR=XeSS: Xe Low Latency's lock");
-            Environment.SetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR","dlss");
-            need(!ReflexOffer.XessNext("xess") && ReflexOffer.Lock(gpu,xell,"xess",false,true) == null,"KELVAROQ_FRAME_GENERATOR=dlss: Reflex offered");
-            Environment.SetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR"," XeSS ");
+            need(ReflexOffer.XessNext("dlss") && ReflexOffer.Lock(gpu,xell,"dlss",false,true) == ReflexOffer.Xell,"OCEANBAY_FRAME_GENERATOR=XeSS: Xe Low Latency's lock");
+            Environment.SetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR","dlss");
+            need(!ReflexOffer.XessNext("xess") && ReflexOffer.Lock(gpu,xell,"xess",false,true) == null,"OCEANBAY_FRAME_GENERATOR=dlss: Reflex offered");
+            Environment.SetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR",null);
             foreach (string generator in new[]{null,"xess"})
                 need(ReflexOffer.Lock(gpu,xell,generator,false,false) == ReflexOffer.Refused,"without early, " + (generator ?? "Automatique") + ": test.42's lock");
             Environment.SetEnvironmentVariable(ReflexOffer.Variable,null);
@@ -57,11 +57,11 @@ internal static class ReflexOffer43Checks {
             var amd = new Gpu { name = "AMD Radeon RX 9070 XT", vendor = 0x1002, vram = 16L << 30 };
             need(ReflexOffer.Lock(amd,null,null,false,true) == ReflexOffer.Refused && ReflexOffer.Lock(null,null,null,false,true) == ReflexOffer.Refused,"no NVIDIA card: no Reflex");
         } finally {
-            Environment.SetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR",forcedBefore);
+            Environment.SetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR",forcedBefore);
             Environment.SetEnvironmentVariable(ReflexOffer.Variable,earlyBefore);
         }
         Console.WriteLine("reflexOffer43: after a game with XeSS as the generator, Reflex offered at the next start once XeSS is no longer it, Xe Low Latency's lock while it is or"
-            + " while that game runs; the driver's refusal locked as before; offered before any game; KELVAROQ_FRAME_GENERATOR as the engine takes it; " + ReflexOffer.Variable + "=0 test.42's lock");
+            + " while that game runs; the driver's refusal locked as before; offered before any game; OCEANBAY_FRAME_GENERATOR as the engine takes it; " + ReflexOffer.Variable + "=0 test.42's lock");
     }
 }
 
@@ -71,7 +71,7 @@ internal sealed partial class Shell {
         Motion.Still = true;
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("reflexOffer43: " + what); };
         var kept = new Dictionary<string,string>();
-        foreach (string name in new[]{"KELVAROQ_FRAME_GENERATOR",ReflexOffer.Variable,"KELVAROQ_OVERLAY_ADAPTER"}) {
+        foreach (string name in new[]{"OCEANBAY_FRAME_GENERATOR",ReflexOffer.Variable,"OCEANBAY_OVERLAY_ADAPTER"}) {
             kept[name] = Environment.GetEnvironmentVariable(name);
             Environment.SetEnvironmentVariable(name,null);
         }

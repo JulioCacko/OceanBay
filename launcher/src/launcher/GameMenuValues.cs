@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class GameMenu {
     internal static MenuSetting Find(string key) { return Settings.FirstOrDefault(s => s.Key == key); }
     internal static string Chosen(GraphicsSettings g,MenuSetting s) {

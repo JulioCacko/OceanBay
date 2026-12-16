@@ -285,7 +285,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-base"
+name = "ocean-bay-base"
 version = "0.3.1"
 dependencies = [
  "anyhow",
@@ -295,21 +295,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-engine"
+name = "ocean-bay-engine"
 version = "0.3.1"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
  "blake3",
  "clap",
- "kelvaroq-base",
- "kelvaroq-game",
- "kelvaroq-hle",
- "kelvaroq-image",
- "kelvaroq-loader",
- "kelvaroq-shader",
- "kelvaroq-telemetry",
- "kelvaroq-translator",
+ "ocean-bay-base",
+ "ocean-bay-game",
+ "ocean-bay-hle",
+ "ocean-bay-image",
+ "ocean-bay-loader",
+ "ocean-bay-shader",
+ "ocean-bay-telemetry",
+ "ocean-bay-translator",
  "memchr",
  "object",
  "tracing",
@@ -318,7 +318,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-formats"
+name = "ocean-bay-formats"
 version = "0.3.1"
 dependencies = [
  "blake3",
@@ -326,28 +326,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-game"
+name = "ocean-bay-game"
 version = "0.3.1"
 dependencies = [
- "kelvaroq-formats",
+ "ocean-bay-formats",
  "memchr",
  "zlib-rs",
 ]
 
 [[package]]
-name = "kelvaroq-gpu"
+name = "ocean-bay-gpu"
 version = "0.3.1"
 dependencies = [
  "anyhow",
  "blake3",
  "cc",
- "kelvaroq-base",
- "kelvaroq-formats",
- "kelvaroq-game",
- "kelvaroq-shader",
- "kelvaroq-telemetry",
- "kelvaroq-translator",
- "kelvaroq-translator-bridge",
+ "ocean-bay-base",
+ "ocean-bay-formats",
+ "ocean-bay-game",
+ "ocean-bay-shader",
+ "ocean-bay-telemetry",
+ "ocean-bay-translator",
+ "ocean-bay-translator-bridge",
  "libmimalloc-sys",
  "tracing",
  "windows",
@@ -356,17 +356,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-hle"
+name = "ocean-bay-hle"
 version = "0.3.1"
 dependencies = [
  "blake3",
- "kelvaroq-base",
- "kelvaroq-formats",
- "kelvaroq-game",
- "kelvaroq-gpu",
- "kelvaroq-image",
- "kelvaroq-loader",
- "kelvaroq-telemetry",
+ "ocean-bay-base",
+ "ocean-bay-formats",
+ "ocean-bay-game",
+ "ocean-bay-gpu",
+ "ocean-bay-image",
+ "ocean-bay-loader",
+ "ocean-bay-telemetry",
  "opus-pure",
  "serde_json",
  "tracing",
@@ -375,7 +375,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-image"
+name = "ocean-bay-image"
 version = "0.3.1"
 dependencies = [
  "blake3",
@@ -384,25 +384,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-loader"
+name = "ocean-bay-loader"
 version = "0.3.1"
 dependencies = [
  "anyhow",
  "blake3",
  "iced-x86",
- "kelvaroq-base",
- "kelvaroq-image",
+ "ocean-bay-base",
+ "ocean-bay-image",
  "thiserror",
  "tracing",
  "windows-sys",
 ]
 
 [[package]]
-name = "kelvaroq-shader"
+name = "ocean-bay-shader"
 version = "0.3.1"
 dependencies = [
  "blake3",
- "kelvaroq-telemetry",
+ "ocean-bay-telemetry",
  "thiserror",
  "windows",
  "windows-sys",
@@ -410,7 +410,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-telemetry"
+name = "ocean-bay-telemetry"
 version = "0.3.1"
 dependencies = [
  "tracing",
@@ -420,12 +420,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-translator"
+name = "ocean-bay-translator"
 version = "0.3.1"
 dependencies = [
  "blake3",
- "kelvaroq-telemetry",
- "kelvaroq-translator-bridge",
+ "ocean-bay-telemetry",
+ "ocean-bay-translator-bridge",
  "thiserror",
  "windows",
  "windows-sys",
@@ -433,11 +433,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-translator-bridge"
+name = "ocean-bay-translator-bridge"
 version = "0.3.1"
 dependencies = [
- "kelvaroq-shader",
- "kelvaroq-translator",
+ "ocean-bay-shader",
+ "ocean-bay-translator",
 ]
 
 [[package]]

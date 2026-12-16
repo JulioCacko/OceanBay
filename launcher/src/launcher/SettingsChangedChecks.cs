@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SettingsChangedChecks {
     internal static void Run(string root) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("settingsChanged: " + what); };
@@ -85,7 +85,7 @@ internal static class SettingsChangedChecks {
         need(SettingsChanged.Of(fast).Select(c => c.Name).SequenceEqual(new[]{"frame_rate_cap"}),"the game's own clock differs from unlocked");
 
         raw["skip_intro"] = users + Environment.UserName + sep + "v"; title["taa"] = games + sep + "x";
-        raw["capture_folder"] = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Kelvaroq","shots");
+        raw["capture_folder"] = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OceanBay","shots");
         Write(home,raw);
         var block = PlayerSettings.Build(new PlayerSettings.Inputs { Prefs = new Preferences(), GraphicsFile = GraphicsSettings.PathIn(home) });
         var group = ((List<object>)block["groups"]).Cast<Dictionary<string,object>>().FirstOrDefault(g => (string)g["id"] == SettingsChanged.GroupId);
@@ -105,7 +105,7 @@ internal static class SettingsChangedChecks {
         raw["skip_intro"] = "off"; raw.Remove("capture_folder"); title.Remove("taa");
         Write(home,raw);
 
-        var beside = new Dictionary<string,string> { {"settings","{\"library\":[]}"}, {OverlayKey.FileName,"[overlay]\nkey = \"Insert\"\n"}, {Path.Combine("presets","mine.json"),"{\"format\":\"kelvaroq-preset\"}"},
+        var beside = new Dictionary<string,string> { {"settings","{\"library\":[]}"}, {OverlayKey.FileName,"[overlay]\nkey = \"Insert\"\n"}, {Path.Combine("presets","mine.json"),"{\"format\":\"oceanbay-preset\"}"},
             {Path.Combine("mods","hook.asi"),"MZ"}, {Path.Combine("data","saves","slot"),"save"} };
         var stamp = new DateTime(2026,12,1,12,0,0,DateTimeKind.Utc);
         foreach (var f in beside) {
@@ -137,7 +137,7 @@ internal static class SettingsChangedChecks {
         need(Directory.GetFiles(home).Select(Path.GetFileName).OrderBy(x => x,StringComparer.Ordinal)
             .SequenceEqual(new[]{GraphicsSettings.FileName,OverlayKey.FileName,"settings"}.OrderBy(x => x,StringComparer.Ordinal)),"nothing else written beside it");
         string newer = Path.Combine(root,"sc-newer"); Directory.CreateDirectory(newer);
-        File.WriteAllText(GraphicsSettings.PathIn(newer),"{\"format\":\"kelvaroq-graphics\",\"version\":2,\"alias_share\":\"off\"}");
+        File.WriteAllText(GraphicsSettings.PathIn(newer),"{\"format\":\"oceanbay-graphics\",\"version\":2,\"alias_share\":\"off\"}");
         var gn = GraphicsSettings.Load(newer);
         need(gn.ReadOnly && SettingsChanged.Of(gn).Any(c => c.Name == "alias_share"),"a newer file read, its setting counted");
         bool refused = false;

@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class SessionFacts {
     static readonly Regex Manifest = new Regex(@"the manifest of pipeline keys .*?\(package ([0-9]{1,5}(?:\.[0-9]{1,5}){0,3}), executable [0-9a-f]{8,64} age ([0-9]{1,4})\)",RegexOptions.Compiled);
     internal int? CommitLimitMb, CommitMarginLeastMb;

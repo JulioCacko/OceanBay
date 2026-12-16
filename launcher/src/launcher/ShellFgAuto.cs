@@ -3,7 +3,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     FrameworkElement fgAutoRow;
     void FgAutoRow(Panel card,GraphicsSettings g,bool edit,FrameGen f) {

@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Web.Script.Serialization;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class LegacyUpdate {
     readonly SharedUpdateFile snapshot, notice;
     readonly SetupTarget target;
@@ -27,7 +27,7 @@ internal sealed class LegacyUpdate {
 
     internal static LegacyUpdate Inspect(SetupTarget target) {
         if (!Path.IsPathRooted(SetupPlaces.Local)) throw new SetupProblem("failInUse");
-        string path = Path.Combine(SetupPlaces.Local,"Kelvaroq","updates","update.json");
+        string path = Path.Combine(SetupPlaces.Local,"OceanBay","updates","update.json");
         try {
             var snapshot = SharedUpdateFile.Read(path);
             var json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
@@ -37,7 +37,7 @@ internal sealed class LegacyUpdate {
             if (!SetupTarget.Same(target.Folder,plan.install)) return null;
             if (plan.state == "done" || plan.state == "confirmed" || plan.state == "rolledback") return null;
             if (plan.state != "staged" || String.IsNullOrEmpty(plan.tag)) throw new SetupProblem("failInUse");
-            if (plan.helper != 0 || Environment.GetEnvironmentVariable("KELVAROQ_SETUP_LEGACY") == "0")
+            if (plan.helper != 0 || Environment.GetEnvironmentVariable("OCEANBAY_SETUP_LEGACY") == "0")
                 throw new SetupProblem("failInUse");
             return new LegacyUpdate(target,snapshot,plan.tag);
         } catch (FileNotFoundException) { return null; }

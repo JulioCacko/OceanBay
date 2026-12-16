@@ -5,7 +5,7 @@ using System.IO;
 using System.Windows;
 using Forms = System.Windows.Forms;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal struct UpdateActivity {
     internal bool Game, Benchmark, Warmup, Working;
     internal bool Busy { get { return Game || Benchmark || Warmup || Working; } }

@@ -13,7 +13,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class NetworkWatch46 : IDisposable {
     readonly Thread poller;
     volatile bool stop;
@@ -89,10 +89,10 @@ internal sealed partial class Shell {
     internal static void NoNetwork46Checks(string root) {
         UiContext();
         Motion.Still = true;
-        string home = Directory.CreateDirectory(Path.Combine(root,"nonetwork","Roaming","Kelvaroq")).FullName;
+        string home = Directory.CreateDirectory(Path.Combine(root,"nonetwork","Roaming","OceanBay")).FullName;
         string updates = Directory.CreateDirectory(Path.Combine(root,"nonetwork","updates")).FullName;
-        string[] variables = { "KELVAROQ_UPDATE_URL","KELVAROQ_UPDATE_STREAM","KELVAROQ_IMMEDIATE_UPDATE","KELVAROQ_TEST_UPDATE_SECONDS",
-            "KELVAROQ_AUTO_SEND","KELVAROQ_OPTIONAL_START_POINTS","KELVAROQ_PERSONAL_NEWS","KELVAROQ_LAUNCHER_UPDATES" };
+        string[] variables = { "OCEANBAY_UPDATE_URL","OCEANBAY_UPDATE_STREAM","OCEANBAY_IMMEDIATE_UPDATE","OCEANBAY_TEST_UPDATE_SECONDS",
+            "OCEANBAY_AUTO_SEND","OCEANBAY_OPTIONAL_START_POINTS","OCEANBAY_PERSONAL_NEWS","OCEANBAY_LAUNCHER_UPDATES" };
         var before = variables.ToDictionary(v => v,v => Environment.GetEnvironmentVariable(v));
         string oldRoot = Updater.RootForTests;
         var opened = new List<string>();
@@ -100,14 +100,14 @@ internal sealed partial class Shell {
         int pages = 0, sections = 0, clicks = 0;
         using (var watch = new NetworkWatch46()) {
             try {
-                Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_URL","http://127.0.0.1:9/updates/");
-                Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_STREAM","1");
-                Environment.SetEnvironmentVariable("KELVAROQ_IMMEDIATE_UPDATE","1");
-                Environment.SetEnvironmentVariable("KELVAROQ_TEST_UPDATE_SECONDS","2");
-                Environment.SetEnvironmentVariable("KELVAROQ_AUTO_SEND","1");
-                Environment.SetEnvironmentVariable("KELVAROQ_OPTIONAL_START_POINTS","1");
-                Environment.SetEnvironmentVariable("KELVAROQ_PERSONAL_NEWS","1");
-                Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_UPDATES",null);
+                Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_URL","http://127.0.0.1:9/updates/");
+                Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_STREAM","1");
+                Environment.SetEnvironmentVariable("OCEANBAY_IMMEDIATE_UPDATE","1");
+                Environment.SetEnvironmentVariable("OCEANBAY_TEST_UPDATE_SECONDS","2");
+                Environment.SetEnvironmentVariable("OCEANBAY_AUTO_SEND","1");
+                Environment.SetEnvironmentVariable("OCEANBAY_OPTIONAL_START_POINTS","1");
+                Environment.SetEnvironmentVariable("OCEANBAY_PERSONAL_NEWS","1");
+                Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_UPDATES",null);
                 Updater.RootForTests = updates;
                 OpenProbe = url => opened.Add(url);
                 CopyProbe = text => {};
@@ -120,7 +120,7 @@ internal sealed partial class Shell {
                 var store = UpdateStore.Current;
                 string staged = Directory.CreateDirectory(Path.Combine(store.Root,"v" + Product.Version,"staged")).FullName;
                 var record = new UpdateRecord { tag = "v" + Product.Version, from = "0.3.1-test.45", install = store.Install, staged = staged,
-                    backup = Path.Combine(store.Install,".kelvaroq-backup-0.3.1-test.45"), state = "applied",
+                    backup = Path.Combine(store.Install,".ocean-bay-backup-0.3.1-test.45"), state = "applied",
                     helper = System.Diagnostics.Process.GetCurrentProcess().Id };
                 store.Publish(record);
                 var waiting = store.Load();
@@ -164,7 +164,7 @@ internal sealed partial class Shell {
                     "a connection or a request at start or from a page (" + String.Join(" | ",watch.Seen.Concat(NetworkWatch46.CreatedFor)) + ")");
                 NeedNet(opened.Contains(Brand.Site) && opened.Contains(Brand.Fluxer)
                     && opened.All(u => u == Brand.Site || u == Brand.Fluxer || GuidesChecks.LocalFile(u)),
-                    "the links opened, kelvaroq.eu's and Fluxer's only: " + String.Join(", ",opened));
+                    "the links opened, oceanbay.eu's and Fluxer's only: " + String.Join(", ",opened));
                 foreach (var pair in fortyFive)
                     NeedNet(Path.GetFileName(pair.Key) == "settings" || File.Exists(pair.Key) && File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value),
                         "a 45's file changed or removed: " + Path.GetFileName(pair.Key));
@@ -175,7 +175,7 @@ internal sealed partial class Shell {
             }
         }
         Console.WriteLine("noNetwork46: a 45's profile started; " + pages + " pages, " + sections + " Settings sections, " + clicks +
-            " buttons, 20 s past the 45's first check: 0 connection, 0 request created; the links kelvaroq.eu's and Fluxer's only;"
+            " buttons, 20 s past the 45's first check: 0 connection, 0 request created; the links oceanbay.eu's and Fluxer's only;"
             + " the 45's update confirmed at start (applied, then confirmed), nothing rolled back");
     }
 }

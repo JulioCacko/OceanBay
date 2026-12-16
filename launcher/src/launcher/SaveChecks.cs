@@ -7,7 +7,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SaveChecks {
     const string TitleId = "4F1A22C0", Config = "00000000-0000-0000-0000-00004f1a22c0";
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("saves: " + what); }

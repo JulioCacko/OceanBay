@@ -1,4 +1,4 @@
-Lucide 1.88.0 (https://lucide.dev), the icons of the launcher and of Kelvaroq Setup, turned into
+Lucide 1.88.0 (https://lucide.dev), the icons of the launcher and of OceanBay Setup, turned into
 WPF path data (src/launcher/IconPaths.cs, scripts/make_launcher_icons.py). Their drawing is unchanged.
 
 ISC License

@@ -4,10 +4,10 @@ using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CommitAdvice {
-    internal const string Switch = "KELVAROQ_PAGEFILE_MARGIN";
-    internal const string HeadroomSwitch = "KELVAROQ_PAGEFILE_HEADROOM";
+    internal const string Switch = "OCEANBAY_PAGEFILE_MARGIN";
+    internal const string HeadroomSwitch = "OCEANBAY_PAGEFILE_HEADROOM";
     internal const string LargeFile = "pageFileLarge";
     const long SessionBytes = 31L << 30;
     const long MaxPageBytes = 32L << 30;

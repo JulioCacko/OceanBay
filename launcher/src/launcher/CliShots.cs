@@ -10,7 +10,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliShots {
     internal const int DefaultWidth = 1280, LeastWidth = 160, MostWidth = 1568, Quality = 85;
     internal static readonly string[] ShotKeys = {"id","name","zone","pass","checkpoint","hour","width","height","bytes"};
@@ -78,7 +78,7 @@ internal static class CliShots {
         string reason;
         using (var source = Confined.OpenRead(home,Path.Combine(run.Folder,BenchCaptures.FolderName,shot.File),out reason)) {
         if (source == null) return reason == "not_found" ? Cli.Fail(Cli.NoGame,"not_found","the capture's file is missing: " + shot.File)
-            : Cli.Fail(Cli.Refused,reason,"the capture is outside the Kelvaroq folder");
+            : Cli.Fail(Cli.Refused,reason,"the capture is outside the OceanBay folder");
         if (source.Length > AgentStore.MostImage) return Cli.Fail(Cli.Refused,"too_large","the capture is larger than " + (AgentStore.MostImage >> 20) + " MB");
         int w, h, sw, sh;
         byte[] jpeg;
@@ -97,7 +97,7 @@ internal static class CliShots {
         try {
             Confined.WriteBytes(home,target,jpeg);
             Prune(home,view,64);
-        } catch (IOException e) { return Cli.Fail(Cli.Refused,"outside_root","agent\\view is not a plain folder of the Kelvaroq folder: " + e.Message); }
+        } catch (IOException e) { return Cli.Fail(Cli.Refused,"outside_root","agent\\view is not a plain folder of the OceanBay folder: " + e.Message); }
         said["view"] = Path.GetFileName(target);
         Cli.Say("result",said,"agent\\view\\" + Path.GetFileName(target) + " (" + w + "x" + h + ")");
         return Cli.Ok;

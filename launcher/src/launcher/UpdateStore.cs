@@ -3,13 +3,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class UpdateStore {
     internal readonly string Install, Root;
     readonly string common;
     internal static UpdateStore Current { get { return new UpdateStore(Updater.Root,Product.Base); } }
 
-    internal static bool Enabled { get { return Product.Enabled("KELVAROQ_UPDATE_ISOLATION"); } }
+    internal static bool Enabled { get { return Product.Enabled("OCEANBAY_UPDATE_ISOLATION"); } }
 
     internal UpdateStore(string root,string install) {
         common = Normalize(root);
@@ -37,7 +37,7 @@ internal sealed partial class UpdateStore {
         if (Release.Number(tag) == null) throw new Problem("updatePackage");
         return Path.Combine(Root,tag);
     }
-    internal const string Marker = ".kelvaroq-installation";
+    internal const string Marker = ".ocean-bay-installation";
     internal static string Owner(UpdateRecord record) { return Path.Combine(record.staged,Marker); }
 
     internal void Begin(string tag) {
@@ -62,9 +62,9 @@ internal sealed partial class UpdateStore {
         if (r.installer != null)
             return r.state != "applied" && r.state != "applying" && r.backup == null && Same(r.staged,folder) && Same(Path.GetDirectoryName(r.installer),folder) &&
                 r.installer.EndsWith(".exe",StringComparison.OrdinalIgnoreCase);
-        Files.NoLinks(Path.Combine(Install,".kelvaroq-backup-" + r.from));
+        Files.NoLinks(Path.Combine(Install,".ocean-bay-backup-" + r.from));
         return Same(r.staged,Path.Combine(folder,"staged")) &&
-            Same(r.backup,Path.Combine(Install,".kelvaroq-backup-" + r.from)) &&
+            Same(r.backup,Path.Combine(Install,".ocean-bay-backup-" + r.from)) &&
             r.replaced.Concat(r.added).Concat(r.removed).All(name =>
                 name != null && UpdateManifest.SafePath(name.Replace('\\','/')));
     }
@@ -108,7 +108,7 @@ internal sealed partial class UpdateStore {
         return shared != null && (shared.state == "applying" || shared.state == "applied") ? shared : r;
     }
 
-    internal static bool Resume { get { return Product.Enabled("KELVAROQ_UPDATE_RESUME"); } }
+    internal static bool Resume { get { return Product.Enabled("OCEANBAY_UPDATE_RESUME"); } }
 
     internal UpdateRecord Ready(string tag) {
         var r = Load();

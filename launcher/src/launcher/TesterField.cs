@@ -1,13 +1,13 @@
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
 using System;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class TesterField {
     internal const int Size = 7168;
-    const string Prefix = "KELVAROQ-BUILD-PQ1[", Suffix = "]KV-END";
+    const string Prefix = "OCEANBAY-BUILD-PQ1[", Suffix = "]KV-END";
     internal static readonly Regex Format = new Regex(
         @"\Akvbuild1:[a-f0-9]{32}:[1-9][0-9]{0,19}:[a-f0-9]{32}:[0-9]+\.[0-9]+\.[0-9]+-test\.[0-9]+:[1-9][0-9]{0,11}:[a-f0-9]{64}:[a-f0-9]{6746}\z");
 

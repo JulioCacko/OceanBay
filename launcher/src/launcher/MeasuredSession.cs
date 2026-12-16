@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class MeasuredSession {
     internal const string Folder = "sessions", Frames = "presents.csv", Lines = "session.jsonl", ResultsFile = "session-results.json";
 

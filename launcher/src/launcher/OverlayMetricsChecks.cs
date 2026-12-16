@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Doc = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class OverlayMetricsChecks {
     internal static void Run(string root) {
         string folder = Directory.CreateDirectory(Path.Combine(root,"observations")).FullName;

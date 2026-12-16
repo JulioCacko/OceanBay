@@ -7,7 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BenchPipelines {
     internal const string FileName = "pipelines.jsonl";
     static readonly string[] Kinds = { "compute", "graphics", "mesh" };

@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class DefenderChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("defenderExcl: " + what); }
 
@@ -25,7 +25,7 @@ internal static class DefenderChecks {
             {cache,"outside"}, {Path.Combine(cache,"other"),"outside"}, {Path.Combine(x,"sub"),"outside"}, {elsewhere,"outside"},
             {Path.Combine(x,"..","other"),"outside"}, {Environment.GetEnvironmentVariable("SystemRoot"),"outside"}, {Path.GetDirectoryName(root),"outside"},
             {Path.Combine(x,"tool.exe"),"executable"}, {Path.Combine(elsewhere,"tool.exe"),"executable"}, {x + ".exe","executable"},
-            {Path.Combine(x,"..","..","defender-elsewhere","tool.exe"),"executable"}, {@"C:\Program Files\Kelvaroq\native\oceanbay-engine.exe","executable"},
+            {Path.Combine(x,"..","..","defender-elsewhere","tool.exe"),"executable"}, {@"C:\Program Files\OceanBay\native\oceanbay-engine.exe","executable"},
             {x + "\"; calc; \"","characters"}, {x + "'; calc; '","characters"}, {Path.Combine(cache,"$(calc)"),"characters"}, {x + "`n","characters"},
             {x + "\u2019","characters"}, {x + "\u201C","characters"}, {x + "&calc","characters"}, {x + "|calc","characters"}, {x + "%TEMP%","characters"},
             {x + "\n","characters"}, {Path.Combine(cache,"*"),"characters"},

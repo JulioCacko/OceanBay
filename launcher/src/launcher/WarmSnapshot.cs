@@ -4,11 +4,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class WarmSnapshot {
-    internal const string Switch = "KELVAROQ_WARMUP_TAIL";
+    internal const string Switch = "OCEANBAY_WARMUP_TAIL";
     internal static bool Enabled { get { return (Environment.GetEnvironmentVariable(Switch) ?? "1") == "1"; } }
-    internal static bool Live { get { return Enabled && Product.Enabled("KELVAROQ_WARMUP_PROGRESS"); } }
+    internal static bool Live { get { return Enabled && Product.Enabled("OCEANBAY_WARMUP_PROGRESS"); } }
 
     internal long? EtaMs;
     internal bool Finishing;

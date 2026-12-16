@@ -7,12 +7,12 @@ use windows::{
 };
 
 pub(crate) static MODERN: LazyLock<bool> = LazyLock::new(|| {
-    std::env::var_os("KELVAROQ_LAUNCHER_UI")
-        .or_else(|| std::env::var_os("KELVAROQ_LAUNCHER_V2"))
+    std::env::var_os("OCEANBAY_LAUNCHER_UI")
+        .or_else(|| std::env::var_os("OCEANBAY_LAUNCHER_V2"))
         .is_some_and(|v| v != "0")
 });
 pub(crate) static DARK: LazyLock<bool> = LazyLock::new(|| {
-    if let Ok(s) = std::env::var("KELVAROQ_LAUNCHER_DARK") {
+    if let Ok(s) = std::env::var("OCEANBAY_LAUNCHER_DARK") {
         return s == "1";
     }
     let mut light = 1u32;
@@ -33,7 +33,7 @@ pub(crate) static DARK: LazyLock<bool> = LazyLock::new(|| {
 const CODES: [&str; 9] = ["en", "fr", "es", "de", "it", "pt-BR", "ru", "pl", "zh-CN"];
 
 fn codes() -> &'static [&'static str] {
-    if std::env::var_os("KELVAROQ_LANGS_39").is_some_and(|v| v == "0") {
+    if std::env::var_os("OCEANBAY_LANGS_39").is_some_and(|v| v == "0") {
         &CODES[..7]
     } else {
         &CODES
@@ -61,18 +61,18 @@ fn code_of(tag: &str) -> Option<&'static str> {
         .copied()
 }
 fn shared_language() -> Option<&'static str> {
-    let path = std::env::var_os("KELVAROQ_GRAPHICS_FILE")
+    let path = std::env::var_os("OCEANBAY_GRAPHICS_FILE")
         .filter(|p| !p.is_empty())
         .map(std::path::PathBuf::from)
         .or_else(|| {
             Some(
                 std::path::PathBuf::from(std::env::var_os("APPDATA")?)
-                    .join("Kelvaroq")
+                    .join("OceanBay")
                     .join("graphics.json"),
             )
         })?;
     let value: serde_json::Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
-    if value.get("format")?.as_str()? != "kelvaroq-graphics" {
+    if value.get("format")?.as_str()? != "oceanbay-graphics" {
         return None;
     }
     let code = value.get("language")?.as_str().unwrap_or("system");
@@ -99,17 +99,17 @@ fn windows_language() -> &'static str {
     }
 }
 fn resolve() -> &'static str {
-    if !*MODERN || std::env::var_os("KELVAROQ_LAUNCHER_I18N").is_some_and(|v| v == "0") {
+    if !*MODERN || std::env::var_os("OCEANBAY_LAUNCHER_I18N").is_some_and(|v| v == "0") {
         return "fr";
     }
-    if let Ok(code) = std::env::var("KELVAROQ_LANGUAGE")
+    if let Ok(code) = std::env::var("OCEANBAY_LANGUAGE")
         && let Some(code) = code_of(&code)
     {
         return code;
     }
     let stored = || -> Option<&'static str> {
         let path = std::path::PathBuf::from(std::env::var_os("APPDATA")?)
-            .join("Kelvaroq")
+            .join("OceanBay")
             .join("settings");
         let value: serde_json::Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
         let code = value.get("language")?.as_str()?;
@@ -179,7 +179,7 @@ pub(crate) fn tone(light: u32, dark: u32) -> u32 {
 }
 
 pub(crate) static RESTYLE: LazyLock<bool> = LazyLock::new(|| {
-    *MODERN && std::env::var_os("KELVAROQ_LAUNCHER_NATIVE_STYLE").is_none_or(|v| v != "0")
+    *MODERN && std::env::var_os("OCEANBAY_LAUNCHER_NATIVE_STYLE").is_none_or(|v| v != "0")
 });
 
 pub(crate) fn enable_dpi() {

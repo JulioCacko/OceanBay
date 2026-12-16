@@ -10,7 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void Warp42KeysChecks(string root,string home) {
         const string S = "warp42Keys";
@@ -152,12 +152,12 @@ internal sealed partial class Shell {
             need(shell.demoGraphics.Field("frame_warp_reach") == null && shell.demoGraphics.Field("frame_warp_edges") == null,code + ": 1.9 and mirror back to no key");
             toggle().IsChecked = false; toggle().RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             need(shell.demoGraphics.Field("frame_warp") == null && !RowOpen(RowNamed(shell,reachName),reachName),code + ": off again: no key, the two greyed");
-            build(GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"frame_warp\":true,\"frame_warp_reach\":15,\"frame_warp_edges\":\"stretch\"}"),nvidia,0x10de);
+            build(GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"frame_warp\":true,\"frame_warp_reach\":15,\"frame_warp_edges\":\"stretch\"}"),nvidia,0x10de);
             need(toggle().IsChecked == true && ChoicesOf(RowNamed(shell,reachName))[1].IsChecked == true && ChoicesOf(RowNamed(shell,edgesName))[1].IsChecked == true
                 && RowOpen(RowNamed(shell,reachName),reachName),code + ": the file's values picked");
 
             foreach (var card in new Dictionary<string,int> { {"AMD Radeon RX 9070 XT",0x1002}, {"Intel Arc B580",0x8086} }) {
-                var file = GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"frame_warp\":true,\"frame_warp_reach\":30}");
+                var file = GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"frame_warp\":true,\"frame_warp_reach\":30}");
                 build(file,card.Key,card.Value);
                 need(switchRow() != null && !toggle().IsEnabled && toggle().IsChecked == false,code + " " + card.Key + ": the switch locked at Off, whatever the file says");
                 need(RowSays(switchRow(),shell.Capital(shell.M("panel.not_nvidia"))),code + " " + card.Key + ": its reason under it");

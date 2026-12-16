@@ -3,9 +3,9 @@
 using System;
 using System.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SettingsWriteLock {
-    internal const string Name = @"Local\KelvaroqSettingsWrite";
+    internal const string Name = @"Local\OceanBaySettingsWrite";
     internal static readonly TimeSpan Wait = TimeSpan.FromSeconds(2);
     internal static Action<string> Said;
     static int late;

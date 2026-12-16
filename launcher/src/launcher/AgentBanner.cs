@@ -10,7 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class AgentBanner {
     static readonly Brush Surface = Brush(0x0B,0x12,0x20), Raised = Brush(0x11,0x1B,0x2E), Ink = Brush(0xF0,0xF5,0xFA), Muted = Brush(0xAC,0xCB,0xD4),
         Accent = Brush(0x8F,0xF5,0x9D), AccentInk = Brush(0x06,0x0B,0x17), Edge = EdgeBrush();

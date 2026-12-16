@@ -6,7 +6,7 @@ Measure a game on this PC with the built-in benchmarking tool, then read and com
 
 **Benchmark**, beside **Play** on a game's page, starts the game with the built-in benchmark for one launch. The last result shows under the button.
 
-Made by enzo_frnt and its team (MIT license), adapted for Kelvaroq. A scripted camera flies six zones, at noon then at 22:00, the same on every PC: Island road, Downtown, Coast, Port road, House and Fast drive. At the end the game closes by itself and the results open in the launcher.
+Made by enzo_frnt and its team (MIT license), adapted for OceanBay. A scripted camera flies six zones, at noon then at 22:00, the same on every PC: Island road, Downtown, Coast, Port road, House and Fast drive. At the end the game closes by itself and the results open in the launcher.
 
 Before a first run:
 
@@ -65,7 +65,7 @@ A table gives each zone: **Average FPS**, p95, p99, frames over 100 ms and its f
 - the change since the last comparable run (same settings, save, card and driver), "within the noise" when smaller than the spread of identical runs, or what differs from the previous run;
 - in amber, a driver still busy or other programs over 15 % of the processor during the run: run it again.
 
-Buttons: **Open the run folder**, **Copy the summary**, **Past runs**. Each run keeps its files in `%APPDATA%\Kelvaroq\benchmarks\<date>`.
+Buttons: **Open the run folder**, **Copy the summary**, **Past runs**. Each run keeps its files in `%APPDATA%\OceanBay\benchmarks\<date>`.
 
 ### Series
 
@@ -129,14 +129,14 @@ The results say what happened, where (before the open world, during the warm-up,
 | The game froze for … s: the benchmark lost its route and stopped the run. | run it again: what was prepared is kept, and the next run usually goes through. If it stops in the same zone again, this PC is too slow there: lower the graphics settings |
 | The game froze at a checkpoint: the benchmark refuses the run. | run it again |
 | The benchmark stopped the run. | follow the line under it: change the save (the benchmark's own, or one on foot, outdoors, outside a mission), free disk space, or run it again; if it stops at the same place, save a report |
-| The benchmark module could not set itself up. | reinstall Kelvaroq; if it happens again, save a report |
+| The benchmark module could not set itself up. | reinstall OceanBay; if it happens again, save a report |
 | Game frozen: no picture for 12 s. / Flight stuck. / Route stuck. | the game was stopped: run it again; if it stops at the same place, save a report |
 | The game did not reach the open world in 15 minutes. | the same |
 | The game never reached the open world: the benchmark needs a save past the prologue. | choose **Benchmark's save**, or a save past the prologue |
 | Run stopped before the end. | run it again for a complete result |
 | Run paused: the game was waiting for you. | play the game once normally past that point, then run the benchmark again |
 | The run's pictures could not be read: no result. | run it again; if it happens again, save a report |
-| The game's save failed: its error screen covers the picture. | a program is probably watching the folder (sync, antivirus): exclude `%APPDATA%\Kelvaroq\benchmarks`, then run it again |
+| The game's save failed: its error screen covers the picture. | a program is probably watching the folder (sync, antivirus): exclude `%APPDATA%\OceanBay\benchmarks`, then run it again |
 | The game closed before the end. | run it again and leave the game open: it closes by itself at the end |
 | The game stopped on an error. | save the error report that opens, then run it again |
 | Failed: the benchmark's hook could not start. | close any program that injects itself into games (a trainer, an overlay, a ScriptHook started apart), then start the benchmark again. The details are in `shvi\shvi.log`, in the run folder |

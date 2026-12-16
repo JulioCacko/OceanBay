@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string FrameWarpShot = "details-settings-warp";
     internal static readonly string[] FrameWarpKeys = {"frame_warp","frame_warp_reach","frame_warp_edges"};

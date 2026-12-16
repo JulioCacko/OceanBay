@@ -7,7 +7,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class AgentPolicy {
     internal const int MostGames = 24, MostMinutes = 90, MostReplays = 2, ConsentSeconds = 120, YieldSeconds = 20;
     internal const double BusyShare = 0.15, DriverBusyCores = 0.5;
@@ -18,12 +18,12 @@ internal static class AgentPolicy {
         internal int Games = MostGames, Minutes = MostMinutes;
     }
     internal static Func<bool> AvailableProbe;
-    internal static bool McpEnabled { get { return Product.Enabled("KELVAROQ_MCP"); } }
-    internal const string StaSwitch = "KELVAROQ_AGENT_STA";
+    internal static bool McpEnabled { get { return Product.Enabled("OCEANBAY_MCP"); } }
+    internal const string StaSwitch = "OCEANBAY_AGENT_STA";
     internal static readonly bool ShareEdge = Product.Enabled(StaSwitch);
     internal static string StaSetting { get { return StaSwitch + (ShareEdge ? "=1" : "=0"); } }
     internal static bool Available { get { return McpEnabled && (AvailableProbe == null || AvailableProbe()); } }
-    internal const string UnavailableMessage = "AI agents are closed on this PC (KELVAROQ_MCP=0)";
+    internal const string UnavailableMessage = "AI agents are closed on this PC (OCEANBAY_MCP=0)";
     internal static Settings Of(Preferences p) {
         var s = new Settings { Available = Available };
         if (p == null) return s;
@@ -36,7 +36,7 @@ internal static class AgentPolicy {
     internal static int Closed(Preferences p) {
         var s = Of(p);
         if (!s.Available) return Cli.Fail(Cli.Refused,"agent_unavailable",UnavailableMessage);
-        if (!s.Enabled) return Cli.Fail(Cli.Refused,"agent_disabled","AI agents are off: the player turns them on in Kelvaroq, Settings › AI agents");
+        if (!s.Enabled) return Cli.Fail(Cli.Refused,"agent_disabled","AI agents are off: the player turns them on in OceanBay, Settings › AI agents");
         return Cli.Ok;
     }
     internal static Dictionary<string,object> Json(Settings s) {
@@ -103,13 +103,13 @@ internal static class AgentPolicy {
         } catch (Exception e) { if (e is EntryPointNotFoundException || e is DllNotFoundException) return null; throw; }
     }
 
-    internal static readonly string[] CleanedPrefixes = {"KELVAROQ_","BENCHMARK_","COR_","CORECLR_","DOTNET_"};
+    internal static readonly string[] CleanedPrefixes = {"OCEANBAY_","BENCHMARK_","COR_","CORECLR_","DOTNET_"};
     internal static readonly string[] CleanedNames = {"__COMPAT_LAYER"};
     internal static bool Cleaned(string name) {
         return name != null && (CleanedPrefixes.Any(p => name.StartsWith(p,StringComparison.OrdinalIgnoreCase)) || CleanedNames.Any(n => String.Equals(n,name,StringComparison.OrdinalIgnoreCase)));
     }
-    internal static readonly string[] Heavy = {"KELVAROQ_MEMORY_CENSUS","KELVAROQ_CAPTURE","KELVAROQ_DUMP_","KELVAROQ_GPU_PROFILE","KELVAROQ_TRACY",
-        "KELVAROQ_D3D12_DEBUG","KELVAROQ_D3D12_GBV","KELVAROQ_D3D12_DRED","KELVAROQ_GPU_MARKERS","KELVAROQ_AFTERMATH","KELVAROQ_RT_COUNTS","KELVAROQ_PIX","KELVAROQ_SHADER_DUMP","KELVAROQ_VARIANT_PROGRAMS"};
+    internal static readonly string[] Heavy = {"OCEANBAY_MEMORY_CENSUS","OCEANBAY_CAPTURE","OCEANBAY_DUMP_","OCEANBAY_GPU_PROFILE","OCEANBAY_TRACY",
+        "OCEANBAY_D3D12_DEBUG","OCEANBAY_D3D12_GBV","OCEANBAY_D3D12_DRED","OCEANBAY_GPU_MARKERS","OCEANBAY_AFTERMATH","OCEANBAY_RT_COUNTS","OCEANBAY_PIX","OCEANBAY_SHADER_DUMP","OCEANBAY_VARIANT_PROGRAMS"};
     internal static bool IsHeavy(string name) { return name != null && Heavy.Any(h => name.StartsWith(h,StringComparison.OrdinalIgnoreCase)); }
     internal static string HeavyInherited(IDictionary env) {
         foreach (DictionaryEntry e in env) {
@@ -118,7 +118,7 @@ internal static class AgentPolicy {
         }
         return null;
     }
-    internal static readonly string[] Kept = {"KELVAROQ_PROFILE_DIR","KELVAROQ_TEST_HEADLESS","KELVAROQ_CACHE_DIR","KELVAROQ_DATA_DIR"};
+    internal static readonly string[] Kept = {"OCEANBAY_PROFILE_DIR","OCEANBAY_TEST_HEADLESS","OCEANBAY_CACHE_DIR","OCEANBAY_DATA_DIR"};
     internal static void CleanStart(System.Diagnostics.ProcessStartInfo start) {
         foreach (string name in start.EnvironmentVariables.Keys.Cast<string>().ToList())
             if (Cleaned(name) && !Kept.Any(k => String.Equals(k,name,StringComparison.OrdinalIgnoreCase))) start.EnvironmentVariables.Remove(name);
@@ -126,7 +126,7 @@ internal static class AgentPolicy {
 
     internal static Tuple<int,string,string> Refusal(Settings s,IDictionary env) {
         if (!s.Available) return Tuple.Create(Cli.Refused,"agent_unavailable",UnavailableMessage);
-        if (!s.Enabled) return Tuple.Create(Cli.Refused,"agent_disabled","AI agents are off: the player turns them on in Kelvaroq, Settings › AI agents");
+        if (!s.Enabled) return Tuple.Create(Cli.Refused,"agent_disabled","AI agents are off: the player turns them on in OceanBay, Settings › AI agents");
         string heavy = HeavyInherited(env);
         if (heavy != null) return Tuple.Create(Cli.Refused,"heavy_instrumentation",heavy + " is set: a measure with it measures itself; unset it first");
         var power = PowerNow();

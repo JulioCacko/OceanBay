@@ -10,7 +10,7 @@ using System.Web.Script.Serialization;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Problem : Exception {
     internal readonly object[] Args;
     internal FolderIssue Folder;
@@ -36,7 +36,7 @@ internal static class Files {
     }
     internal static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
     internal static JavaScriptSerializer Json { get { return new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 }; } }
-    internal static string Unique(string parent) { return Path.Combine(parent, ".kelvaroq-" + Guid.NewGuid().ToString("N")); }
+    internal static string Unique(string parent) { return Path.Combine(parent, ".ocean-bay-" + Guid.NewGuid().ToString("N")); }
     internal static void Publish(string temp, string path) {
         for (int attempt = 0; ; attempt++) {
             try {
@@ -330,8 +330,8 @@ internal sealed class Preferences {
         sessionLog = true; library = new List<GameEntry>(); mods = new List<string>(); nvProfile = true; nvGlobalCache = true; nvHeap = "auto"; scriptHooks = new List<string>();
         profileValues = new Dictionary<string,int>(); profiles = new List<PlayerProfile>();
         var root = Path.Combine(Product.Local,"OceanBay");
-        cache = Environment.GetEnvironmentVariable("KELVAROQ_CACHE_DIR") ?? Path.Combine(root,"cache");
-        data = Environment.GetEnvironmentVariable("KELVAROQ_DATA_DIR") ?? Path.Combine(root,"data");
+        cache = Environment.GetEnvironmentVariable("OCEANBAY_CACHE_DIR") ?? Path.Combine(root,"cache");
+        data = Environment.GetEnvironmentVariable("OCEANBAY_DATA_DIR") ?? Path.Combine(root,"data");
     }
     internal FolderIssue ProfileIssue;
     internal readonly List<PlayerProfile> DeferredProfiles = new List<PlayerProfile>();
@@ -351,8 +351,8 @@ internal sealed class Preferences {
             throw FolderIssue.Describe(e,isCache ? "cache" : "data",path);
         }
     }
-    internal string ActiveData { get { return Product.Enabled("KELVAROQ_LAUNCHER_STORAGE") ? PlayerProfiles.DataOf(this) : DefaultStorage(false); } }
-    internal string ActiveCache { get { return Product.Enabled("KELVAROQ_LAUNCHER_STORAGE") ? cache : DefaultStorage(true); } }
+    internal string ActiveData { get { return Product.Enabled("OCEANBAY_LAUNCHER_STORAGE") ? PlayerProfiles.DataOf(this) : DefaultStorage(false); } }
+    internal string ActiveCache { get { return Product.Enabled("OCEANBAY_LAUNCHER_STORAGE") ? cache : DefaultStorage(true); } }
     internal void Validate(string home) {
         if (schema_version != 2 || recent < 1 || recent > 100 || days < 0 || days > 365 ||
             (language != "system" && !Locale.Codes.Contains(language))) throw new Problem("badSettings");
@@ -628,7 +628,7 @@ internal static class FormerFolders {
             string full = Files.Full(saved), parent = Path.GetDirectoryName(full);
             if (parent == null || !Files.Names.Equals(Path.GetFileName(full),kind)) return false;
             string name = Path.GetFileName(parent), grand = Path.GetDirectoryName(parent);
-            return grand != null && name.Length > 0 && !Files.Names.Equals(name,"OceanBay") && !Files.Names.Equals(name,"Kelvaroq") && Files.Names.Equals(grand.TrimEnd('\\'),Files.Full(local));
+            return grand != null && name.Length > 0 && !Files.Names.Equals(name,"OceanBay") && !Files.Names.Equals(name,"OceanBay") && Files.Names.Equals(grand.TrimEnd('\\'),Files.Full(local));
         } catch (Exception e) { if (Expected(e)) return false; throw; }
     }
     internal static bool Signed(string folder,string kind) {
@@ -661,7 +661,7 @@ internal static class FormerFolders {
             string saved = Get(prefs,kind);
             if (!Candidate(saved,local,kind)) continue;
             if (Signed(saved,kind)) found.Add(kind);
-            else if (Directory.Exists(saved)) Log(home,"Storage: the " + kind + " folder " + Product.Shown(saved) + " stays where it is: nothing in it is Kelvaroq's");
+            else if (Directory.Exists(saved)) Log(home,"Storage: the " + kind + " folder " + Product.Shown(saved) + " stays where it is: nothing in it is OceanBay's");
         }
         if (found.Count == 0) return outcomes;
         if (busy()) {

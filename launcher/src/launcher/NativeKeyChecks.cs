@@ -9,7 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class NativeKeyChecks {
     static void Need(bool ok,string what) {
         if (!ok) throw new InvalidOperationException("nativeKeys: " + what);
@@ -86,16 +86,16 @@ internal static class NativeKeyChecks {
     }
 
     static void Switch() {
-        string before = Environment.GetEnvironmentVariable("KELVAROQ_NATIVE_KBM");
+        string before = Environment.GetEnvironmentVariable("OCEANBAY_NATIVE_KBM");
         try {
             var said = new Dictionary<string,bool> { {"0",false}, {" 0 ",false}, {"off",false}, {"OFF",false}, {" Off ",false}, {"1",true}, {"on",true}, {"",true}, {"false",true}, {"00",true} };
             foreach (var pair in said) {
-                Environment.SetEnvironmentVariable("KELVAROQ_NATIVE_KBM",pair.Key);
-                Need(GameMenu.NativeOn == pair.Value,"KELVAROQ_NATIVE_KBM=\"" + pair.Key + "\"");
+                Environment.SetEnvironmentVariable("OCEANBAY_NATIVE_KBM",pair.Key);
+                Need(GameMenu.NativeOn == pair.Value,"OCEANBAY_NATIVE_KBM=\"" + pair.Key + "\"");
             }
-            Environment.SetEnvironmentVariable("KELVAROQ_NATIVE_KBM",null);
-            Need(GameMenu.NativeOn,"KELVAROQ_NATIVE_KBM absent: on");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_NATIVE_KBM",before); }
+            Environment.SetEnvironmentVariable("OCEANBAY_NATIVE_KBM",null);
+            Need(GameMenu.NativeOn,"OCEANBAY_NATIVE_KBM absent: on");
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_NATIVE_KBM",before); }
     }
 
     static void Texts() {
@@ -143,14 +143,14 @@ internal sealed partial class Shell {
         UiContext();
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("nativeKeys: " + what); };
         bool still = Motion.Still;
-        string nativeWas = Environment.GetEnvironmentVariable("KELVAROQ_NATIVE_KBM"), contextsWas = Environment.GetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS"),
-            bindingsWas = Environment.GetEnvironmentVariable("KELVAROQ_KEY_BINDINGS");
+        string nativeWas = Environment.GetEnvironmentVariable("OCEANBAY_NATIVE_KBM"), contextsWas = Environment.GetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS"),
+            bindingsWas = Environment.GetEnvironmentVariable("OCEANBAY_KEY_BINDINGS");
         int rb = Array.IndexOf(GameMenu.Actions,"RB"), x = Array.IndexOf(GameMenu.Actions,"X");
         try {
             Motion.Still = true;
-            Environment.SetEnvironmentVariable("KELVAROQ_NATIVE_KBM",null);
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS",null);
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_BINDINGS",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_NATIVE_KBM",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_BINDINGS",null);
             foreach (string code in Locale.Codes) {
                 var p = new Preferences { onboarded = true, language = code };
                 var shell = new Shell(home,p,true);
@@ -247,19 +247,19 @@ internal sealed partial class Shell {
                 contexts()[2].IsChecked = true;
                 need(shell.bindAction == -1 && shell.keyContext == 2 && shell.demoPressure == 0,"fr: another context gives up the gauge's wait");
                 shell.demoPressure = GameMenu.PressureDefault; shell.keyContext = 0;
-                Environment.SetEnvironmentVariable("KELVAROQ_KEY_BINDINGS","0");
+                Environment.SetEnvironmentVariable("OCEANBAY_KEY_BINDINGS","0");
                 build();
-                string forced = GameMenu.Format(GameMenu.Tr(code,"menu.status.forced"),"KELVAROQ_KEY_BINDINGS");
+                string forced = GameMenu.Format(GameMenu.Tr(code,"menu.status.forced"),"OCEANBAY_KEY_BINDINGS");
                 var locked = Logical(shell.sectionHost).OfType<OptRow>().FirstOrDefault(r => NameOf(r) == gauge);
                 need(gaugeKey(GameMenu.PressureDefault) != null && !gaugeKey(GameMenu.PressureDefault).IsEnabled && locked != null
-                    && Logical(locked).OfType<TextBlock>().Any(t => t.Text == forced),"fr: locked by KELVAROQ_KEY_BINDINGS=0");
-                Environment.SetEnvironmentVariable("KELVAROQ_KEY_BINDINGS",null);
-                Environment.SetEnvironmentVariable("KELVAROQ_NATIVE_KBM","0");
+                    && Logical(locked).OfType<TextBlock>().Any(t => t.Text == forced),"fr: locked by OCEANBAY_KEY_BINDINGS=0");
+                Environment.SetEnvironmentVariable("OCEANBAY_KEY_BINDINGS",null);
+                Environment.SetEnvironmentVariable("OCEANBAY_NATIVE_KBM","0");
                 build();
                 rows = rowNames();
                 need(!rows.Contains(gauge) && !rows.Contains(mapName) && !texts().Contains(kicker) && rows.Contains(GameMenu.Tr(code,"menu.keys.reset"))
-                    && rows.Contains(GameMenu.Tr(code,"menu.keys.context")),"fr: KELVAROQ_NATIVE_KBM=0, no gauge and no map");
-                Environment.SetEnvironmentVariable("KELVAROQ_NATIVE_KBM",null);
+                    && rows.Contains(GameMenu.Tr(code,"menu.keys.context")),"fr: OCEANBAY_NATIVE_KBM=0, no gauge and no map");
+                Environment.SetEnvironmentVariable("OCEANBAY_NATIVE_KBM",null);
             }
             string nl = ((char)10).ToString(), path = OverlayKey.PathIn(home);
             File.WriteAllText(path,"[keys]" + nl + "X = \"G\"" + nl + "[keys.vehicle]" + nl + "RB = \"Mouse1, Mouse4\"" + nl + "[mouse]" + nl + "enabled = false" + nl);
@@ -278,9 +278,9 @@ internal sealed partial class Shell {
             File.Delete(path);
         } finally {
             Motion.Still = still;
-            Environment.SetEnvironmentVariable("KELVAROQ_NATIVE_KBM",nativeWas);
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_CONTEXTS",contextsWas);
-            Environment.SetEnvironmentVariable("KELVAROQ_KEY_BINDINGS",bindingsWas);
+            Environment.SetEnvironmentVariable("OCEANBAY_NATIVE_KBM",nativeWas);
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_CONTEXTS",contextsWas);
+            Environment.SetEnvironmentVariable("OCEANBAY_KEY_BINDINGS",bindingsWas);
         }
     }
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CommitNowChecks {
     internal static void Run() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("commitNow: " + what); };

@@ -4,9 +4,9 @@ Know what the NVIDIA driver profile sets for the engine, how it is kept in place
 
 ## The profile
 
-On an NVIDIA card, the launcher gives the engine a profile of its own in the NVIDIA driver settings, named **Kelvaroq**. It is the card **Recommended NVIDIA profile** in Settings › Hardware. The tool that writes it, `kelvaroq-nvprofile.exe`, is next to the launcher.
+On an NVIDIA card, the launcher gives the engine a profile of its own in the NVIDIA driver settings, named **OceanBay**. It is the card **Recommended NVIDIA profile** in Settings › Hardware. The tool that writes it, `oceanbay-nvprofile.exe`, is next to the launcher.
 
-The profile holds `kelvaroq-engine.exe` and the executables of the games in your library, and only the settings measured for the engine:
+The profile holds `oceanbay-engine.exe` and the executables of the games in your library, and only the settings measured for the engine:
 
 | Setting | Value | Why |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Changing driver settings needs administrator rights: Windows may ask once. NVIDI
 | --- | --- | --- |
 | **Keep the profile up to date** | On: the profile is applied, and checked before each game. Off: it is removed from the driver, whose own settings apply. | On |
 | **Apply now** | Applies the profile at once. | — |
-| **Remove the profile** | Deletes the Kelvaroq profile from the driver, and nothing else. | — |
+| **Remove the profile** | Deletes the OceanBay profile from the driver, and nothing else. | — |
 | **Repair** | See [Repair](#repair) below. Greyed during a game. | — |
 
 The line under the switch gives the state:
@@ -29,23 +29,23 @@ The line under the switch gives the state:
 - **Missing or changed in the driver.**
 - **Windows did not give administrator rights: the profile is not applied. Apply it from here when you want.**
 - **Off: the driver's own settings are used.**
-- **The engine is in the NVIDIA profile "…": Kelvaroq's settings do not apply to it.**
+- **The engine is in the NVIDIA profile "…": OceanBay's settings do not apply to it.**
 
 ## Before each game
 
 The driver can lose the profile without the launcher seeing it: a clean driver install, NVIDIA's settings reset or imported. So, while **Keep the profile up to date** is on, the launcher reads the driver before each game (read only) and checks three things: the profile is there, the engine is in it, each setting has its value.
 
 - Something missing or changed, or the library's games changed since the last time: the profile is applied again before the game.
-- Administrator rights refused before: the launcher does not ask again, and says it in one line: **Kelvaroq's NVIDIA profile is missing or changed: Settings › Hardware › Repair.**
+- Administrator rights refused before: the launcher does not ask again, and says it in one line: **OceanBay's NVIDIA profile is missing or changed: Settings › Hardware › Repair.**
 - No NVIDIA driver answers: nothing is checked.
 
 The game starts in every case. What the check found goes to `launcher.log`, and crash reports carry the profile's state.
 
 ## The engine in another profile
 
-Another tool can put `kelvaroq-engine.exe` in a profile of its own. Kelvaroq's settings then do not reach the engine. Before a game, once per launcher start, the launcher asks **Take the engine back?**: *It is in the NVIDIA profile "…", where Kelvaroq's settings do not apply.*
+Another tool can put `oceanbay-engine.exe` in a profile of its own. OceanBay's settings then do not reach the engine. Before a game, once per launcher start, the launcher asks **Take the engine back?**: *It is in the NVIDIA profile "…", where OceanBay's settings do not apply.*
 
-- **Take back** moves the engine into the Kelvaroq profile, then the game starts.
+- **Take back** moves the engine into the OceanBay profile, then the game starts.
 - **Leave it** changes nothing, and the game starts.
 
 The engine is never moved without your yes. Crash reports never carry the other profile's name.
@@ -63,7 +63,7 @@ The summary is one notice: **NVIDIA profile applied again.** or **NVIDIA profile
 
 > Repair never touches a save. Every `saves` and `storage` folder, and every copy of the saves made before a folder move, stays where it is, with the folders that hold it.
 
-Never taken for an old installation: Kelvaroq's current folders, the folders set in Settings › Storage, the launcher's folder, the games' folders and Windows' temporary folder. Nothing is removed while an engine runs (**Old installations not removed: an engine is running.**). Each folder is checked again just before its removal, and a file in use stays (**Partly removed, files in use: 1.**).
+Never taken for an old installation: OceanBay's current folders, the folders set in Settings › Storage, the launcher's folder, the games' folders and Windows' temporary folder. Nothing is removed while an engine runs (**Old installations not removed: an engine is running.**). Each folder is checked again just before its removal, and a file in use stays (**Partly removed, files in use: 1.**).
 
 ## The driver's shader cache file
 

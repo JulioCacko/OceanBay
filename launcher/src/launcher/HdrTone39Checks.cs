@@ -9,7 +9,7 @@ using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     void DrawHdrToneShot() {
         page = "details"; detailsTab = "settings"; gamePage = 0;

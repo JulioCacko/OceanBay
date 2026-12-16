@@ -9,7 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class KeptRecord {
     public int format { get; set; }
     public string version { get; set; }
@@ -24,9 +24,9 @@ internal sealed class Kept {
 }
 
 internal static class KeptVersion {
-    internal const string Switch = "KELVAROQ_KEEP_PREVIOUS";
+    internal const string Switch = "OCEANBAY_KEEP_PREVIOUS";
     internal static bool Enabled { get { return Product.Enabled(Switch); } }
-    internal const string Prefix = ".kelvaroq-previous-", FilesFolder = "files", RecordName = "kept.json";
+    internal const string Prefix = ".ocean-bay-previous-", FilesFolder = "files", RecordName = "kept.json";
     internal const string InstalledName = "installed-channel.json", StagedName = "channel.json", LeftName = "left-version.txt";
 
     internal static string FolderOf(string install,string version) { return Path.Combine(install,Prefix + version); }
@@ -156,8 +156,8 @@ internal static class KeptVersion {
     static bool Matches(string file,UpdateFile f,UpdateManifest m) {
         if (file == null) return false;
         if (Updater.HashFile(file) == f.sha256) return true;
-#if KELVAROQ_PC_BIND
-        if (Files.Names.Equals(f.path,"kelvaroq-desktop.exe")) {
+#if OCEANBAY_PC_BIND
+        if (Files.Names.Equals(f.path,"oceanbay-desktop.exe")) {
             try {
                 string claim;
                 return TesterField.BlankHash(file,out claim) == f.sha256;
@@ -267,16 +267,16 @@ internal static class VersionSwitch {
         if (r != null && r.state == "planned") File.Delete(Journal(store));
     }
     internal static void StartHelper(UpdateStore store,SwitchRecord r) {
-        string helper = Path.Combine(store.Helper,"kelvaroq-desktop.exe");
+        string helper = Path.Combine(store.Helper,"oceanbay-desktop.exe");
         Files.NoLinks(store.Helper);
         Directory.CreateDirectory(store.Helper);
         File.Copy(Process.GetCurrentProcess().MainModule.FileName,helper,true);
-#if KELVAROQ_PC_BIND
-        File.Copy(Path.Combine(Product.Base,"kelvaroq_pq.dll"),Path.Combine(store.Helper,"kelvaroq_pq.dll"),true);
+#if OCEANBAY_PC_BIND
+        File.Copy(Path.Combine(Product.Base,"oceanbay_pq.dll"),Path.Combine(store.Helper,"oceanbay_pq.dll"),true);
 #endif
         var start = new ProcessStartInfo(helper,"--switch-version \"" + store.Install + "\" " + Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture) + " " + r.target) {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(helper) };
-        start.EnvironmentVariables.Remove("KELVAROQ_UPDATE_TEST");
+        start.EnvironmentVariables.Remove("OCEANBAY_UPDATE_TEST");
         Product.Isolate(start);
         Process.Start(start).Dispose();
     }
@@ -335,7 +335,7 @@ internal static class VersionSwitch {
         return r != null && r.target == target && (r.state == "confirmed" || r.state == "done");
     }
     static bool Launcher(string path) {
-        return Files.Names.Equals(path,"OceanBay.exe") || Files.Names.Equals(path,"kelvaroq-desktop.exe");
+        return Files.Names.Equals(path,"OceanBay.exe") || Files.Names.Equals(path,"oceanbay-desktop.exe");
     }
     static List<string> Order(SwitchRecord r) {
         return r.outgoing.Concat(r.incoming).Distinct(Files.Names).OrderBy(p => Launcher(p) ? 1 : 0).ToList();

@@ -38,10 +38,10 @@ pub trait Launcher {
 
 pub fn cleaned(name: &str) -> bool {
     let upper = name.to_ascii_uppercase();
-    if matches!(upper.as_str(), "KELVAROQ_CLI_CREATE_DIRS" | "KELVAROQ_CLI_BENCH_OUTPUT" | "KELVAROQ_CLI_PROFILE_CHANGES") {
+    if matches!(upper.as_str(), "OCEANBAY_CLI_CREATE_DIRS" | "OCEANBAY_CLI_BENCH_OUTPUT" | "OCEANBAY_CLI_PROFILE_CHANGES") {
         return false;
     }
-    ["KELVAROQ_", "BENCHMARK_", "COR_", "CORECLR_", "DOTNET_"].iter().any(|p| upper.starts_with(p)) || upper == "__COMPAT_LAYER"
+    ["OCEANBAY_", "BENCHMARK_", "COR_", "CORECLR_", "DOTNET_"].iter().any(|p| upper.starts_with(p)) || upper == "__COMPAT_LAYER"
 }
 pub fn clean_env(vars: impl Iterator<Item = (String, String)>) -> Vec<(String, String)> {
     vars.filter(|(k, _)| !cleaned(k)).collect()

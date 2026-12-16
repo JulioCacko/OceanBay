@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SettingsMig43Checks {
     const string Ini41 = "; written by an earlier version\r\nframe_generator = xess\r\nreflex = off\r\nnot_a_setting = 3\r\n";
     static readonly byte[] Slot = {1,2,3,4};

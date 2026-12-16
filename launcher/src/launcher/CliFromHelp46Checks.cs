@@ -3,7 +3,7 @@ using System;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliFromHelp46Checks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("cliFromHelp46: " + what); }
     sealed class Form {

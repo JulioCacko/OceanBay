@@ -9,7 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class WindowsEvents {
     internal const string Entry = "logs/windows-events.txt";
     internal const int Most = 50, TextMost = 2048, TokensMost = 8;
@@ -53,7 +53,7 @@ internal static partial class WindowsEvents {
             if (system != null) notes.Add("system log: not read (" + system + ")");
             if (application != null) notes.Add("application log: not read (" + application + ")");
             var found = Describe(events,moment,why,privacy,notes);
-            if (Environment.GetEnvironmentVariable("KELVAROQ_WINDOWS_141_BURST") == "1")
+            if (Environment.GetEnvironmentVariable("OCEANBAY_WINDOWS_141_BURST") == "1")
                 found.Text += FirstBurst(window,events,privacy,Collect);
             return found;
         } catch (Exception e) {

@@ -4,7 +4,7 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PrepClock43Checks {
     [DllImport("kernel32.dll",SetLastError = true)]
     static extern bool GetProcessInformation(IntPtr process,int infoClass,ref Precompile.PowerThrottling info,int size);
@@ -13,7 +13,7 @@ internal static class PrepClock43Checks {
 
     internal static void Run(string root) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("prepClock43: " + what); };
-        const string cores = "KELVAROQ_PREP_COMPLETE_CORES", clock = "KELVAROQ_PREP_FULL_CLOCK";
+        const string cores = "OCEANBAY_PREP_COMPLETE_CORES", clock = "OCEANBAY_PREP_FULL_CLOCK";
         string coresBefore = Environment.GetEnvironmentVariable(cores), clockBefore = Environment.GetEnvironmentVariable(clock);
         Process child = null;
         try {
@@ -44,14 +44,14 @@ internal static class PrepClock43Checks {
             Throttling(child,out control,out state);
             need((control & 1) != 0 && (state & 1) == 0 && Class(child) == ProcessPriorityClass.Normal && Memory(child) == 5,"a player waiting");
             Environment.SetEnvironmentVariable(clock,"0");
-            need(!Precompile.FullClock("quiet") && !Precompile.FullClock("fast") && !Precompile.FullClock(null),"KELVAROQ_PREP_FULL_CLOCK=0: the clock");
+            need(!Precompile.FullClock("quiet") && !Precompile.FullClock("fast") && !Precompile.FullClock(null),"OCEANBAY_PREP_FULL_CLOCK=0: the clock");
             Precompile.Priority(child,true,false);
             Throttling(child,out control,out state);
             need((control & 1) != 0 && Class(child) == ProcessPriorityClass.BelowNormal && Memory(child) == 2,
-                "KELVAROQ_PREP_FULL_CLOCK=0: the quiet profile, the throttling left as it was");
+                "OCEANBAY_PREP_FULL_CLOCK=0: the quiet profile, the throttling left as it was");
             Environment.SetEnvironmentVariable(cores,"0");
             need(Shell.RunWorkers("quiet",true,false,24) == 12 && Shell.RunWorkers("gentle",true,false,24) == 12 && Shell.RunWorkers("fast",true,false,24) == 0
-                && Shell.RunWorkers("quiet",false,false,24) == 22,"KELVAROQ_PREP_COMPLETE_CORES=0: a Complete's workers");
+                && Shell.RunWorkers("quiet",false,false,24) == 22,"OCEANBAY_PREP_COMPLETE_CORES=0: a Complete's workers");
         } finally {
             Environment.SetEnvironmentVariable(cores,coresBefore); Environment.SetEnvironmentVariable(clock,clockBefore);
             if (child != null) {
@@ -60,7 +60,7 @@ internal static class PrepClock43Checks {
             }
         }
         Console.WriteLine("prepClock43: Complete at Normal 22 of 24 threads, Maximum all; Normal and Maximum without power throttling, Discreet as before; "
-            + "KELVAROQ_PREP_COMPLETE_CORES=0 and KELVAROQ_PREP_FULL_CLOCK=0 give the 42's; " + Locale.Codes.Length + " languages");
+            + "OCEANBAY_PREP_COMPLETE_CORES=0 and OCEANBAY_PREP_FULL_CLOCK=0 give the 42's; " + Locale.Codes.Length + " languages");
     }
     static void Throttling(Process child,out uint control,out uint state) {
         var t = new Precompile.PowerThrottling { Version = 1 };

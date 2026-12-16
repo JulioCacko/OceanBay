@@ -10,7 +10,7 @@
 // of depth samples, and writes two targets (table 0 +0x7e0: one value in all four channels, its square
 // root; +0x7c0: four values). A tile with a pixel whose result is the mark -1 (0x7d94) gets bit 14 of
 // its flag word set. What each value means is not read here beyond what the code does with it.
-// Unless KELVAROQ_CUT_WIDE_TILES is defined, the tile's word is the widened one (kelvaroq_shader::wide_tiles):
+// Unless OCEANBAY_CUT_WIDE_TILES is defined, the tile's word is the widened one (ocean_bay_shader::wide_tiles):
 // x on nine bits, y from bit 9, flag bit 0 put back.
 //
 // The code: the console program (its disassembly; addresses below are the console's) run for one lane.
@@ -57,7 +57,7 @@
 // from the heap typed as the translation's handles. [numthreads(256, 1, 1)] as the translation; no
 // [WaveSize]: nothing depends on it.
 //
-// Arithmetic as the translation does it (kelvaroq-shader emit/lower.rs): v_mul_legacy_f32 is mul_legacy
+// Arithmetic as the translation does it (ocean-bay-shader emit/lower.rs): v_mul_legacy_f32 is mul_legacy
 // (0 times anything is +0); v_fma_f32, v_fmac_f32, v_fmaak_f32 are mad; v_mad_f32 and v_madak_f32 a
 // multiply then an add; v_max_f32 / v_min_f32 order -0 below +0 (vmax, vmin); v_med3_f32 gives the least
 // of three with a NaN among them; v_rcp_f32 is 1 / x; v_fract_f32 never reaches 1.0; v_sin_f32 and
@@ -102,7 +102,7 @@
 //   the host's, which may differ from the console's in the last bits and out of range; the host's sampler
 //   filters its own way.
 //
-// Loop form (cut form: KELVAROQ_CUT_SHADOW_LOOPS). The depth march repeats one step, which the console
+// Loop form (cut form: OCEANBAY_CUT_SHADOW_LOOPS). The depth march repeats one step, which the console
 // unrolls, changing registers from one step to the next. Four series of five consecutive steps are written
 // once, in a bounded loop: 0x353c-0x3a28 and 0x4030-0x44a4 on the first path, 0x6bc4-0x70b0 and
 // 0x76b8-0x7b2c on the second. The loop's body is the first step of the series, instruction by
@@ -121,16 +121,16 @@
 //   each series (thread outside the march; thread present but outside the mask; normal march; march
 //   through the 0xffffffff branch), 256 combinations: the marks of the two exchanges, the two writes of
 //   the targets and the tile's mark are the same expressions;
-// - compilation with the build's flags: the flat form (KELVAROQ_CUT_SHADOW_LOOPS) and the form with
-//   unrolled loops (control definition KELVAROQ_SHADOW_LOOPS_UNROLLED: [unroll] instead of [loop]) have the
+// - compilation with the build's flags: the flat form (OCEANBAY_CUT_SHADOW_LOOPS) and the form with
+//   unrolled loops (control definition OCEANBAY_SHADOW_LOOPS_UNROLLED: [unroll] instead of [loop]) have the
 //   same operations. With dxc 1.9.2602, on the normalised disassemblies (value names and metadata
 //   removed), the floating-point operations, the conversions and the dx.op calls (samples, loads, writes,
 //   barriers, wave) are the same, constants included; only the phis, the branches, the bitcasts and the
 //   flag logic (icmp, zext, and, or, xor on booleans) differ, which the symbolic execution above covers.
 //   The compiled flat form is, byte for byte, that of the earlier source (same preprocessor output).
 //   Shipped container: 154,120 bytes instead of 173,464 (-11%).
-// At launch, KELVAROQ_SHADOW_LOOPS=0 brings back the flat form (cut/KELVAROQ_SHADOW_LOOPS).
-// KELVAROQ_WIDE_TILES=0 brings back the container shipped before the tiles were widened: flat as well.
+// At launch, OCEANBAY_SHADOW_LOOPS=0 brings back the flat form (cut/OCEANBAY_SHADOW_LOOPS).
+// OCEANBAY_WIDE_TILES=0 brings back the container shipped before the tiles were widened: flat as well.
 
 // ---------------------------------------------------------------------------------------------------
 // Bindings: the translation's interface (README "Bindings").
@@ -165,8 +165,8 @@ static const uint MAX_INDEX = 134217727u;     // and on a typed element index
 groupshared uint wave_flags[8];
 
 // The march's loops (header, "Loop form"): [loop] in the shipped form; the control definition
-// KELVAROQ_SHADOW_LOOPS_UNROLLED unrolls them, to compare the compilation with the flat form.
-#ifdef KELVAROQ_SHADOW_LOOPS_UNROLLED
+// OCEANBAY_SHADOW_LOOPS_UNROLLED unrolls them, to compare the compilation with the flat form.
+#ifdef OCEANBAY_SHADOW_LOOPS_UNROLLED
 #define SHADOW_MARCH_LOOP [unroll]
 #else
 #define SHADOW_MARCH_LOOP [loop]
@@ -236,7 +236,7 @@ RWTexture2D<float4> rwtex(uint e) { return heap_rwtexture(min(e, NULL_SLOT)); }
 Texture2D<float4> heap_tex(uint x) { return heap_texture(min(x >> 5u, TITLE_SLOTS_END)); }
 
 // ---------------------------------------------------------------------------------------------------
-// The console's operations, as the translation computes them (kelvaroq-shader emit/lower.rs).
+// The console's operations, as the translation computes them (ocean-bay-shader emit/lower.rs).
 
 float fadd(float a, float b) { precise float r = a + b; return r; }
 float fsub(float a, float b) { precise float r = a - b; return r; }
@@ -440,12 +440,12 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         uint k = (view_dword(w0, 0u) & 31u) << 3u;    // 0x98, 0xa0
         uint2 w1 = raw_const(e_1_20, sh_1_20, k);              // 0xa4
         uint tile = typed_rw_x(e_0_780, view_dword(w1, 0u) + group); // 0xb0, 0xb8
-#ifdef KELVAROQ_CUT_WIDE_TILES
+#ifdef OCEANBAY_CUT_WIDE_TILES
         s87 = (tile & 0xffu) << 4u;                   // 0xc8, 0xe4: x of the tile's first pixel
         s86 = ((tile >> 8u) & 0xffu) << 4u;           // 0xd0, 0xe0: its y
         s85 = tile >> 16u;                            // 0xd8: the tile's flags
 #else
-        // The widened tile word (kelvaroq_shader::wide_tiles): x on bits 0-8, y on 9-16, flags 1-15
+        // The widened tile word (ocean_bay_shader::wide_tiles): x on bits 0-8, y on 9-16, flags 1-15
         // on 17-31, bit 0 of the flags put back.
         s87 = (tile & 0x1ffu) << 4u;                   // 0xc8, 0xe4: x of the tile's first pixel
         s86 = ((tile >> 9u) & 0xffu) << 4u;           // 0xd0, 0xe0: its y
@@ -2970,7 +2970,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         ex = m18; // 03538
     }
     live = live || j_0353c; // 0353c
-#ifdef KELVAROQ_CUT_SHADOW_LOOPS
+#ifdef OCEANBAY_CUT_SHADOW_LOOPS
     if (live) {
         ex = m16 && !ex; scc = ex; // 0353c
         if (ex) v28 = asuint(fmad(asfloat(v14), asfloat(v19), asfloat(v28))); // 03540
@@ -3630,7 +3630,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         ex = m2; // 0402c
     }
     live = live || j_04030; // 04030
-#ifdef KELVAROQ_CUT_SHADOW_LOOPS
+#ifdef OCEANBAY_CUT_SHADOW_LOOPS
     if (live) {
         ex = m0 && !ex; scc = ex; // 04030
         if (ex) v19 = asuint(fmad(asfloat(v9), asfloat(v14), asfloat(v19))); // 04034
@@ -5735,7 +5735,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         ex = m18; // 06bc0
     }
     live = live || j_06bc4; // 06bc4
-#ifdef KELVAROQ_CUT_SHADOW_LOOPS
+#ifdef OCEANBAY_CUT_SHADOW_LOOPS
     if (live) {
         ex = m16 && !ex; scc = ex; // 06bc4
         if (ex) v29 = asuint(fmad(asfloat(v14), asfloat(v19), asfloat(v29))); // 06bc8
@@ -6395,7 +6395,7 @@ void main(uint3 group_id : SV_GroupID, uint gi : SV_GroupIndex)
         ex = m2; // 076b4
     }
     live = live || j_076b8; // 076b8
-#ifdef KELVAROQ_CUT_SHADOW_LOOPS
+#ifdef OCEANBAY_CUT_SHADOW_LOOPS
     if (live) {
         ex = m0 && !ex; scc = ex; // 076b8
         if (ex) v18 = asuint(fmad(asfloat(v9), asfloat(v14), asfloat(v18))); // 076bc

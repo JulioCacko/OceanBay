@@ -6,9 +6,9 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class FolderConflict {
-    internal const string Variable = "KELVAROQ_FOLDER_CONFLICT_HELP";
+    internal const string Variable = "OCEANBAY_FOLDER_CONFLICT_HELP";
     internal static bool Enabled { get { return Product.Enabled(Variable); } }
     internal static bool Interactive(bool plainStart,bool headless,bool userInteractive) {
         return plainStart && !headless && userInteractive;
@@ -31,8 +31,8 @@ internal sealed class FolderConflict {
             return prefs;
         } catch (Problem failure) {
             if (FolderPath.Enabled && !redirected && useLocal != null && failure.Message == "unsafePath" &&
-                failure.Folder != null && failure.Folder.Suggestion != null && Product.Enabled("KELVAROQ_LAUNCHER_STORAGE") &&
-                Environment.GetEnvironmentVariable("KELVAROQ_CACHE_DIR") == null && Environment.GetEnvironmentVariable("KELVAROQ_DATA_DIR") == null)
+                failure.Folder != null && failure.Folder.Suggestion != null && Product.Enabled("OCEANBAY_LAUNCHER_STORAGE") &&
+                Environment.GetEnvironmentVariable("OCEANBAY_CACHE_DIR") == null && Environment.GetEnvironmentVariable("OCEANBAY_DATA_DIR") == null)
                 try { return OfferLocal(home,failure,useLocal); }
                 catch (Exception e) {
                     if (e is Problem || !Expected(e)) throw;
@@ -102,10 +102,10 @@ internal sealed class FolderConflict {
         else return null;
 
         var options = new List<string>();
-        foreach (string key in new[]{"KELVAROQ_CACHE_DIR","KELVAROQ_DATA_DIR"})
+        foreach (string key in new[]{"OCEANBAY_CACHE_DIR","OCEANBAY_DATA_DIR"})
             if (Environment.GetEnvironmentVariable(key) != null) options.Add(key);
-        if (redirected && Product.ProfileDir != null) options.Add("KELVAROQ_PROFILE_DIR");
-        if (!Product.Enabled("KELVAROQ_LAUNCHER_STORAGE")) options.Add("KELVAROQ_LAUNCHER_STORAGE");
+        if (redirected && Product.ProfileDir != null) options.Add("OCEANBAY_PROFILE_DIR");
+        if (!Product.Enabled("OCEANBAY_LAUNCHER_STORAGE")) options.Add("OCEANBAY_LAUNCHER_STORAGE");
         if (!Product.Enabled(Shell.CacheChoiceVariable)) options.Add(Shell.CacheChoiceVariable);
         string advice = "folderConflictManual";
         if (options.Count != 0) advice = "folderConflictOptions";

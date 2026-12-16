@@ -74,12 +74,12 @@ STREAMLINE = {
     "streamline.license.txt": "7b6f23e7d6f3ad6292f9308d2b42cdc3d82ae4e9b2abb55f230279d83bedd43d",
 }
 ENGINE_SWITCHES = "native/engine-switches.txt"
-ENGINE_SWITCH_LINE = re.compile(r"^KELVAROQ_[A-Z0-9_]+=0$")
+ENGINE_SWITCH_LINE = re.compile(r"^OCEANBAY_[A-Z0-9_]+=0$")
 
 
 def engine_switches(path=None):
     """The bytes of native/engine-switches.txt: nothing, or the named file once each line is checked."""
-    path = path or os.environ.get("KELVAROQ_ENGINE_SWITCHES_FILE")
+    path = path or os.environ.get("OCEANBAY_ENGINE_SWITCHES_FILE")
     if not path:
         return b""
     data = Path(path).read_bytes()
@@ -174,7 +174,7 @@ SHVI_PARTS = {
 }
 
 
-THIRD_PARTY_HEAD = ("Kelvaroq — © the Kelvaroq contributors. Portions are derived from other open-source projects: "
+THIRD_PARTY_HEAD = ("OceanBay — © the OceanBay contributors. Portions are derived from other open-source projects: "
                     "see NOTICE.")
 GPL_OFFER = (
     "\n----------------------------------------------------------------------------\n\n"
@@ -294,7 +294,7 @@ CLI_DOC = "docs/cli.md"
 
 def cli_doc(root=ROOT):
     """docs/cli.md as shipped: it must name every command of the launcher's command line (src/launcher/Cli.cs, its
-    Commands list, help aside) as `kelvaroq-cli <command>`, every exit code (0 to 8) in its table, and every reason_id of
+    Commands list, help aside) as `oceanbay-cli <command>`, every exit code (0 to 8) in its table, and every reason_id of
     its closed list (Cli.Reasons) as `reason_id`."""
     path = root / CLI_DOC
     if not path.is_file():
@@ -305,7 +305,7 @@ def cli_doc(root=ROOT):
     if found is None:
         raise ValueError("src/launcher/Cli.cs: its Commands list was not found")
     commands = [c for c in re.findall(r'"([a-z]+)"', found.group(1)) if c != "help"]
-    missing = [c for c in commands if f"kelvaroq-cli {c}" not in text]
+    missing = [c for c in commands if f"oceanbay-cli {c}" not in text]
     if not commands or missing:
         raise ValueError(f"{CLI_DOC} does not document: {', '.join(missing) or 'any command'}")
     codes = [str(code) for code in range(9) if f"| {code} |" not in text]
@@ -323,7 +323,7 @@ MCP_DOCS = ("docs/mcp.md", "docs/mcp.fr.md")
 
 def mcp_docs(root=ROOT):
     """docs/mcp.md and docs/mcp.fr.md as shipped: both present, each naming the server's command and its print-config."""
-    if os.environ.get("KELVAROQ_MCP") == "0":
+    if os.environ.get("OCEANBAY_MCP") == "0":
         return {}
     found = {}
     for name in MCP_DOCS:
@@ -331,13 +331,13 @@ def mcp_docs(root=ROOT):
         if not path.is_file():
             raise ValueError(f"{name} is missing: the MCP server's guide ships with the launcher")
         data = path.read_bytes()
-        if b"kelvaroq-cli mcp" not in data or b"--print-config" not in data:
-            raise ValueError(f"{name} does not say kelvaroq-cli mcp and --print-config")
+        if b"oceanbay-cli mcp" not in data or b"--print-config" not in data:
+            raise ValueError(f"{name} does not say oceanbay-cli mcp and --print-config")
         found[name] = data
     return found
 
 
-WATCH = ("kelvaroq-watch.exe",)
+WATCH = ("oceanbay-watch.exe",)
 SDL3 = ("SDL3.dll", "LICENSE-SDL3.txt", "gamecontrollerdb.txt")
 MFG_UNLOCKER_VERSION = "1.7.3"
 MFG_UNLOCKER = {
@@ -398,7 +398,7 @@ def pinned(folder, sums, name):
 
 
 def engine_files(folder):
-    """The current engine's release folder: kelvaroq-engine.exe with its replacement shaders
+    """The current engine's release folder: oceanbay-engine.exe with its replacement shaders
     (shader-replace), the Agility SDK runtime (D3D12, pinned) and the DLSS files (streamline,
     pinned), and source.zip, the engine's complete corresponding source (GPL-3.0-or-later): read
     for the engine's LICENSE, THIRD_PARTY.md and licenses/ when the folder has none, never packaged
@@ -406,12 +406,12 @@ def engine_files(folder):
     shaders = folder / "shader-replace"
     sums = engine_sums(folder)
     files = {
-        "kelvaroq-engine.exe": pinned(folder, sums, "kelvaroq-engine.exe"),
+        "oceanbay-engine.exe": pinned(folder, sums, "oceanbay-engine.exe"),
     }
     replacements = sorted(p for p in shaders.iterdir() if p.is_file()) if shaders.is_dir() else []
     if not any(p.suffix == ".dxil" for p in replacements):
         raise ValueError(f"no replacement shaders in {shaders}")
-    if os.environ.get("KELVAROQ_PACKAGE_SHADER_VARIANTS") != "0":
+    if os.environ.get("OCEANBAY_PACKAGE_SHADER_VARIANTS") != "0":
         for directory in sorted(shaders.iterdir()):
             if directory.is_dir() and directory.name != "diagnostics":
                 replacements.extend(sorted(path for path in directory.rglob("*")
@@ -498,7 +498,7 @@ def engine_files(folder):
     receipt = {
         "revision": revision,
         "name": name,
-        "patched_tree": hashlib.sha256(files["kelvaroq-engine.exe"]).hexdigest(),
+        "patched_tree": hashlib.sha256(files["oceanbay-engine.exe"]).hexdigest(),
         "patches": [],
         "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())},
     }
@@ -537,7 +537,7 @@ def fetch_inputs():
                 if hashlib.file_digest(stream, "sha256").hexdigest() == expected:
                     continue
         request = urllib.request.Request(
-            url, headers={"User-Agent": "Kelvaroq packager"}
+            url, headers={"User-Agent": "OceanBay packager"}
         )
         with urllib.request.urlopen(request, timeout=90) as response:
             content = response.read()
@@ -574,9 +574,9 @@ def check_launcher_build(version):
         subprocess.run(
             [sys.executable, "-I", "-B", ROOT / "scripts/build_desktop.py", out, version],
             check=True,
-            env={**os.environ, "KELVAROQ_TESTER_BUILD": "0"},
+            env={**os.environ, "OCEANBAY_TESTER_BUILD": "0"},
         )
-        with (root / "kelvaroq-desktop.exe").open("rb") as image:
+        with (root / "oceanbay-desktop.exe").open("rb") as image:
             if image.read(2) != b"MZ":
                 raise ValueError("invalid desktop launcher")
 
@@ -669,12 +669,12 @@ def package(archive, release, cache, metadata, native, streamline, engine=None, 
     if found:
         raise ValueError("shipped texts name the benchmark tool or github: " + "; ".join(found[:5]))
     mapping = {
-        "kelvaroq-launcher.exe": "OceanBay.exe",
-        "kelvaroq-desktop.exe": "kelvaroq-desktop.exe",
-        "kelvaroq-nvprofile.exe": "kelvaroq-nvprofile.exe",
-        "kelvaroq.exe": "kelvaroq-cli.exe",
-        "kelvaroq_simd.dll": "kelvaroq_simd.dll",
-        "kelvaroq_pq.dll": "kelvaroq_pq.dll",
+        "oceanbay-launcher.exe": "OceanBay.exe",
+        "oceanbay-desktop.exe": "oceanbay-desktop.exe",
+        "oceanbay-nvprofile.exe": "oceanbay-nvprofile.exe",
+        "oceanbay.exe": "oceanbay-cli.exe",
+        "oceanbay_simd.dll": "oceanbay_simd.dll",
+        "oceanbay_pq.dll": "oceanbay_pq.dll",
     }
     for src, dest in mapping.items():
         data = (release / src).read_bytes()
@@ -709,7 +709,7 @@ def package(archive, release, cache, metadata, native, streamline, engine=None, 
     if engine is not None:
         files, _, receipt, _, licences = engine
         for name, data in files.items():
-            put(archive, "native/" + ("oceanbay-engine.exe" if name == "kelvaroq-engine.exe" else name), data)
+            put(archive, "native/" + ("oceanbay-engine.exe" if name == "oceanbay-engine.exe" else name), data)
         for name, data in sorted(licences.items()):
             licence(name, data)
         for name, target in XESS_LICENCES.items():
@@ -719,7 +719,7 @@ def package(archive, release, cache, metadata, native, streamline, engine=None, 
         receipt = (native / "build.json").read_bytes()
         recorded = json.loads(receipt)["sha256"]
         for source, dest in (
-            ("kelvaroq-engine.exe", "native/oceanbay-engine.exe"),
+            ("oceanbay-engine.exe", "native/oceanbay-engine.exe"),
             ("LICENSE", "native/LICENSE"),
         ):
             data = (native / source).read_bytes()
@@ -748,8 +748,8 @@ def package(archive, release, cache, metadata, native, streamline, engine=None, 
     for path in sorted((ROOT / "licenses").glob("*.txt")):
         licence(path.name, path.read_bytes().replace(b"\r\n", b"\n"))
     licence("GPL-2.0.txt", (ROOT / "research/LICENSE").read_bytes())
-    for module in sorted((ROOT / "research/kelvaroq_reference").glob("*.py")):
-        put(archive, "runtime/kelvaroq_reference/" + module.name, module.read_bytes())
+    for module in sorted((ROOT / "research/oceanbay_reference").glob("*.py")):
+        put(archive, "runtime/oceanbay_reference/" + module.name, module.read_bytes())
     with zipfile.ZipFile(cache / PYTHON) as python:
         for member in python.namelist():
             put(archive, "runtime/" + member, python.read(member))
@@ -775,7 +775,7 @@ def package(archive, release, cache, metadata, native, streamline, engine=None, 
 
 
 def verify(path):
-    with tempfile.TemporaryDirectory(prefix="kelvaroq-portable-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="oceanbay-portable-") as tmp:
         copied = Path(tmp) / "application"
         with zipfile.ZipFile(path) as archive:
             archive.extractall(copied)
@@ -785,32 +785,32 @@ def verify(path):
             if k in os.environ
         }
         env["PATH"] = str(Path(env["SystemRoot"]) / "System32")
-        env["KELVAROQ_PROFILE_DIR"] = str(Path(tmp) / "profile")
-        env["KELVAROQ_TEST_HEADLESS"] = "1"
+        env["OCEANBAY_PROFILE_DIR"] = str(Path(tmp) / "profile")
+        env["OCEANBAY_TEST_HEADLESS"] = "1"
         worker = [str(copied / "runtime/python.exe"), "-I", "-X", "utf8"]
         subprocess.run(
-            [*worker, "-m", "kelvaroq_reference", "--help"],
+            [*worker, "-m", "oceanbay_reference", "--help"],
             check=True,
             cwd=tmp,
             env=env,
         )
         check = (
-            "import pathlib, sys, capstone, unicorn, kelvaroq_reference;"
+            "import pathlib, sys, capstone, unicorn, oceanbay_reference;"
             "base=pathlib.Path(sys.executable).parent;"
             "assert all(pathlib.Path(p).is_relative_to(base) for p in sys.path);"
             "assert all(pathlib.Path(m.__file__).is_relative_to(base) for m in "
-            "(capstone, unicorn, kelvaroq_reference));"
+            "(capstone, unicorn, oceanbay_reference));"
             "uc=unicorn.Uc(unicorn.UC_ARCH_X86,unicorn.UC_MODE_64);"
             "cs=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_64);"
             "assert next(cs.disasm_lite(bytes([0xc3]),0))[2]=='ret';"
-            "import ctypes; ctypes.CDLL(str(base.parent/'kelvaroq_simd.dll'));"
-            "assert ctypes.CDLL(str(base.parent/'kelvaroq_pq.dll')).kvpq_abi()==1"
+            "import ctypes; ctypes.CDLL(str(base.parent/'oceanbay_simd.dll'));"
+            "assert ctypes.CDLL(str(base.parent/'oceanbay_pq.dll')).kvpq_abi()==1"
         )
         subprocess.run([*worker, "-c", check], check=True, cwd=tmp, env=env)
         if not (copied / CLI_DOC).is_file():
             raise ValueError(f"the package has no {CLI_DOC}")
         subprocess.run(
-            [str(copied / "kelvaroq-cli.exe"), "--version"],
+            [str(copied / "oceanbay-cli.exe"), "--version"],
             check=True,
             cwd=tmp,
             env=env,
@@ -839,7 +839,7 @@ def main():
     parser.add_argument(
         "--streamline",
         type=Path,
-        default=os.environ.get("KELVAROQ_PACKAGE_STREAMLINE"),
+        default=os.environ.get("OCEANBAY_PACKAGE_STREAMLINE"),
         help="folder with the pinned DLSS files (never in the repository)",
     )
     parser.add_argument(
@@ -850,35 +850,35 @@ def main():
     parser.add_argument(
         "--prebuilt",
         type=Path,
-        help="a folder with the release binaries built elsewhere (kelvaroq-launcher.exe, "
-        "kelvaroq-desktop.exe, kelvaroq-nvprofile.exe, kelvaroq.exe, kelvaroq_simd.dll, kelvaroq_pq.dll), in "
+        help="a folder with the release binaries built elsewhere (oceanbay-launcher.exe, "
+        "oceanbay-desktop.exe, oceanbay-nvprofile.exe, oceanbay.exe, oceanbay_simd.dll, oceanbay_pq.dll), in "
         "place of a release build on this PC",
     )
     parser.add_argument(
         "--engine-dir",
         type=Path,
-        default=os.environ.get("KELVAROQ_PACKAGE_ENGINE"),
-        help="the engine's release folder: kelvaroq-engine.exe, shader-replace, D3D12, "
+        default=os.environ.get("OCEANBAY_PACKAGE_ENGINE"),
+        help="the engine's release folder: oceanbay-engine.exe, shader-replace, D3D12, "
         "streamline and source.zip (mfg-unlocker and RTX40MFG-UI.ini when it has MFG Unlocker)",
     )
     parser.add_argument(
         "--virage-dir",
         type=Path,
-        default=os.environ.get("KELVAROQ_PACKAGE_VIRAGE"),
+        default=os.environ.get("OCEANBAY_PACKAGE_VIRAGE"),
         help="the VIrage bundle built from source (shvi/, licences, ScriptHook's source), "
         "every file pinned; without it the package has no benchmark mod",
     )
     parser.add_argument(
         "--virage-save-dir",
         type=Path,
-        default=os.environ.get("KELVAROQ_PACKAGE_VIRAGE_SAVE"),
+        default=os.environ.get("OCEANBAY_PACKAGE_VIRAGE_SAVE"),
         help="the benchmark's save (a title's data folder: saves/, storage/), every file "
         "pinned; required with --virage-dir",
     )
     parser.add_argument(
         "--virage-tracks",
         type=Path,
-        default=os.environ.get("KELVAROQ_PACKAGE_VIRAGE_TRACKS"),
+        default=os.environ.get("OCEANBAY_PACKAGE_VIRAGE_TRACKS"),
         help="VIrage's tracks/ at the bundle's commit (default: the bundle's own tracks/), made into "
         "native/benchmark/virage/tracks.json (pinned); without either, no tracks.json",
     )
@@ -893,7 +893,7 @@ def main():
         engine = engine_files(Path(args.engine_dir))
     elif not (native / "build.json").is_file():
         parser.error(
-            "give the engine's release folder with --engine-dir (or KELVAROQ_PACKAGE_ENGINE)"
+            "give the engine's release folder with --engine-dir (or OCEANBAY_PACKAGE_ENGINE)"
         )
     with (ROOT / "research/pyproject.toml").open("rb") as manifest:
         dependencies = tomllib.load(manifest)["project"]["dependencies"]
@@ -919,10 +919,10 @@ def main():
     check_launcher_build(version)
     cache = fetch_inputs()
     release = Path(args.prebuilt) if args.prebuilt is not None else release_build()
-    if os.environ.get("KELVAROQ_TESTER_BUILD") == "1" or "-test." in version:
-        build_key = os.environ.get("KELVAROQ_BUILD_PUBLIC", "")
+    if os.environ.get("OCEANBAY_TESTER_BUILD") == "1" or "-test." in version:
+        build_key = os.environ.get("OCEANBAY_BUILD_PUBLIC", "")
         if (not re.fullmatch("[0-9a-f]{3968}", build_key)
-                or build_key.encode("utf-16le") not in (release / "kelvaroq-desktop.exe").read_bytes()
+                or build_key.encode("utf-16le") not in (release / "oceanbay-desktop.exe").read_bytes()
                 or any(not any(bytes.fromhex(build_key[a:b])) for a, b in ((0, 64), (64, 3968)))):
             parser.error("tester-build key missing")
     out = TARGET / "dist"

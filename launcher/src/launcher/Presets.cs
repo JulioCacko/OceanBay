@@ -6,9 +6,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Presets {
-    internal const string Format = "kelvaroq-preset";
+    internal const string Format = "oceanbay-preset";
     internal const int Version = 1, MostName = 40, Most = 50;
     internal static readonly HashSet<string> Left = new HashSet<string>(new[]{"format","version","updated_by","updated_at","language","console_request","recommended"});
     static readonly Dictionary<string,string[]> Machine = new Dictionary<string,string[]> {

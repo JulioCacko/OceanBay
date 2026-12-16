@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class OutputSelectionChecks {
     static void Need(bool condition,string detail) {
         if (!condition) throw new InvalidOperationException("outputShapes: " + detail);

@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Interop;
 using Screen = System.Windows.Forms.Screen;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class LauncherMonitor {
     internal bool Primary;
     internal Rect Work;
@@ -33,7 +33,7 @@ internal sealed class LauncherMonitor {
 }
 
 internal sealed partial class Shell {
-    internal const string PrimaryLauncherSwitch = "KELVAROQ_PRIMARY_LAUNCHER";
+    internal const string PrimaryLauncherSwitch = "OCEANBAY_PRIMARY_LAUNCHER";
     internal static bool PrimaryLauncher { get { return Product.Enabled(PrimaryLauncherSwitch); } }
     bool keepOffScreen;
 

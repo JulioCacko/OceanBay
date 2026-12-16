@@ -8,7 +8,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Gpu {
     public string name { get; set; }
     public int vendor { get; set; }
@@ -75,7 +75,7 @@ internal sealed class Hardware {
     public string Cpu { get; set; }
     public string Build { get; set; }
     public string Release { get; set; }
-    internal static bool Enabled { get { return Product.Enabled("KELVAROQ_LAUNCHER_HARDWARE") && !Product.TestHeadless; } }
+    internal static bool Enabled { get { return Product.Enabled("OCEANBAY_LAUNCHER_HARDWARE") && !Product.TestHeadless; } }
 
     internal static Hardware Cached(string home) {
         try {
@@ -94,7 +94,7 @@ internal sealed class Hardware {
     }
 
     internal Gpu Preferred {
-        get { return gpus == null ? null : gpus.OrderByDescending(g => Product.Enabled("KELVAROQ_DEDICATED_GPU") && g.PreferredCandidate)
+        get { return gpus == null ? null : gpus.OrderByDescending(g => Product.Enabled("OCEANBAY_DEDICATED_GPU") && g.PreferredCandidate)
             .ThenByDescending(g => g.fl12)
             .ThenByDescending(g => g.uma == false).FirstOrDefault(); }
     }
@@ -102,8 +102,8 @@ internal sealed class Hardware {
     internal bool Multiple { get { return gpus != null && gpus.Length > 1; } }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.ApplicationDirectory | DllImportSearchPath.System32)]
-    [DllImport("kelvaroq_simd.dll", ExactSpelling = true)]
-    static extern UIntPtr kelvaroq_hardware([Out] byte[] buffer, UIntPtr capacity);
+    [DllImport("oceanbay_simd.dll", ExactSpelling = true)]
+    static extern UIntPtr oceanbay_hardware([Out] byte[] buffer, UIntPtr capacity);
 
     internal static string ReadName(string key,string value) {
         try { return Convert.ToString(Registry.GetValue(key,value,null)).Trim(); }
@@ -115,7 +115,7 @@ internal sealed class Hardware {
         var machine = new Hardware();
         try {
             var bytes = new byte[64 * 1024];
-            int size = checked((int)kelvaroq_hardware(bytes,(UIntPtr)bytes.Length).ToUInt64());
+            int size = checked((int)oceanbay_hardware(bytes,(UIntPtr)bytes.Length).ToUInt64());
             if (size > 0) machine = Files.Json.Deserialize<Hardware>(Encoding.UTF8.GetString(bytes,0,size));
         } catch (DllNotFoundException) {}
           catch (EntryPointNotFoundException) {}
@@ -153,7 +153,7 @@ internal sealed class ProfileRule {
     internal readonly int[] Choices;
     internal readonly Func<Hardware,int?> Automatic;
     ProfileRule(string key,string label,int[] choices,Func<Hardware,int?> automatic) {
-        Key = "KELVAROQ_" + key; Label = label; Choices = choices; Automatic = automatic;
+        Key = "OCEANBAY_" + key; Label = label; Choices = choices; Automatic = automatic;
     }
 
     static int? Tier(Hardware h,int small,int medium,int large) {

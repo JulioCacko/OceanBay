@@ -5,13 +5,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BuiltInPresets {
     internal const string Ps5Pro = "ps5pro", Ps5ProName = "PS5 Pro";
-    internal const string Switch = "KELVAROQ_PRESET_PS5PRO";
+    internal const string Switch = "OCEANBAY_PRESET_PS5PRO";
     internal static bool Offered { get { return Product.Enabled(Switch); } }
     internal const string Ps5ProConsole = "series-x";
-    internal const string Ps5ProFile = "{\"format\":\"kelvaroq-preset\",\"version\":1,\"name\":\"PS5 Pro\",\"graphics_version\":1,\"settings\":{"
+    internal const string Ps5ProFile = "{\"format\":\"oceanbay-preset\",\"version\":1,\"name\":\"PS5 Pro\",\"graphics_version\":1,\"settings\":{"
         + "\"crowd_density\":100,\"display\":{\"mode\":\"borderless\"},\"dlss_mode\":\"dlaa\",\"dlss_preset\":\"default\",\"draw_distance\":100,"
         + "\"frame_generation\":\"2x\",\"frame_generation_auto\":false,\"frame_generation_multiplier\":2,\"frame_generator\":\"dlss\",\"frame_rate_cap\":30,"
         + "\"ray_tracing_mode\":\"dxr\",\"reflex\":\"on\",\"render_scale\":99,\"sharpen\":0.0,\"sharpen_dlss\":0.0,\"texture_detail\":0,"

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class GraphicsSettings {
     internal const string Auto = "auto";
     internal static readonly string[] TextureDetailWords = {"full","1 level down","2 levels down"};

@@ -6,10 +6,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class EngineSwitches {
     internal const string FileName = "engine-switches.txt";
-    static readonly Regex Off = new Regex(@"^KELVAROQ_[A-Z0-9_]+=0$", RegexOptions.CultureInvariant);
+    static readonly Regex Off = new Regex(@"^OCEANBAY_[A-Z0-9_]+=0$", RegexOptions.CultureInvariant);
 
     internal static string PathIn(string engineFolder) { return Path.Combine(engineFolder,FileName); }
 

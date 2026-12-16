@@ -5,14 +5,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliBenchChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("cliSweep: " + what); }
     static CliBench.Measure M(double fps,double low1,int over100,string status = "complete") {
         return new CliBench.Measure { Status = status, Fps = fps, Low1 = low1, Over100 = over100, Folder = "f" };
     }
     internal static void Run() {
-        string folder = Path.Combine(Path.GetTempPath(),"kelvaroq-clisweep-" + Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(),"oceanbay-clisweep-" + Guid.NewGuid().ToString("N"));
         try {
             foreach (var s in GameMenu.Settings) {
                 Need(s.Choices != null && s.Choices.Length > 0,s.Key + " has values");
@@ -43,8 +43,8 @@ internal static class CliBenchChecks {
         Need(refused == null && values.First(v => v.Name == "off").Skipped.Contains("frame generation"),"Reflex off under frame generation: skipped");
         CliBench.Values(reflex,reference,null,v => "no NVIDIA card",noVariable,out refused);
         Need(refused != null && refused.StartsWith("no value of reflex",StringComparison.Ordinal),"every value locked: refused");
-        CliBench.Values(reflex,reference,null,none,v => v == "KELVAROQ_REFLEX" ? "boost" : null,out refused);
-        Need(refused != null && refused.Contains("KELVAROQ_REFLEX"),"a setting imposed by its variable: refused");
+        CliBench.Values(reflex,reference,null,none,v => v == "OCEANBAY_REFLEX" ? "boost" : null,out refused);
+        Need(refused != null && refused.Contains("OCEANBAY_REFLEX"),"a setting imposed by its variable: refused");
         var native = GraphicsSettings.Defaults(); native.Upscaler = "off";
         CliBench.Values(GameMenu.Find("upscaler_mode"),native,null,none,noVariable,out refused);
         Need(refused != null && refused.Contains("DLSS or FSR"),"the upscaler's mode without an upscaler: refused");

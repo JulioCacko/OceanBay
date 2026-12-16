@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PcDefaultsChecks {
     const long G = 1L << 30;
 

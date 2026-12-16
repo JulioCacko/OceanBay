@@ -1,4 +1,4 @@
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -6,12 +6,12 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SetupScope {
     internal const string Worker = "/machineinstall";
     internal const int PersonalizationFailed = 32;
 
-    internal static bool Enabled { get { return Environment.GetEnvironmentVariable("KELVAROQ_SETUP_ALL_USERS") != "0"; } }
+    internal static bool Enabled { get { return Environment.GetEnvironmentVariable("OCEANBAY_SETUP_ALL_USERS") != "0"; } }
 
     internal static ProcessStartInfo Elevation(bool allUsers,bool elevated,string arguments) {
         if (!Enabled || !allUsers || elevated) return null;
@@ -22,12 +22,12 @@ internal static class SetupScope {
     }
 
     internal static ProcessStartInfo Staged(string exe,string args,string claim) {
-        if (Environment.GetEnvironmentVariable("KELVAROQ_SETUP_PREFLIGHT") == "0" ||
-                Environment.GetEnvironmentVariable("KELVAROQ_SETUP_STAGE") == "0" ||
+        if (Environment.GetEnvironmentVariable("OCEANBAY_SETUP_PREFLIGHT") == "0" ||
+                Environment.GetEnvironmentVariable("OCEANBAY_SETUP_STAGE") == "0" ||
                 String.IsNullOrEmpty(claim) || !TesterField.Format.IsMatch(claim))
             throw new SetupProblem("failPersonalization");
         var start = new ProcessStartInfo(exe,args) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) };
-        start.EnvironmentVariables["KELVAROQ_SETUP_MANIFEST"] = claim;
+        start.EnvironmentVariables["OCEANBAY_SETUP_MANIFEST"] = claim;
         return start;
     }
 
@@ -41,8 +41,8 @@ internal static class SetupScope {
         var version = Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute),false)
             .Cast<AssemblyInformationalVersionAttribute>().Single().InformationalVersion;
         if (!SetupPlaces.TestMode || SetupPlaces.Elevated ||
-            !DeliveryMatches(payload,Environment.GetEnvironmentVariable("KELVAROQ_PROOF_PAYLOAD"),version) ||
-            Environment.GetEnvironmentVariable("KELVAROQ_SETUP_SIGNED_PROBE") != "1") return false;
+            !DeliveryMatches(payload,Environment.GetEnvironmentVariable("OCEANBAY_PROOF_PAYLOAD"),version) ||
+            Environment.GetEnvironmentVariable("OCEANBAY_SETUP_SIGNED_PROBE") != "1") return false;
         string folder = BackendRun.NewFolder();
         try {
             string exe = payload.Extract(folder,v => {});
@@ -68,7 +68,7 @@ internal static class SetupScope {
 
     internal static void Personalize(string folder,bool verifyOnly) {
         string setup = Assembly.GetExecutingAssembly().Location;
-        string desktop = Path.Combine(folder,"kelvaroq-desktop.exe");
+        string desktop = Path.Combine(folder,"oceanbay-desktop.exe");
         string publisher = Payload.Signer(setup);
         if (publisher == null || publisher != Payload.Signer(desktop)) throw new SetupProblem("failPayload");
         Apply(desktop,TesterField.Read(setup),verifyOnly);

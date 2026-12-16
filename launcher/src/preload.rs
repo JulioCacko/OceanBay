@@ -144,7 +144,7 @@ impl Window {
             CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
             let apartment = Apartment;
             let instance = GetModuleHandleW(None)?.into();
-            let class = w!("KelvaroqShaderPreload");
+            let class = w!("OceanBayShaderPreload");
             let wc = WNDCLASSW {
                 lpfnWndProc: Some(events),
                 hInstance: instance,
@@ -319,7 +319,7 @@ impl Canvas {
                 Ok(target.CreateBitmapFromWicBitmap(&converter, None)?)
             };
             let art = bitmap(include_bytes!("../assets/launcher/oceanbay-art.jpg"))?;
-            let mark = bitmap(include_bytes!("../assets/launcher/kelvaroq.ico"))?;
+            let mark = bitmap(include_bytes!("../assets/launcher/oceanbay.ico"))?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let font = |size, weight| {
                 write.CreateTextFormat(
@@ -613,8 +613,8 @@ pub(crate) fn demo(fixed: Option<u32>) -> Result<()> {
 
 #[allow(dead_code)]
 fn headless() -> bool {
-    std::env::var_os("KELVAROQ_TEST_HEADLESS").is_some_and(|v| v == "1")
-        && std::env::var_os("KELVAROQ_PROFILE_DIR")
+    std::env::var_os("OCEANBAY_TEST_HEADLESS").is_some_and(|v| v == "1")
+        && std::env::var_os("OCEANBAY_PROFILE_DIR")
             .is_some_and(|v| std::path::Path::new(&v).is_absolute())
 }
 

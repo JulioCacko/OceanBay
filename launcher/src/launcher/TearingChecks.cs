@@ -8,10 +8,10 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void TearingChecks(string root) {
-        const string sync = "KELVAROQ_TEARING_SYNC", offer = "KELVAROQ_DISPLAY_TEARING", force = "KELVAROQ_PRESENT_TEARING";
+        const string sync = "OCEANBAY_TEARING_SYNC", offer = "OCEANBAY_DISPLAY_TEARING", force = "OCEANBAY_PRESENT_TEARING";
         string oldSync = Environment.GetEnvironmentVariable(sync), oldOffer = Environment.GetEnvironmentVariable(offer),
             oldForce = Environment.GetEnvironmentVariable(force);
         Action<bool,string> need = (ok,why) => { if (!ok) throw new InvalidOperationException("tearing: " + why); };
@@ -44,7 +44,7 @@ internal sealed partial class Shell {
                 g.Save(dir,"launcher");
                 var start = new ProcessStartInfo { UseShellExecute = false };
                 g.Apply(start,path);
-                string file = start.EnvironmentVariables["KELVAROQ_GRAPHICS_FILE"];
+                string file = start.EnvironmentVariables["OCEANBAY_GRAPHICS_FILE"];
                 need(file == path && start.EnvironmentVariables[force] == null,"shared path without override");
                 var disk = Files.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file));
                 var display = (Dictionary<string,object>)disk["display"];

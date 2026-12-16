@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliProfiles {
     internal static readonly string[] ProfileKeys = {"name","settings","saved_at","origin","changes"};
     internal static readonly string[] GetKeys = {"event","schema","command","game","file","settings","refused","imposed","exists"};
@@ -52,7 +52,7 @@ internal static class CliProfiles {
                 string reason;
                 string checkedFolder = Confined.Folder(home,Folder(home),out reason), file = Confined.Check(home,p.File,out reason);
                 if (checkedFolder == null || file == null || !Files.Names.Equals(Path.GetDirectoryName(file),checkedFolder))
-                    return Cli.Fail(Cli.Refused,"outside_root","the profile's file is outside the Kelvaroq folder");
+                    return Cli.Fail(Cli.Refused,"outside_root","the profile's file is outside the OceanBay folder");
                 try { Confined.Delete(home,file); } catch (IOException e) { return Cli.Fail(Cli.Refused,"outside_root",e.Message); }
                 Cli.Say("result",new Dictionary<string,object> { {"schema",Cli.Schema}, {"command","profile"}, {"name",p.Name}, {"status","deleted"} },"Deleted " + p.Name + ".");
                 return Cli.Ok;
@@ -111,7 +111,7 @@ internal static class CliProfiles {
         if (same == null && list.Count >= Presets.Most) return Cli.Fail(Cli.Refused,null,"at most " + Presets.Most + " agent profiles: delete one first");
         string folder = Folder(home);
         string reason;
-        if (Confined.Check(home,folder,out reason) == null) return Cli.Fail(Cli.Refused,reason,"agent\\profiles is outside the Kelvaroq folder");
+        if (Confined.Check(home,folder,out reason) == null) return Cli.Fail(Cli.Refused,reason,"agent\\profiles is outside the OceanBay folder");
         string file = same != null ? same.File : null;
         if (file == null) {
             var stem = new string(name.Select(c => Char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_' ? c : '_').ToArray()).Trim();
@@ -141,11 +141,11 @@ internal static class CliProfiles {
         }
         var g = GraphicsSettings.Defaults();
         foreach (var p in doc) {
-            if (p.Key.StartsWith("KELVAROQ_",StringComparison.OrdinalIgnoreCase) || p.Key.StartsWith("BENCHMARK_",StringComparison.OrdinalIgnoreCase))
+            if (p.Key.StartsWith("OCEANBAY_",StringComparison.OrdinalIgnoreCase) || p.Key.StartsWith("BENCHMARK_",StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("forbidden: " + p.Key + " is an engine variable, never in a profile");
             var s = CliMatrix.Setting(p.Key);
             string v = Convert.ToString(p.Value,CultureInfo.InvariantCulture);
-            if (s == null) throw new ArgumentException(p.Key + ": not a setting (see \"kelvaroq-cli settings\")");
+            if (s == null) throw new ArgumentException(p.Key + ": not a setting (see \"oceanbay-cli settings\")");
             if (!s.Choices.Contains(v)) throw new ArgumentException(s.Key + ": " + v + " is not one of its values");
             GameMenu.Choose(g,s,v);
             changes[s.Key] = v;
@@ -177,7 +177,7 @@ internal static class CliProfiles {
         string text;
         try { text = Confined.ReadText(home,path,Confined.MostSettings); }
         catch (InvalidDataException) { return Cli.Fail(Cli.Refused,"too_large","the game's settings are larger than 1 MB"); }
-        if (text == null && Confined.Check(home,path,out reason) == null) return Cli.Fail(Cli.Refused,"outside_root","the game's settings are outside the Kelvaroq folder");
+        if (text == null && Confined.Check(home,path,out reason) == null) return Cli.Fail(Cli.Refused,"outside_root","the game's settings are outside the OceanBay folder");
         gs = text != null ? GraphicsSettings.FromText(text) : GraphicsSettings.Defaults();
         if (!gs.Exists && !r.Agent) { var shared = GraphicsSettings.FromText(Confined.ReadRootFile(home,GraphicsSettings.FileName,Confined.MostSettings)); if (shared.Exists) gs = shared; }
         var values = new Dictionary<string,object>();
@@ -216,13 +216,13 @@ internal static class CliProfiles {
                 keys.Add(new Dictionary<string,object> { {"key",p.Key}, {"ok",!one.HasValue}, {"reason",one.HasValue ? one.Value.Key : null} });
             }
             if (why != null && keys.Cast<Dictionary<string,object>>().All(k => (bool)k["ok"])) keys.Add(new Dictionary<string,object> { {"key","(file)"}, {"ok",false}, {"reason",why} });
-        } else if (doc.Keys.Any(k => CliMatrix.Setting(k) != null || k.StartsWith("KELVAROQ_",StringComparison.OrdinalIgnoreCase))) {
+        } else if (doc.Keys.Any(k => CliMatrix.Setting(k) != null || k.StartsWith("OCEANBAY_",StringComparison.OrdinalIgnoreCase))) {
             kind = "settings";
             var values = new Dictionary<string,string>();
             foreach (var p in doc) {
                 string v = Convert.ToString(p.Value,CultureInfo.InvariantCulture), reason = null, why = null;
                 var s = CliMatrix.Setting(p.Key);
-                if (p.Key.StartsWith("KELVAROQ_",StringComparison.OrdinalIgnoreCase) || p.Key.StartsWith("BENCHMARK_",StringComparison.OrdinalIgnoreCase)) { reason = "forbidden_variable"; why = "an engine variable"; }
+                if (p.Key.StartsWith("OCEANBAY_",StringComparison.OrdinalIgnoreCase) || p.Key.StartsWith("BENCHMARK_",StringComparison.OrdinalIgnoreCase)) { reason = "forbidden_variable"; why = "an engine variable"; }
                 else if (s == null) why = "not a setting";
                 else if (!s.Choices.Contains(v)) { reason = "value_not_offered"; why = v + " is not one of its values"; }
                 else values[s.Key] = v;

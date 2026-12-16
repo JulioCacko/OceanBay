@@ -9,7 +9,7 @@ using System.Linq;
 using System.Security.Principal;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class NvProfileTool {
     static int Main(string[] args) {
         string report = null;
@@ -72,7 +72,7 @@ internal static class NvProfileTool {
         return s;
     }
     static int Usage() {
-        Console.Error.WriteLine("kelvaroq-nvprofile show|apply|global|remove|table [--exe NAME]... [--only KEY,...] [--with KEY]... [--set 0xID=0xVALUE]... [--take] [--global-cache MIB|restore=0xVALUE|restore=none] [--heap 0x40000000|0x80000000] [--elevate]");
+        Console.Error.WriteLine("oceanbay-nvprofile show|apply|global|remove|table [--exe NAME]... [--only KEY,...] [--with KEY]... [--set 0xID=0xVALUE]... [--take] [--global-cache MIB|restore=0xVALUE|restore=none] [--heap 0x40000000|0x80000000] [--elevate]");
         return 64;
     }
     static void Write(string report,string text) {
@@ -83,7 +83,7 @@ internal static class NvProfileTool {
         using (var identity = WindowsIdentity.GetCurrent()) return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }
     static int Elevate(string[] args) {
-        string report = Path.Combine(Path.GetTempPath(),"kelvaroq-nvprofile-" + Guid.NewGuid().ToString("N") + ".txt");
+        string report = Path.Combine(Path.GetTempPath(),"oceanbay-nvprofile-" + Guid.NewGuid().ToString("N") + ".txt");
         var line = new StringBuilder();
         foreach (var a in args.Where(a => a != "--elevate")) line.Append('"').Append(a.Replace("\"","")).Append("\" ");
         line.Append("--report \"").Append(report).Append('"');

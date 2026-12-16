@@ -10,7 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class Demo {
     internal static readonly DateTime Clock = new DateTime(2026,11,26,18,0,0,DateTimeKind.Utc);
     internal static string Folder(string title) { return @"D:\Games\" + title + @"\Content"; }
@@ -24,33 +24,33 @@ internal static partial class Demo {
                 e + "[" + colour + "m" + level.PadLeft(5) + e + "[0m " + e + "[2m" + target + e + "[0m" + e + "[2m:" + e + "[0m " + text;
         };
         foreach (string line in new[]{
-            "kelvaroq-state preparing 3900 3900", "kelvaroq-state starting",
-            traced(0.0,"INFO","kelvaroq_engine::run","engine kv4 a8639551, console Xbox Series X, language fr"),
+            "oceanbay-state preparing 3900 3900", "oceanbay-state starting",
+            traced(0.0,"INFO","oceanbay_engine::run","engine kv4 a8639551, console Xbox Series X, language fr"),
             "build          a8639551",
-            "title          4F1A22C0, storage D:\\Kelvaroq\\data\\4F1A22C0\\storage (2048 MB)",
+            "title          4F1A22C0, storage D:\\OceanBay\\data\\4F1A22C0\\storage (2048 MB)",
             "console        Xbox Series X",
-            traced(0.4,"INFO","kelvaroq_gpu::device","device: D3D12 device made on NVIDIA GeForce RTX 4070 (12 GB), driver 32.0.16.2114"),
-            traced(0.6,"INFO","kelvaroq_gpu::shader_replace","shader replacements: folder read files=1204"),
-            traced(0.7,"INFO","kelvaroq_gpu::shader_replace","shader replaced hash=\"b8f3f7979d6bbc50\" stage=\"compute\""),
-            traced(0.7,"INFO","kelvaroq_gpu::shader_replace","shader replaced hash=\"191ecaed66eea3b1\" stage=\"compute\""),
-            traced(1.1,"INFO","kelvaroq_gpu::pipeline::make","pipelines: 3900 of 3900 ready from the cache, none to make"),
-            traced(1.3,"INFO","kelvaroq_hle::modules::mods","mod loaded: Better Lanterns 1.2 (3 files)"),
-            traced(1.3,"INFO","kelvaroq_hle::modules::kernel","host dll: loaded D:\\Kelvaroq\\hooks\\frame-counter.dll"),
-            traced(1.5,"INFO","kelvaroq_hle::settings::graphics","graphics: settings applied: upscaler=dlss, dlss_mode=performance, frame_rate_cap=60, reflex=on"),
+            traced(0.4,"INFO","oceanbay_gpu::device","device: D3D12 device made on NVIDIA GeForce RTX 4070 (12 GB), driver 32.0.16.2114"),
+            traced(0.6,"INFO","oceanbay_gpu::shader_replace","shader replacements: folder read files=1204"),
+            traced(0.7,"INFO","oceanbay_gpu::shader_replace","shader replaced hash=\"b8f3f7979d6bbc50\" stage=\"compute\""),
+            traced(0.7,"INFO","oceanbay_gpu::shader_replace","shader replaced hash=\"191ecaed66eea3b1\" stage=\"compute\""),
+            traced(1.1,"INFO","oceanbay_gpu::pipeline::make","pipelines: 3900 of 3900 ready from the cache, none to make"),
+            traced(1.3,"INFO","oceanbay_hle::modules::mods","mod loaded: Better Lanterns 1.2 (3 files)"),
+            traced(1.3,"INFO","oceanbay_hle::modules::kernel","host dll: loaded D:\\OceanBay\\hooks\\frame-counter.dll"),
+            traced(1.5,"INFO","oceanbay_hle::settings::graphics","graphics: settings applied: upscaler=dlss, dlss_mode=performance, frame_rate_cap=60, reflex=on"),
             "settings       6 of 97 options set: frame_rate=60, upscaler=dlss, upscaler_mode=performance, reflex=on",
-            traced(1.5,"WARN","kelvaroq_hle::settings::graphics","graphics: ray_tracing=\"console\" not applied"),
-            traced(1.9,"INFO","kelvaroq_gpu::splash","launch window: open width=720 height=440"),
-            traced(4.2,"INFO","kelvaroq_gpu::dxgi","display: borderless on \\\\.\\DISPLAY1, 3440x1440 at 144 Hz, wider view 21:9"),
-            traced(4.3,"INFO","kelvaroq_gpu::frame","frame interval: asked by the title interval=16.667ms"),
-            traced(5.3,"INFO","kelvaroq_gpu::host","61.2 fps, 16.3 ms/frame (2.1 ms preparing), 18204 draws/frame"),
-            traced(6.3,"INFO","kelvaroq_gpu::host","60.8 fps, 16.4 ms/frame (2.0 ms preparing), 18377 draws/frame"),
-            traced(7.0,"WARN","kelvaroq_gpu::descriptor::host","host view heap: 91% of the title's slots in use"),
-            traced(7.3,"INFO","kelvaroq_gpu::host","60.1 fps, 16.6 ms/frame (2.2 ms preparing), 18120 draws/frame"),
+            traced(1.5,"WARN","oceanbay_hle::settings::graphics","graphics: ray_tracing=\"console\" not applied"),
+            traced(1.9,"INFO","oceanbay_gpu::splash","launch window: open width=720 height=440"),
+            traced(4.2,"INFO","oceanbay_gpu::dxgi","display: borderless on \\\\.\\DISPLAY1, 3440x1440 at 144 Hz, wider view 21:9"),
+            traced(4.3,"INFO","oceanbay_gpu::frame","frame interval: asked by the title interval=16.667ms"),
+            traced(5.3,"INFO","oceanbay_gpu::host","61.2 fps, 16.3 ms/frame (2.1 ms preparing), 18204 draws/frame"),
+            traced(6.3,"INFO","oceanbay_gpu::host","60.8 fps, 16.4 ms/frame (2.0 ms preparing), 18377 draws/frame"),
+            traced(7.0,"WARN","oceanbay_gpu::descriptor::host","host view heap: 91% of the title's slots in use"),
+            traced(7.3,"INFO","oceanbay_gpu::host","60.1 fps, 16.6 ms/frame (2.2 ms preparing), 18120 draws/frame"),
         }) s.Push(line);
         if (failed) {
-            s.Push(traced(9.8,"ERROR","kelvaroq_gpu::device","device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG, 0x887A0006)"));
-            s.Push(traced(9.8,"ERROR","kelvaroq_engine::run","the engine stops: the graphics device is lost"));
-            s.Push("kelvaroq-state stopped -2005270522");
+            s.Push(traced(9.8,"ERROR","oceanbay_gpu::device","device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG, 0x887A0006)"));
+            s.Push(traced(9.8,"ERROR","oceanbay_engine::run","the engine stops: the graphics device is lost"));
+            s.Push("oceanbay-state stopped -2005270522");
         }
         s.Take();
         if (failed) { s.Phase = "stopped"; s.ExitCode = 1; }
@@ -62,12 +62,12 @@ internal static partial class Demo {
         "WARN  gpu · host: host view heap: 91% of the title's slots in use",
         "ERROR gpu · device: device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG, 0x887A0006)",
         "ERROR engine · run: the engine stops: the graphics device is lost",
-        "INFO  engine · run: crash report: %APPDATA%\\Kelvaroq\\crash-20261128-101500.txt"
+        "INFO  engine · run: crash report: %APPDATA%\\OceanBay\\crash-20261128-101500.txt"
     };
     internal static readonly string[] UnsupportedTail = {
         "INFO  engine · start-up: Windows 10 build 19042.746, NVIDIA GeForce RTX 3070 (8 GB), Agility SDK 620 requested",
         "ERROR engine · start-up: unsupported: Windows 10 build 19042.746 is below 19042.789, the first update the engine runs on",
-        "INFO  engine · run: crash report: %APPDATA%\\Kelvaroq\\crash-20261206-160500.txt"
+        "INFO  engine · run: crash report: %APPDATA%\\OceanBay\\crash-20261206-160500.txt"
     };
     static GameEntry Game(string title,double hoursAgo,long minutes,string shaders,int pipelines,string console,string profile,string used) {
         return new GameEntry { title = title, path = Folder(title) + @"\" + title.Replace(" ","") + ".exe",
@@ -82,11 +82,11 @@ internal static partial class Demo {
             Game("Paper Comets",27,72,"needed",1260,"series-x","automatic","automatic"),
             Game("Glass Meridian",-1,0,"never",0,"series-x","default",null),
         };
-        p.library[1].profileValues["KELVAROQ_WIDE_THREADS"] = 6;
-        p.library[1].profileValues["KELVAROQ_CARD_BUFFERS_MB"] = 512;
+        p.library[1].profileValues["OCEANBAY_WIDE_THREADS"] = 6;
+        p.library[1].profileValues["OCEANBAY_CARD_BUFFERS_MB"] = 512;
         p.executable = p.library[0].path;
         p.mods = new List<string> { "loose-files.dll", "free-camera.dll" };
-        p.scriptHooks = new List<string> { @"C:\Tools\scripthook\scripthook.dll", @"D:\Kelvaroq\hooks\frame-counter.dll" };
+        p.scriptHooks = new List<string> { @"C:\Tools\scripthook\scripthook.dll", @"D:\OceanBay\hooks\frame-counter.dll" };
     }
     internal const string RouteMost = "4x";
     internal static string RouteCapabilities(string tier,string state,string reasonId) {
@@ -108,7 +108,7 @@ internal static partial class Demo {
                 {"multipliers",multipliers} };
         };
         var caps = new Dictionary<string,object> {
-            {"format","kelvaroq-capabilities"}, {"version",1}, {"card",new Dictionary<string,object> { {"tier",tier}, {"video_memory_mb",8192} }},
+            {"format","oceanbay-capabilities"}, {"version",1}, {"card",new Dictionary<string,object> { {"tier",tier}, {"video_memory_mb",8192} }},
             {"frame_generation",new Dictionary<string,object> { {"engine_choice",on ? "dlss" : "fsr"}, {"running",null}, {"reflex_forced",true},
                 {"generators",new Dictionary<string,object> { {"dlss",generator("dlss",on,dlssRefused)}, {"fsr",generator("fsr",!on,fsrRefused)} }} }},
             {"mfg_unlocker",new Dictionary<string,object> { {"setting",true}, {"loaded",loaded}, {"version",loaded ? "1.7.3" : null},
@@ -120,7 +120,7 @@ internal static partial class Demo {
         return Files.Json.Serialize(caps);
     }
     internal static List<ModFile> ModFiles() {
-        return new[]{"free-camera.dll","loose-files.dll","photo-filters.dll"}.Select(n => new ModFile { Name = n, Path = @"%LOCALAPPDATA%\Kelvaroq\mods\" + n, Legacy = false }).ToList();
+        return new[]{"free-camera.dll","loose-files.dll","photo-filters.dll"}.Select(n => new ModFile { Name = n, Path = @"%LOCALAPPDATA%\OceanBay\mods\" + n, Legacy = false }).ToList();
     }
 
     static readonly Dictionary<string,Art> painted = new Dictionary<string,Art>();
@@ -366,7 +366,7 @@ internal sealed partial class Shell {
         warmClock.Add(720,8650); warmClock.Add(780,9321); prefs.warmRate = 4.6;
     }
     internal void Capture(string directory) {
-        string requested = Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_SHOTS");
+        string requested = Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_SHOTS");
         bool suggestions = requested == "bench-suggestions";
         segmentShot = requested == SegmentShot;
         if (!suggestions) {
@@ -374,7 +374,7 @@ internal sealed partial class Shell {
             finally { segmentShot = false; }
             return;
         }
-        var switches = new[] { "KELVAROQ_BENCH_ZONE_PICKER","KELVAROQ_BENCH_ROUTES","KELVAROQ_MODS_GUIDE_INTRO","KELVAROQ_BENCH_WINDOWS_TIME" };
+        var switches = new[] { "OCEANBAY_BENCH_ZONE_PICKER","OCEANBAY_BENCH_ROUTES","OCEANBAY_MODS_GUIDE_INTRO","OCEANBAY_BENCH_WINDOWS_TIME" };
         var previous = switches.ToDictionary(key => key,key => Environment.GetEnvironmentVariable(key));
         try {
             foreach (string key in switches) Environment.SetEnvironmentVariable(key,"1");
@@ -435,7 +435,7 @@ internal sealed partial class Shell {
         const string directShot = "details-settings-panel-direct";
         if (OverlayKey.SimpleCloseEnabled) shots = shots.Concat(new[]{directShot}).ToArray();
         if (NvidiaFiles.Enabled) shots = shots.Concat(new[]{FrameWarpRepairShot}).ToArray();
-        var only = (Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_SHOTS") ?? "").Split(new[]{','},StringSplitOptions.RemoveEmptyEntries);
+        var only = (Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_SHOTS") ?? "").Split(new[]{','},StringSplitOptions.RemoveEmptyEntries);
         if (only.Length > 0 && OutputShapes.ChosenSize)
             shots = shots.Concat(new[]{"game-settings-08-native","game-settings-09-wide"}).ToArray();
         if (FolderPath.Enabled && only.Contains("folder-refusal")) shots = shots.Concat(new[]{"folder-refusal"}).ToArray();
@@ -451,19 +451,19 @@ internal sealed partial class Shell {
         if (GameMenu.BandEnabled && only.Contains(bandShot)) shots = shots.Concat(new[]{bandShot}).ToArray();
         if (only.Length > 0) shots = shots.Where(s => only.Contains(s)).ToArray();
         if (segmentShot) shots = new[]{SegmentShot};
-        bool quick = Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_QUICK") == "1";
-        var langs = (Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_LANGS") ?? "").Split(new[]{','},StringSplitOptions.RemoveEmptyEntries).Where(l => Locale.Codes.Contains(l)).ToArray();
+        bool quick = Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_QUICK") == "1";
+        var langs = (Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_LANGS") ?? "").Split(new[]{','},StringSplitOptions.RemoveEmptyEntries).Where(l => Locale.Codes.Contains(l)).ToArray();
         if (langs.Length == 0) langs = new[]{"en","fr"};
         var sizes = quick ? new[]{new Size(1280,800)} : new[]{new Size(1280,800),new Size(1600,1000)};
-        var asked = (Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_SIZE") ?? "").Split('x');
+        var asked = (Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_SIZE") ?? "").Split('x');
         int askedWidth, askedHeight;
         if (asked.Length == 2 && Int32.TryParse(asked[0],out askedWidth) && Int32.TryParse(asked[1],out askedHeight) && askedWidth >= 800 && askedHeight >= 600)
             sizes = new[]{new Size(askedWidth,askedHeight)};
         double scale;
-        if (!Double.TryParse(Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_SCALE") ?? "",System.Globalization.NumberStyles.Float,
+        if (!Double.TryParse(Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_SCALE") ?? "",System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture,out scale) || scale < 1 || scale > 3) scale = 1;
         string scaled = scale == 1 ? "" : "@" + Math.Round(scale * 100).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        string themes = Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_THEMES") ?? "";
+        string themes = Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_THEMES") ?? "";
         var nights = quick || themes == "dark" ? new[]{true} : themes == "light" ? new[]{false} : new[]{true,false};
         foreach (var lang in quick ? new[]{"en"} : langs) foreach (var night in nights)
         foreach (var size in sizes) {
@@ -472,7 +472,7 @@ internal sealed partial class Shell {
             Directory.CreateDirectory(dest);
             foreach (var shot in shots) {
                 if (shot == "folder-refusal") {
-                    var issue = new FolderIssue("cache",@"D:\Kelvaroq\cache","folderLink",@"%LOCALAPPDATA%\Kelvaroq\cache");
+                    var issue = new FolderIssue("cache",@"D:\OceanBay\cache","folderLink",@"%LOCALAPPDATA%\OceanBay\cache");
                     var frame = new Border { Background = new Palette(night).Brush("Base"), Child = RefusalPanel(issue,locale,night,delegate {}) };
                     RenderElement(frame,Path.Combine(dest,shot + ".png"),size);
                     continue;
@@ -502,7 +502,7 @@ internal sealed partial class Shell {
                 if (suggestions && shot == "mods-empty") prefs.modsGuideSeen = false;
                 demoAslrOff = shot == "settings-hardware-aslr";
                 prefs.customProfile = shot == "settings-hardware-custom"; prefs.sort = "recent";
-                if (shot == "settings-hardware-custom") { prefs.profileValues["KELVAROQ_WIDE_THREADS"] = 6; prefs.profileValues["KELVAROQ_CARD_BUFFERS_MB"] = 512; }
+                if (shot == "settings-hardware-custom") { prefs.profileValues["OCEANBAY_WIDE_THREADS"] = 6; prefs.profileValues["OCEANBAY_CARD_BUFFERS_MB"] = 512; }
                 hardware = Hardware.Sample();
                 if (shot == TextureBudgetShot) hardware.gpus[0].vram = 8L << 30;
                 if (shot == "settings-hardware-norebar") { hardware.gpus[0].upload_heap = false; hardware.gpus[0].cpu_visible = 256L << 20; }
@@ -757,7 +757,7 @@ internal sealed partial class Shell {
                     demoCapabilities = new Dictionary<string,object> { {"anti_lag",block} };
                     bool bypassed = sample == "bypassed";
                     demoCapabilities["low_latency"] = new Dictionary<string,object> { {"one_row",true}, {"row","anti_lag"}, {"armed",!bypassed},
-                        {"unarmed",bypassed ? "KELVAROQ_ANTILAG2=1" : null}, {"on_request",bypassed ? (object)true : null}, {"reason",null} };
+                        {"unarmed",bypassed ? "OCEANBAY_ANTILAG2=1" : null}, {"on_request",bypassed ? (object)true : null}, {"reason",null} };
                 }
                 demoKeys = null;
                 if (shot == "details-settings-keys-custom") { demoKeys = GameMenu.DefaultKeys(); demoKeys[2] = new[]{0x47,0}; }
@@ -933,13 +933,13 @@ internal sealed partial class Shell {
                     current.prepFailed = 0; current.worldAt = 0;
                 }
                 if (shot == "bench-start" || shot == "bench-series-start") ShowBenchStart(current,suggestions ? 6 : 0);
-                if (shot == "bench-series") ShowBenchSeries(current,@"%APPDATA%\Kelvaroq\benchmarks\20261207-190000",DemoSeries());
-                if (shot == "bench-series-stop") ShowBenchSeries(current,@"%APPDATA%\Kelvaroq\benchmarks\20261207-190000",DemoSeries(true));
+                if (shot == "bench-series") ShowBenchSeries(current,@"%APPDATA%\OceanBay\benchmarks\20261207-190000",DemoSeries());
+                if (shot == "bench-series-stop") ShowBenchSeries(current,@"%APPDATA%\OceanBay\benchmarks\20261207-190000",DemoSeries(true));
                 if (shot == "bench-configs-start") { configsDraft = null; ShowBenchConfigsStart(current); }
                 if (shot == "bench-configs") ShowBenchConfigs(current,DemoConfigs().Folder,DemoConfigs(),DemoConfigsResults());
                 if (shot == "whats-new") WhatsNewCard(News.releases[0]);
-                if (shot == "bench-results") ShowBenchResults(current,@"%APPDATA%\Kelvaroq\benchmarks\20261206-201500",DemoResult());
-                if (shot == "bench-stop") ShowBenchResults(current,@"%APPDATA%\Kelvaroq\benchmarks\20261207-161000",DemoStop());
+                if (shot == "bench-results") ShowBenchResults(current,@"%APPDATA%\OceanBay\benchmarks\20261206-201500",DemoResult());
+                if (shot == "bench-stop") ShowBenchResults(current,@"%APPDATA%\OceanBay\benchmarks\20261207-161000",DemoStop());
                 if (shot == "bench-history") ShowBenchHistory(current);
                 if (BenchShots.Contains(shot)) CaptureHistory(shot);
                 if (shot == "details-heavy-optimize" || PcDefaultsShots.Contains(shot) || shot == "details-optimize-small") { var tuned = Tuned; if (tuned != null) ShowOptimize(tuned); }
@@ -964,34 +964,34 @@ internal sealed partial class Shell {
                 if (shot == "bench-prep-gate") ShowBenchPrepGate(prefs.library[0]);
                 if (shot == "crash-report" || shot == "crash-antilag") {
                     var lost = new Crash { Game = prefs.library[0], Code = 1, EngineCode = 4, Cause = "device-removed",
-                        Summary = "device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG)", Engine = "kelvaroq 0.1.0 f962b38e",
-                        ReportPath = @"%APPDATA%\Kelvaroq\crash-20261128-101500.txt", Duration = TimeSpan.FromMinutes(42), Detail = Demo.LogTail.Last() };
+                        Summary = "device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG)", Engine = "oceanbay 0.1.0 f962b38e",
+                        ReportPath = @"%APPDATA%\OceanBay\crash-20261128-101500.txt", Duration = TimeSpan.FromMinutes(42), Detail = Demo.LogTail.Last() };
                     if (shot == "crash-antilag") lost.NoteAntiLag(new JournalSession { AntiLagActive = true });
                     else lost.Hints.Add("nvidia-capture");
                     ShowReport(lost);
                 }
                 if (shot == "crash-freeze") ShowReport(new Crash { Game = prefs.library[0], Code = 1, EngineCode = 3, Cause = "crash",
                     Summary = "The game crashed: an access violation in the game's code. Third-party modules in the game: shvi_core.dll, benchmark_flyover.asi and nvspcap64.dll.",
-                    Engine = "kelvaroq 0.3.1", ReportPath = @"%APPDATA%\Kelvaroq\crash-20261209-085701.txt", Duration = TimeSpan.FromMinutes(16).Add(TimeSpan.FromSeconds(20)),
+                    Engine = "oceanbay 0.3.1", ReportPath = @"%APPDATA%\OceanBay\crash-20261209-085701.txt", Duration = TimeSpan.FromMinutes(16).Add(TimeSpan.FromSeconds(20)),
                     Detail = "", Frozen = true, BenchTeleport = true });
                 if (shot == "crash-report-mfg") ShowReport(new Crash { Game = prefs.library[0], Code = 1, EngineCode = 3, Cause = "crash",
-                    Summary = "access violation in a frame generation call", Engine = "kelvaroq 0.3.0",
-                    ReportPath = @"%APPDATA%\Kelvaroq\crash-20261207-101500.txt", Duration = TimeSpan.FromSeconds(48), Detail = "", MfgFallback = "before_world" });
+                    Summary = "access violation in a frame generation call", Engine = "oceanbay 0.3.0",
+                    ReportPath = @"%APPDATA%\OceanBay\crash-20261207-101500.txt", Duration = TimeSpan.FromSeconds(48), Detail = "", MfgFallback = "before_world" });
                 if (shot == "crash-unsupported") ShowReport(new Crash { Game = prefs.library[0], Code = 1, EngineCode = 2, Cause = "unsupported",
-                    Summary = "Windows 10 build 19042.746 is below 19042.789, the first update the engine runs on: install the latest Windows updates.", Engine = "kelvaroq 0.3.0",
-                    ReportPath = @"%APPDATA%\Kelvaroq\crash-20261206-160500.txt", Duration = TimeSpan.FromSeconds(2), Detail = "" });
+                    Summary = "Windows 10 build 19042.746 is below 19042.789, the first update the engine runs on: install the latest Windows updates.", Engine = "oceanbay 0.3.0",
+                    ReportPath = @"%APPDATA%\OceanBay\crash-20261206-160500.txt", Duration = TimeSpan.FromSeconds(2), Detail = "" });
                 if (shot == "crash-start-diagnosis") {
-                    ShowReport(new Crash { Game = prefs.library[0], Code = 1, EngineCode = 1, Engine = "kelvaroq 0.3.1",
+                    ShowReport(new Crash { Game = prefs.library[0], Code = 1, EngineCode = 1, Engine = "oceanbay 0.3.1",
                         Summary = "the shader cache could not be written: there is not enough space on the disk (os error 112)",
-                        ReportPath = @"%APPDATA%\Kelvaroq\crash-20261210-091200.txt", Duration = TimeSpan.FromSeconds(4), Detail = "" });
+                        ReportPath = @"%APPDATA%\OceanBay\crash-20261210-091200.txt", Duration = TimeSpan.FromSeconds(4), Detail = "" });
                     if (reportDiagnose != null) reportDiagnose.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 }
-                if (shot == "report-saved") { ShowReport(null); ReportSaved(reportResult,@"D:\Reports\kelvaroq-diagnostics-20261128-101500.zip"); }
+                if (shot == "report-saved") { ShowReport(null); ReportSaved(reportResult,@"D:\Reports\oceanbay-diagnostics-20261128-101500.zip"); }
                 if (shot == "report-problem") ShowReport(null,true);
                 if (shot == "ask-remove") Ask(T("removeGame"),T("confirmRemove",prefs.library[0].Title),T("removeGame"),delegate {},true);
                 if (shot == "driver-toast" && prefs.library.Count > 1)
                     ReportOutdated(new List<GameEntry>{ prefs.library[1] },true,new List<GameEntry>{ prefs.library[0] });
-                if (shot == "error-toast") Toast(T("failedTitle"),locale.Error(new Problem("cacheUnwritable",@"D:\Kelvaroq\cache","Access is denied")),"error");
+                if (shot == "error-toast") Toast(T("failedTitle"),locale.Error(new Problem("cacheUnwritable",@"D:\OceanBay\cache","Access is denied")),"error");
                 if (shot.StartsWith("journal")) {
                     journalSession = Demo.Journal(shot == "journal-error"); jPaused = false; jDetails = false; jQuery = "";
                     var content = JournalContent();

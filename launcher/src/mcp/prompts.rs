@@ -6,7 +6,7 @@ const RULES: &str = "Rules: (1) Read get_status first: a benchmark needs the gam
 welcome screens. (2) Plan with bench_plan before bench_start; stay within the bounds (24 games and 90 minutes by default, 0 in the player's settings meaning this default, or the player's lower ones). \
 (3) The first game of a job is a throwaway, never measured: keep it. (4) A difference counts only beyond the noise the references \
 measured; 'unknown' with reason 'drift' means the PC changed during the job: do not conclude. (5) Never call a setting without effect \
-before comparing its captures (compare_shots); performance alone says nothing of the picture. (6) The player is asked in Kelvaroq \
+before comparing its captures (compare_shots); performance alone says nothing of the picture. (6) The player is asked in OceanBay \
 before every job: wait with job_wait, never retry a refusal (code 7).";
 
 pub fn list() -> Vec<Value> {

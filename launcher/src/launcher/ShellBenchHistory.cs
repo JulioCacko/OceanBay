@@ -10,7 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     Grid BenchSheet(double width,out StackPanel stack,out Action close,bool fitWidth = false) {
         var shade = new Grid { Background = P("Shade") };
@@ -80,7 +80,7 @@ internal sealed partial class Shell {
         }
     }
 
-    internal const string HistoryFooterSwitch = "KELVAROQ_HISTORY_FOOTER";
+    internal const string HistoryFooterSwitch = "OCEANBAY_HISTORY_FOOTER";
     internal static bool HistoryFooterEnabled { get { return Product.Enabled(HistoryFooterSwitch); } }
 
     sealed class HistoryActionSlot : Decorator {
@@ -543,7 +543,7 @@ internal sealed partial class Shell {
         for (int i = 0; i < rows.Length; i++) {
             var x = rows[i];
             var at = start.AddDays(i * 0.8);
-            var r = new BenchRecord { Folder = @"%APPDATA%\Kelvaroq\benchmarks\" + at.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture), Status = x.Status, Failure = x.Fail,
+            var r = new BenchRecord { Folder = @"%APPDATA%\OceanBay\benchmarks\" + at.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture), Status = x.Status, Failure = x.Fail,
                 FailureCause = x.Fail == "plugin" ? "actor_camera_or_route_unverified" : null, Launcher = x.V, At = at, Warm = true, Quiet = true,
                 Duration = x.Status == "complete" ? Math.Round(868 + i * 7 + 2 * longer) : 412, Route = DemoRoute.Name, Zones = new double?[DemoRoute.Zones.Length] };
             if (x.Status == "complete") {
@@ -599,7 +599,7 @@ internal sealed partial class Shell {
             new { At = 1089, V = "0.3.1-test.13", Fps = 0.0, Low = 0.0, Over = 0 } };
         foreach (var x in rows) {
             var at = start.AddMinutes(x.At);
-            var r = new BenchRecord { Folder = @"%APPDATA%\Kelvaroq\benchmarks\" + at.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture), Launcher = x.V, At = at,
+            var r = new BenchRecord { Folder = @"%APPDATA%\OceanBay\benchmarks\" + at.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture), Launcher = x.V, At = at,
                 Status = x.Fps > 0 ? "complete" : "incomplete" };
             if (x.Fps > 0) { r.Fps = x.Fps; r.Low1 = x.Low; r.Over100 = x.Over; r.P95 = 1000 / x.Fps * 1.4; r.P99 = 1000 / x.Fps * 1.9; }
             list.Add(r);

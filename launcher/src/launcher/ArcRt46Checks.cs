@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void ArcRt46Checks(string root) {
         UiContext();

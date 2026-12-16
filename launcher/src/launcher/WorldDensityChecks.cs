@@ -7,7 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class WorldDensityChecks {
     static readonly string[] Keys = {"draw_distance","crowd_density","traffic_density"};
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("worldDensity: " + what); }
@@ -90,7 +90,7 @@ internal static class WorldDensityChecks {
         var order = GameMenu.Settings.Select(s => s.Key).ToList();
         int after = order.IndexOf("texture_detail");
         Need(after >= 0 && order.Skip(after + 1).Take(3).SequenceEqual(Keys),"the three follow texture_detail in the catalogue");
-        var envs = new Dictionary<string,string> { {"draw_distance","KELVAROQ_DRAW_DISTANCE"}, {"crowd_density","KELVAROQ_CROWD_DENSITY"}, {"traffic_density","KELVAROQ_TRAFFIC_DENSITY"} };
+        var envs = new Dictionary<string,string> { {"draw_distance","OCEANBAY_DRAW_DISTANCE"}, {"crowd_density","OCEANBAY_CROWD_DENSITY"}, {"traffic_density","OCEANBAY_TRAFFIC_DENSITY"} };
         foreach (string key in Keys) {
             var s = GameMenu.Find(key);
             Need(s.When == "now" && s.Page == 0 && !s.Untested && s.Env == envs[key],key + ": now, page 0, tested, " + envs[key]);

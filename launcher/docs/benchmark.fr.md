@@ -6,7 +6,7 @@ Mesurer un jeu sur ce PC avec l'outil de benchmark intégré, puis lire et compa
 
 **Benchmark**, à côté de **Jouer** sur la page d'un jeu, lance le jeu avec le benchmark intégré pour un lancement. Le dernier résultat s'affiche sous le bouton.
 
-Créé par enzo_frnt et son équipe (licence MIT), adapté pour Kelvaroq. Une caméra scriptée survole six zones, à midi puis à 22 h, les mêmes sur chaque PC : Route des îles, Centre-ville, Côte, Route du port, Maison et Trajet rapide. À la fin, le jeu se ferme seul et les résultats s'ouvrent dans le lanceur.
+Créé par enzo_frnt et son équipe (licence MIT), adapté pour OceanBay. Une caméra scriptée survole six zones, à midi puis à 22 h, les mêmes sur chaque PC : Route des îles, Centre-ville, Côte, Route du port, Maison et Trajet rapide. À la fin, le jeu se ferme seul et les résultats s'ouvrent dans le lanceur.
 
 Avant une première mesure :
 
@@ -65,7 +65,7 @@ Un tableau donne chaque zone : **FPS moyen**, p95, p99, images de plus de 100 ms
 - l'écart depuis la dernière mesure comparable (mêmes réglages, sauvegarde, carte et pilote), « sous le bruit » quand il est plus petit que l'écart entre deux mesures identiques, ou ce qui diffère de la mesure précédente ;
 - en ambre, un pilote encore occupé ou d'autres programmes au-dessus de 15 % du processeur pendant la mesure : refaites-la.
 
-Boutons : **Ouvrir le dossier de la partie**, **Copier le résumé**, **Mesures passées**. Chaque mesure garde ses fichiers dans `%APPDATA%\Kelvaroq\benchmarks\<date>`.
+Boutons : **Ouvrir le dossier de la partie**, **Copier le résumé**, **Mesures passées**. Chaque mesure garde ses fichiers dans `%APPDATA%\OceanBay\benchmarks\<date>`.
 
 ### Séries
 
@@ -129,14 +129,14 @@ Les résultats disent ce qui s'est passé, où (avant le monde ouvert, pendant l
 | Le jeu s'est figé … s : le benchmark a perdu sa route et arrêté la mesure. | relancez : ce qui a été préparé est gardé, la mesure suivante passe en général. Si elle s'arrête encore dans la même zone, ce PC y est trop lent : baissez les réglages graphiques |
 | Le jeu s'est figé à un point de mesure : le benchmark refuse la mesure. | relancez |
 | Le benchmark a arrêté la mesure. | suivez la ligne en dessous : changez de sauvegarde (celle du benchmark, ou une partie à pied, dehors, hors mission), libérez de la place sur le disque, ou relancez ; si cela revient au même endroit, enregistrez un rapport |
-| Le module du benchmark n'a pas pu se préparer. | réinstallez Kelvaroq ; si cela revient, enregistrez un rapport |
+| Le module du benchmark n'a pas pu se préparer. | réinstallez OceanBay ; si cela revient, enregistrez un rapport |
 | Jeu figé : aucune image pendant 12 s. / Vol bloqué. / Parcours bloqué. | le jeu a été arrêté : relancez ; si cela revient au même endroit, enregistrez un rapport |
 | Le jeu n'a pas atteint le monde ouvert en 15 minutes. | de même |
 | Le jeu n'est jamais arrivé dans le monde ouvert : le benchmark demande une sauvegarde après le prologue. | choisissez **Sauvegarde du benchmark**, ou une sauvegarde après le prologue |
 | Mesure arrêtée avant la fin. | relancez pour une mesure complète |
 | Passage en pause : le jeu vous attendait. | jouez une fois normalement jusqu'après ce point, puis relancez le benchmark |
 | Images de la partie illisibles : pas de mesure. | relancez ; si cela revient, enregistrez un rapport |
-| La sauvegarde du jeu a échoué : son écran d'erreur couvre l'image. | un programme surveille sans doute le dossier (synchronisation, antivirus) : excluez `%APPDATA%\Kelvaroq\benchmarks`, puis relancez |
+| La sauvegarde du jeu a échoué : son écran d'erreur couvre l'image. | un programme surveille sans doute le dossier (synchronisation, antivirus) : excluez `%APPDATA%\OceanBay\benchmarks`, puis relancez |
 | Le jeu s'est fermé avant la fin. | relancez et laissez le jeu ouvert : il se ferme seul à la fin |
 | Le jeu s'est arrêté sur une erreur. | enregistrez le rapport d'erreur qui s'ouvre, puis relancez |
 | Échec : le hook du benchmark n'a pas pu démarrer. | fermez tout programme qui s'injecte dans les jeux (un trainer, un overlay, un ScriptHook lancé à part), puis relancez le benchmark. Le détail est dans `shvi\shvi.log`, dans le dossier de la partie |

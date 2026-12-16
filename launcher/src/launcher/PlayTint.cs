@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class PlayTint {
     internal readonly Color Lit, Fill, Lean;
     internal readonly Color LineOnLight;

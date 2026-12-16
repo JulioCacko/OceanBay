@@ -10,7 +10,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class ConfigsRun {
     internal BenchConfigs.Session Session;
     internal int At;
@@ -318,7 +318,7 @@ internal sealed partial class Shell {
             if (s != null)
                 for (int k = 1; k <= s.Configs.Count; k++) {
                     var doc = Benchmark.ReadJson(Path.Combine(BenchConfigs.ConfigFolder(folder,k),"results.json"));
-                    results.Add(doc != null && doc.Get("format") as string == "kelvaroq-virage-results" ? Benchmark.ResultOf(doc,0,0) : null);
+                    results.Add(doc != null && doc.Get("format") as string == "oceanbay-virage-results" ? Benchmark.ResultOf(doc,0,0) : null);
                 }
         } catch (Exception e) { if (!(Diagnostics.Unavailable(e) || e is FormatException || e is InvalidCastException || e is OverflowException)) throw; }
         ShowBenchConfigs(g,folder,s,results);
@@ -426,7 +426,7 @@ internal sealed partial class Shell {
     }
 
     static BenchConfigs.Session DemoConfigs() {
-        var s = new BenchConfigs.Session { Folder = @"%APPDATA%\Kelvaroq\benchmarks\20261207-210000", Started = new DateTime(2026,12,7,21,0,0,DateTimeKind.Utc), Begun = 3 };
+        var s = new BenchConfigs.Session { Folder = @"%APPDATA%\OceanBay\benchmarks\20261207-210000", Started = new DateTime(2026,12,7,21,0,0,DateTimeKind.Utc), Begun = 3 };
         s.Configs.Add(new BenchConfig { Current = true, Upscaler = "dlss", Mode = "quality", RayTracing = "dxr" });
         s.Configs.Add(new BenchConfig { Upscaler = "dlss", Mode = "performance", RayTracing = "dxr" });
         s.Configs.Add(new BenchConfig { Upscaler = "dlss", Mode = "quality", FrameGeneration = "2x", Generator = "dlss", RayTracing = "dxr" });

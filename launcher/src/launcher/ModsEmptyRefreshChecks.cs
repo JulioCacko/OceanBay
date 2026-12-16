@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string RefreshTest = "ModsEmptyRefreshDiscoversFirstFile";
     static void CheckModRefresh(bool ok,string reason) {
@@ -17,7 +17,7 @@ internal sealed partial class Shell {
 
     internal static void ModsEmptyRefreshDiscoversFirstFile(string root) {
         UiContext();
-        string profile = Environment.GetEnvironmentVariable("KELVAROQ_PROFILE_DIR");
+        string profile = Environment.GetEnvironmentVariable("OCEANBAY_PROFILE_DIR");
         string previous = Environment.GetEnvironmentVariable(ModsEmptyRefreshSwitch);
         bool still = Motion.Still;
         try {
@@ -30,8 +30,8 @@ internal sealed partial class Shell {
             foreach (string scope in new[]{"common","own","inherited"}) {
                 Environment.SetEnvironmentVariable(ModsEmptyRefreshSwitch,null);
                 string folder = Directory.CreateDirectory(Path.Combine(root,scope)).FullName;
-                Environment.SetEnvironmentVariable("KELVAROQ_PROFILE_DIR",folder);
-                CheckModRefresh(Product.ProfileDir == folder && Mods.Folders().Single() == Path.Combine(folder,"Local","Kelvaroq","mods"),
+                Environment.SetEnvironmentVariable("OCEANBAY_PROFILE_DIR",folder);
+                CheckModRefresh(Product.ProfileDir == folder && Mods.Folders().Single() == Path.Combine(folder,"Local","OceanBay","mods"),
                     "profile isolation");
                 var p = new Preferences { onboarded = true, modsGuideSeen = true, lastVersion = Product.Version,
                     language = "fr", data = Path.Combine(folder,"data"), cache = Path.Combine(folder,"cache") };
@@ -44,7 +44,7 @@ internal sealed partial class Shell {
         } finally {
             Motion.Still = still;
             Environment.SetEnvironmentVariable(ModsEmptyRefreshSwitch,previous);
-            Environment.SetEnvironmentVariable("KELVAROQ_PROFILE_DIR",profile);
+            Environment.SetEnvironmentVariable("OCEANBAY_PROFILE_DIR",profile);
         }
     }
 

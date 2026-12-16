@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Fg38Checks {
     internal static void Run() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("fg38: " + what); };

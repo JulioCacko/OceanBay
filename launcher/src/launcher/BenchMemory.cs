@@ -6,7 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class BenchMem {
     internal int? BudgetMin, BudgetMedian, PastCapMax, Samples, CommitLimit, CommitMargin;
     internal string CapSource;

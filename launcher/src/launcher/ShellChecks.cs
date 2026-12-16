@@ -9,10 +9,10 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
-    string EnginePath { get { return demo ? @"C:\Program Files\Kelvaroq\native\oceanbay-engine.exe" : Product.EngineIn(Engine.Folder); } }
-    string CheckedCache { get { return demo ? @"D:\Kelvaroq\cache" : prefs.ActiveCache; } }
+    string EnginePath { get { return demo ? @"C:\Program Files\OceanBay\native\oceanbay-engine.exe" : Product.EngineIn(Engine.Folder); } }
+    string CheckedCache { get { return demo ? @"D:\OceanBay\cache" : prefs.ActiveCache; } }
     string CapabilitiesPath { get { return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(GraphicsSettings.PathIn(LatestHome)),"capabilities.json"); } }
     static string SystemDrive { get { return (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:").TrimEnd('\\'); } }
     bool demoAslrOff;

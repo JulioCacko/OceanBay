@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class WindowsPowerShell {
     internal static string Arguments(string script) {
         return "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script));

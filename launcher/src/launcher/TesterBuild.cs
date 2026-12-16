@@ -1,10 +1,10 @@
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
 using System;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class TesterBuild {
     internal static bool Verify(string claim,string key,string version) {
         if (String.IsNullOrEmpty(claim) || claim.Length > TesterField.Size || !TesterField.Format.IsMatch(claim)) return false;
@@ -29,7 +29,7 @@ internal static class TesterBuild {
     internal static bool VerifyStage(string payload) {
         try {
             return Load() && Prepared(Assembly.GetExecutingAssembly().Location,payload,
-                Environment.GetEnvironmentVariable("KELVAROQ_SETUP_MANIFEST"),Authenticode.Signer);
+                Environment.GetEnvironmentVariable("OCEANBAY_SETUP_MANIFEST"),Authenticode.Signer);
         } catch (Exception e) {
             if (e is OutOfMemoryException) throw;
             return false;

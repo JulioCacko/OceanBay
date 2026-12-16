@@ -7,9 +7,9 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class VideoBudget {
-    internal static bool Wide { get { return Environment.GetEnvironmentVariable("KELVAROQ_VRAM_WIDE_LIMITS") != "0"; } }
+    internal static bool Wide { get { return Environment.GetEnvironmentVariable("OCEANBAY_VRAM_WIDE_LIMITS") != "0"; } }
     internal const int Minimum = 2048;
 
     internal static bool Accepts(long mib) {

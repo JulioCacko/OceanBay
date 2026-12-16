@@ -9,7 +9,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class ManifestCount { internal int Total, Buildable, Waiting; }
 internal sealed class ScopeCount { internal int Left, Total; }
 
@@ -217,7 +217,7 @@ internal static class Precompile {
         string path = Path.Combine(folder,"manifest","pipelines-" + (console == "series-s" ? "series-s" : "series-x") + ".kvm");
         return File.Exists(path) ? path : null;
     }
-    internal const string SharedVariable = "KELVAROQ_WARM_SHARED_COUNT";
+    internal const string SharedVariable = "OCEANBAY_WARM_SHARED_COUNT";
     internal static int? SharedCount(string folder,string console) {
         if (!Product.Enabled(SharedVariable) || String.IsNullOrEmpty(folder)) return null;
         try {
@@ -262,14 +262,14 @@ internal static class Precompile {
         }
         return null;
     }
-    internal const string Essential = "essential", ScopeVariable = "KELVAROQ_PRECOMPILE_SCOPE";
-    internal const string PlayScopeVariable = "KELVAROQ_PLAY_ESSENTIAL";
+    internal const string Essential = "essential", ScopeVariable = "OCEANBAY_PRECOMPILE_SCOPE";
+    internal const string PlayScopeVariable = "OCEANBAY_PLAY_ESSENTIAL";
 
     internal static void ConfigurePlay(ProcessStartInfo command,bool prepared,bool playNow) {
         var env = command.EnvironmentVariables;
-        if (playNow) { env["KELVAROQ_SKIP_PRELOAD"] = "1"; return; }
-        if (prepared && Product.Enabled(PlayScopeVariable) && env["KELVAROQ_SKIP_PRELOAD"] != "1"
-            && env["KELVAROQ_PIPELINE_PRECOMPILE"] == "1" && String.IsNullOrEmpty(env[ScopeVariable]))
+        if (playNow) { env["OCEANBAY_SKIP_PRELOAD"] = "1"; return; }
+        if (prepared && Product.Enabled(PlayScopeVariable) && env["OCEANBAY_SKIP_PRELOAD"] != "1"
+            && env["OCEANBAY_PIPELINE_PRECOMPILE"] == "1" && String.IsNullOrEmpty(env[ScopeVariable]))
             env[ScopeVariable] = Essential;
     }
 
@@ -450,7 +450,7 @@ internal static class Precompile {
             WorkingDirectory = Path.GetDirectoryName(engine) };
         Product.Configure(start,game,p,locale,dark,hardware,console);
         PreparationSwitches(start,Engine.Folder);
-        if (graphicsFile != null) start.EnvironmentVariables["KELVAROQ_GRAPHICS_FILE"] = graphicsFile;
+        if (graphicsFile != null) start.EnvironmentVariables["OCEANBAY_GRAPHICS_FILE"] = graphicsFile;
         return start;
     }
     internal static void PreparationSwitches(ProcessStartInfo start,string engineFolder) {
@@ -575,10 +575,10 @@ internal static class Precompile {
     }
     internal static int QuietThreads { get { return Math.Max(2,Environment.ProcessorCount - 2); } }
     internal static readonly string[] Intensities = {"gentle","quiet","fast"};
-    internal static bool CompleteCores { get { return Product.Enabled("KELVAROQ_PREP_COMPLETE_CORES"); } }
-    internal static bool FullClockOn { get { return Product.Enabled("KELVAROQ_PREP_FULL_CLOCK"); } }
+    internal static bool CompleteCores { get { return Product.Enabled("OCEANBAY_PREP_COMPLETE_CORES"); } }
+    internal static bool FullClockOn { get { return Product.Enabled("OCEANBAY_PREP_FULL_CLOCK"); } }
     internal static bool FullClock(string mode) { return mode != "gentle" && FullClockOn; }
-    internal const string QuietSwitch = "KELVAROQ_PREP_QUIET";
+    internal const string QuietSwitch = "OCEANBAY_PREP_QUIET";
     internal static string QuietForced {
         get {
             string value = (Environment.GetEnvironmentVariable(QuietSwitch) ?? "").Trim();
@@ -672,7 +672,7 @@ internal static class Precompile {
         var log = new EngineLog(logPath,"precompile, " + total + " pipelines outstanding" + (quiet ? ", quiet (" + workers + " workers)" : "")
             + (discreet ? ", Discreet" : ""));
         var start = RunStartProbe != null ? RunStartProbe() : Start(game,p,locale,dark,hardware,"precompile",console,graphicsFile);
-        if ((quiet || threads > 0) && workers > 0) start.EnvironmentVariables["KELVAROQ_PRECOMPILE_THREADS"] = workers.ToString(CultureInfo.InvariantCulture);
+        if ((quiet || threads > 0) && workers > 0) start.EnvironmentVariables["OCEANBAY_PRECOMPILE_THREADS"] = workers.ToString(CultureInfo.InvariantCulture);
         if (scope != null) start.EnvironmentVariables[ScopeVariable] = scope;
         if (discreet) start.EnvironmentVariables[QuietSwitch] = "1";
         return RunProcess(start,total,workers,quiet,threads > 0,report,skip,log,finish,FullClock(mode),discreet);
@@ -683,8 +683,8 @@ internal static class Precompile {
                                              bool fullClock = false,bool discreet = false) {
         var last = new WarmupProgress { Total = total };
         string refused = null;
-        string progressFile = Path.Combine(Path.GetTempPath(),"kelvaroq-precompile-" + Guid.NewGuid().ToString("N").Substring(0,12) + ".json");
-        start.EnvironmentVariables["KELVAROQ_PRECOMPILE_PROGRESS"] = progressFile;
+        string progressFile = Path.Combine(Path.GetTempPath(),"oceanbay-precompile-" + Guid.NewGuid().ToString("N").Substring(0,12) + ".json");
+        start.EnvironmentVariables["OCEANBAY_PRECOMPILE_PROGRESS"] = progressFile;
         bool showTail = WarmSnapshot.Enabled;
         bool live = WarmSnapshot.Live;
         int displayed = 0;

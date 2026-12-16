@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static readonly Regex HiddenInTexts = new Regex("vi" + "rage|git" + "hub",RegexOptions.IgnoreCase | RegexOptions.Compiled);
     internal static void ToolName38Checks(string root) {
@@ -16,7 +16,7 @@ internal sealed partial class Shell {
             var hits = l.Strings.Where(p => HiddenInTexts.IsMatch(p.Value)).Select(p => p.Key).ToList();
             need(hits.Count == 0,code + ": " + String.Join(",",hits));
             string credit = l.T("benchCredit");
-            need(credit.Contains("enzo_frnt") && credit.Contains("MIT") && credit.Contains("Kelvaroq") && (code == "en" || credit != new Locale("en").T("benchCredit")),code + ": the credit " + credit);
+            need(credit.Contains("enzo_frnt") && credit.Contains("MIT") && credit.Contains("OceanBay") && (code == "en" || credit != new Locale("en").T("benchCredit")),code + ": the credit " + credit);
             foreach (string key in new[]{"benchBy","benchByCamera","benchByRoute"})
                 need(l.T(key,3).StartsWith(credit),code + ": " + key + " starts with the credit");
             need(!l.Strings.ContainsKey("benchViragePage"),code + ": no page of the tool");
@@ -30,7 +30,7 @@ internal sealed partial class Shell {
         need(texts.Contains(shell.T("benchCredit")),"the credit on the About page");
         need(!texts.Any(t => HiddenInTexts.IsMatch(t)),"nothing of the tool's name or of github on the About page");
         string head = shell.BenchSummaryHead(false,null);
-        need(head.StartsWith("Kelvaroq ") && !HiddenInTexts.IsMatch(head),"the copied summary's first line: " + head);
+        need(head.StartsWith("OceanBay ") && !HiddenInTexts.IsMatch(head),"the copied summary's first line: " + head);
         Console.WriteLine("toolName38: the tool's name and the word github in no language file, no help text and no About page; the author's credit in 7 languages");
     }
 }

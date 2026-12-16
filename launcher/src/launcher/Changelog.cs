@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class ChangelogFile {
     public string format { get; set; }
     public int version { get; set; }
@@ -93,7 +93,7 @@ internal static class Changelog {
         var list = Field(top,"releases") as System.Collections.IList;
         var f = new ChangelogFile { format = Field(top,"format") as string, version = level is int ? (int)level : 0,
             product = Field(top,"product") as string, channel = Field(top,"channel") as string, generated = Field(top,"generated") as string };
-        if (f.format != "kelvaroq-changelog" || f.version != 1 || f.product != "kelvaroq" || f.channel != channel || list == null) return null;
+        if (f.format != "oceanbay-changelog" || f.version != 1 || f.product != "oceanbay" || f.channel != channel || list == null) return null;
         f.releases = new List<ChangelogRelease>();
         for (int i = 0; i < list.Count; i++) {
             if (f.releases.Count == MaxReleases) { f.SetAside.Add((list.Count - i) + " release(s) past the newest " + MaxReleases + " set aside"); break; }

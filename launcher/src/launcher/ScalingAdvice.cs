@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class MeasuredBase {
     internal const double Least = 120;
     internal double Seconds, Median;

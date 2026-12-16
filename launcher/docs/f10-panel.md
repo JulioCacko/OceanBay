@@ -11,5 +11,5 @@ What the performance panel shows over the game, and its keys.
 | **Panel key** | a key | F9 | at once | Shows one view, then the other, then hides. |
 | **Advanced panel key** | a key | Insert | at once | Game keys can't be used. |
 | **Shader compiling indicator** | Off, On | On | at once | Bottom corner, only while shaders compile in play. |
-| **Measure this game** | Off, On | Off | at once | Frame times, shaders compiled and memory, minute by minute, in the game's session folder on this PC (`%APPDATA%\Kelvaroq\sessions`). Only in a game started from the launcher. |
+| **Measure this game** | Off, On | Off | at once | Frame times, shaders compiled and memory, minute by minute, in the game's session folder on this PC (`%APPDATA%\OceanBay\sessions`). Only in a game started from the launcher. |
 | **Frame pacing**, **Frame time graph**, **Processor**, **Graphics card**, **Memory**, **Configuration**, **VRAM by pool** | Off, On | On | at once | The sections of the advanced panel. |

@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BenchPrepDetail {
-    internal const string Variable = "KELVAROQ_BENCH_PREP_DETAIL";
+    internal const string Variable = "OCEANBAY_BENCH_PREP_DETAIL";
     internal static bool Enabled { get { return Product.Enabled(Variable); } }
 
     internal static string Recorded(Locale words,Dictionary<string,object> settings) {

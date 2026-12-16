@@ -11,12 +11,12 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static bool PrepIncomplete(GameEntry g,GameEntry warming = null,bool essentialOnly = false) {
         return g != null && (PrepHoldsBench(g) || g.PartlyPrepared || (!essentialOnly && (g == warming || CompleteDue(g))));
     }
-    internal const string AllowEssentialVariable = "KELVAROQ_BENCH_ALLOW_ESSENTIAL";
+    internal const string AllowEssentialVariable = "OCEANBAY_BENCH_ALLOW_ESSENTIAL";
     internal static bool AllowEssential { get { return Environment.GetEnvironmentVariable(AllowEssentialVariable) == "1"; } }
     string PrepLeftTime(GameEntry g) {
         double seconds = 0;
@@ -196,11 +196,11 @@ internal sealed partial class Shell {
                 need(AllowEssential,"the variable read");
                 shell.overlay.Children.Clear();
                 shell.StartBenchmark(g);
-                need(shell.benchGate == null && named(shell.T("benchStart")) != null && CompleteDue(g),"KELVAROQ_BENCH_ALLOW_ESSENTIAL=1: the start card, the Complete left");
+                need(shell.benchGate == null && named(shell.T("benchStart")) != null && CompleteDue(g),"OCEANBAY_BENCH_ALLOW_ESSENTIAL=1: the start card, the Complete left");
                 var unprepared = demoGame(3); unprepared.shaders = "needed"; unprepared.prepared = 0;
                 shell.overlay.Children.Clear();
                 shell.StartBenchmark(unprepared);
-                need(shell.benchGate != null,"KELVAROQ_BENCH_ALLOW_ESSENTIAL=1: Essential to make still asks first");
+                need(shell.benchGate != null,"OCEANBAY_BENCH_ALLOW_ESSENTIAL=1: Essential to make still asks first");
             } finally { Environment.SetEnvironmentVariable(AllowEssentialVariable,allow); }
             need(!AllowEssential,"off by default");
             Action<GameEntry> finishFor = x => {
@@ -231,12 +231,12 @@ internal sealed partial class Shell {
                 && (code == "en" || words.Strings["benchPrepFirst"] != en.Strings["benchPrepFirst"]) && !words.Strings.ContainsKey("benchPrepGateBody"),code + ": the preparation finishes first, its time");
             need(!words.Strings.ContainsKey("benchShadersFirst") && !words.Strings.ContainsKey("benchShadersFirstBody"),code + ": the refusal's words gone");
         }
-        Console.WriteLine("benchPrepGate: " + cases.Count + " cases of an incomplete preparation, Essential only for our tools; the window, its time left, its buttons, Finish first (started, taken up, joined), Start anyway marked; KELVAROQ_BENCH_ALLOW_ESSENTIAL; the mark read again; the words in " + Locale.Codes.Length + " languages");
+        Console.WriteLine("benchPrepGate: " + cases.Count + " cases of an incomplete preparation, Essential only for our tools; the window, its time left, its buttons, Finish first (started, taken up, joined), Start anyway marked; OCEANBAY_BENCH_ALLOW_ESSENTIAL; the mark read again; the words in " + Locale.Codes.Length + " languages");
     }
 }
 
 internal static class BenchPrepMark {
-    internal const string FileName = "bench-prep.json", Format = "kelvaroq-bench-prep";
+    internal const string FileName = "bench-prep.json", Format = "oceanbay-bench-prep";
     internal const string Key = "preparation_incomplete";
     internal static void Write(string folder,GameEntry g) {
         if (String.IsNullOrEmpty(folder) || g == null) return;

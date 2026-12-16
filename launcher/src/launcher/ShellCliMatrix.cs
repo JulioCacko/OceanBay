@@ -8,7 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     AgentBanner.Banner agentBanner;
     DateTime jobStarted;
@@ -76,7 +76,7 @@ internal sealed partial class Shell {
                     session = destination.Path;
                     using (var baseline = Confined.Reserve(home,session,"base",true))
                         baseFile = BenchConfigs.WriteGraphics(source,baseline.Path,fixedSet);
-                } catch (IOException e) { return Cli.Fail(Cli.Refused,"outside_root","benchmarks is not a plain folder of the Kelvaroq folder: " + e.Message); }
+                } catch (IOException e) { return Cli.Fail(Cli.Refused,"outside_root","benchmarks is not a plain folder of the OceanBay folder: " + e.Message); }
             }
             string id = AgentStore.IdOf(home,session);
             bool firstAfterPrep = !plan.Throwaway && FirstAfterPrep(g);
@@ -199,7 +199,7 @@ internal sealed partial class Shell {
     void SaveMatrix(string session,GameEntry g,string console,Cli.Request r,CliMatrix.Plan plan,Dictionary<int,CliBench.Measure> measures,Dictionary<int,string> keys,
             Dictionary<int,string> ids,Dictionary<string,object> result) {
         var planJson = CliMatrix.PlanJson(new Dictionary<string,object>(),plan,new AgentPolicy.Settings(),false);
-        var doc = new Dictionary<string,object> { {"format","kelvaroq-cli-matrix"}, {"version",1}, {"launcher",Product.Version}, {"game",g.Title}, {"console",console},
+        var doc = new Dictionary<string,object> { {"format","oceanbay-cli-matrix"}, {"version",1}, {"launcher",Product.Version}, {"game",g.Title}, {"console",console},
             {"origin",r.Origin}, {"job_id",AgentGate.Job}, {"started_utc",jobStarted.ToString("o",CultureInfo.InvariantCulture)}, {"plan",planJson},
             {"measures",measures.OrderBy(p => p.Key).Select(p => (object)new Dictionary<string,object> { {"index",p.Key}, {"status",p.Value.Status}, {"fps",p.Value.Fps},
                 {"low1",p.Value.Low1}, {"over100",p.Value.Over100}, {"displayed",p.Value.Displayed}, {"key",keys.ContainsKey(p.Key) ? keys[p.Key] : null},

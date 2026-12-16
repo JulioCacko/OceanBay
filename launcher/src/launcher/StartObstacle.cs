@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class StartObstacle {
     internal enum Act { None, Reveal, WindowsUpdate, PerformanceOptions, Report }
 

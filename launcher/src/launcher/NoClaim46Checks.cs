@@ -8,21 +8,21 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class NoClaim46Checks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("noClaim46: " + what); }
-    internal const string BoundVariable = "KELVAROQ_TEST_BOUND_EXE";
-    const string FieldsVariable = "KELVAROQ_TEST_FIELD_DIR";
+    internal const string BoundVariable = "OCEANBAY_TEST_BOUND_EXE";
+    const string FieldsVariable = "OCEANBAY_TEST_FIELD_DIR";
     static readonly string[] Fields = { "absent","blank","claim" };
 
     static int Child(string exe,string arguments,string profile,int seconds,Dictionary<string,string> extra,out string output) {
         var start = new ProcessStartInfo(exe,arguments) { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Path.GetDirectoryName(exe) };
-        start.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] = Directory.CreateDirectory(profile).FullName;
-        start.EnvironmentVariables["KELVAROQ_TEST_HEADLESS"] = "1";
-        start.EnvironmentVariables["KELVAROQ_LAUNCHER_HARDWARE"] = "0";
+        start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = Directory.CreateDirectory(profile).FullName;
+        start.EnvironmentVariables["OCEANBAY_TEST_HEADLESS"] = "1";
+        start.EnvironmentVariables["OCEANBAY_LAUNCHER_HARDWARE"] = "0";
         start.EnvironmentVariables.Remove(BoundVariable);
-        start.EnvironmentVariables.Remove("KELVAROQ_SETUP_MANIFEST");
+        start.EnvironmentVariables.Remove("OCEANBAY_SETUP_MANIFEST");
         if (extra != null) foreach (var pair in extra) start.EnvironmentVariables[pair.Key] = pair.Value;
         using (var child = Process.Start(start)) {
             var error = child.StandardError.ReadToEndAsync();
@@ -34,7 +34,7 @@ internal static class NoClaim46Checks {
         }
     }
     static void Clean(string where,string output,string profile) {
-        string log = Path.Combine(profile,"Roaming","Kelvaroq","launcher.log");
+        string log = Path.Combine(profile,"Roaming","OceanBay","launcher.log");
         string all = output + (File.Exists(log) ? File.ReadAllText(log) : "");
         Need(all.IndexOf("tester manifest",StringComparison.OrdinalIgnoreCase) < 0,where + ": a tester manifest's word");
         string thrown = all.Split('\n').FirstOrDefault(l => l.Contains("Exception:"));
@@ -42,32 +42,32 @@ internal static class NoClaim46Checks {
     }
 
     internal static void Run(string root) {
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
         Need(false,"run by the normal build (the bound one is its child)");
 #else
         string bound = Environment.GetEnvironmentVariable(BoundVariable);
         Need(!String.IsNullOrEmpty(bound) && File.Exists(bound),BoundVariable + ": the bound tester build is missing (" + bound + ")");
         var own = typeof(NoClaim46Checks).Assembly;
-        var tester = new[]{ "Kelvaroq.TesterField","Kelvaroq.TesterBuild","Kelvaroq.TesterSecrets" }.Where(t => own.GetType(t) != null).ToList();
+        var tester = new[]{ "OceanBay.TesterField","OceanBay.TesterBuild","OceanBay.TesterSecrets" }.Where(t => own.GetType(t) != null).ToList();
         Need(!Product.Tester && tester.Count == 0,"the normal build holds " + String.Join(", ",tester));
         string top = Path.Combine(root,"noclaim"), variants = Path.Combine(top,"bound"), output;
         int rc = Child(bound,"--self-test noClaim46Field",Path.Combine(top,"field"),120,
             new Dictionary<string,string> { { FieldsVariable,Directory.CreateDirectory(variants).FullName } },out output);
         Need(rc == 0 && output.Contains("noClaim46Field: "),"the bound program's copies (" + rc + ") " + output.Trim());
         var programs = new List<KeyValuePair<string,string>> { new KeyValuePair<string,string>("normal",own.Location) };
-        string pq = Path.Combine(Product.Base,"kelvaroq_pq.dll");
-        Need(File.Exists(pq),"kelvaroq_pq.dll beside the launcher");
+        string pq = Path.Combine(Product.Base,"oceanbay_pq.dll");
+        Need(File.Exists(pq),"oceanbay_pq.dll beside the launcher");
         foreach (string field in Fields) {
-            programs.Add(new KeyValuePair<string,string>("bound-" + field,Path.Combine(variants,field,"kelvaroq-desktop.exe")));
-            File.Copy(pq,Path.Combine(variants,field,"kelvaroq_pq.dll"),true);
+            programs.Add(new KeyValuePair<string,string>("bound-" + field,Path.Combine(variants,field,"oceanbay-desktop.exe")));
+            File.Copy(pq,Path.Combine(variants,field,"oceanbay_pq.dll"),true);
         }
         int starts = 0, plays = 0, refused = 0;
         foreach (var program in programs) {
             string where = program.Key, folder = Path.Combine(top,where);
             string shots = Directory.CreateDirectory(Path.Combine(folder,"shots")).FullName, profile = Path.Combine(folder,"start");
             rc = Child(program.Value,"--ui-demo --capture \"" + shots + "\"",profile,300,new Dictionary<string,string> {
-                {"KELVAROQ_CAPTURE_SHOTS","library"}, {"KELVAROQ_CAPTURE_LANGS","en"}, {"KELVAROQ_CAPTURE_THEMES","dark"},
-                {"KELVAROQ_CAPTURE_SIZE","1280x800"}, {"KELVAROQ_CAPTURE_QUICK","1"} },out output);
+                {"OCEANBAY_CAPTURE_SHOTS","library"}, {"OCEANBAY_CAPTURE_LANGS","en"}, {"OCEANBAY_CAPTURE_THEMES","dark"},
+                {"OCEANBAY_CAPTURE_SIZE","1280x800"}, {"OCEANBAY_CAPTURE_QUICK","1"} },out output);
             Need(rc == 0 && Directory.GetFiles(shots,"library.png",SearchOption.AllDirectories).Length == 1,where + ": its window (" + rc + ") " + output.Trim());
             Clean(where + ", its window",output,profile);
             starts++;
@@ -95,8 +95,8 @@ internal static class NoClaim46Checks {
     }
 
     internal static void Field(string root) {
-#if KELVAROQ_PC_BIND
-        const string Prefix = "KELVAROQ-BUILD-PQ1[", Suffix = "]KV-END";
+#if OCEANBAY_PC_BIND
+        const string Prefix = "OCEANBAY-BUILD-PQ1[", Suffix = "]KV-END";
         string into = Environment.GetEnvironmentVariable(FieldsVariable);
         Need(!String.IsNullOrEmpty(into) && Path.IsPathRooted(into),FieldsVariable + ": where to write the copies (" + into + ")");
         Need(Product.Tester,"a tester build");
@@ -112,7 +112,7 @@ internal static class NoClaim46Checks {
         byte[] bare = at < 0 ? program : program.Take(at).ToArray();
         string claim = Pub46Checks.Claim('c',Product.Version);
         foreach (string field in Fields) {
-            string folder = Directory.CreateDirectory(Path.Combine(into,field)).FullName, exe = Path.Combine(folder,"kelvaroq-desktop.exe");
+            string folder = Directory.CreateDirectory(Path.Combine(into,field)).FullName, exe = Path.Combine(folder,"oceanbay-desktop.exe");
             File.WriteAllBytes(exe,field == "absent" ? bare : bare.Concat(blank).ToArray());
             if (field == "claim") TesterField.Install(exe,claim);
             string read;

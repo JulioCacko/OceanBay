@@ -4,9 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class StartupRepair {
-    internal const string Switch = "KELVAROQ_STARTUP_FILE_CHECK";
+    internal const string Switch = "OCEANBAY_STARTUP_FILE_CHECK";
     const string Shaders = @"native\shader-replace";
 
     internal static Problem Check(string install) {

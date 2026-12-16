@@ -11,7 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void NeedLocal(bool ok,string what) { if (!ok) throw new InvalidOperationException("localOnly46: " + what); }
 
@@ -97,7 +97,7 @@ internal sealed partial class Shell {
                     opened.Clear();
                     foreach (var b in buttons.Where(b => NameOf(b) != shell.T("tourReplay") && !LogicalTexts(b).Contains(shell.T("tourReplay")))) LocalClick(b);
                     NeedLocal(opened.Count == 2 && opened.Contains(Brand.Site) && opened.Contains(Brand.Fluxer),
-                        lang + ": About opens " + String.Join(", ",opened) + " (kelvaroq.eu and Fluxer only)");
+                        lang + ": About opens " + String.Join(", ",opened) + " (oceanbay.eu and Fluxer only)");
                     NeedLocal(!Logical(shell.stage).OfType<Hyperlink>().Any(),lang + ": a hyperlink in About (the credits are plain text)");
                 }
                 foreach (string kind in new[]{ "full","empty","mini" }) {
@@ -123,7 +123,7 @@ internal sealed partial class Shell {
                     Demo.Fill(r);
                     report.current = r.library[0]; report.view = sizes; report.Draw();
                     if (crashed) report.ShowReport(new Crash { Game = r.library[0], Code = 1, EngineCode = 4, Cause = "device-removed",
-                        Summary = "device removed", Engine = "kelvaroq 0.1.0", ReportPath = @"%APPDATA%\Kelvaroq\crash.txt",
+                        Summary = "device removed", Engine = "oceanbay 0.1.0", ReportPath = @"%APPDATA%\OceanBay\crash.txt",
                         Duration = TimeSpan.FromMinutes(1), Detail = Demo.LogTail.Last() });
                     else report.ShowReport(null,true);
                     Pump(() => false,300);
@@ -149,7 +149,7 @@ internal sealed partial class Shell {
             NeedLocal(wrong.Count == 0,"guides to pages of what left: " + String.Join(", ",wrong));
         } finally { OpenProbe = oldOpen; }
         Console.WriteLine("localOnly46: 9 languages: no consent, privacy, code, handle, tester's nor send's word in " + keys + " texts, " + screens +
-            " screens (Settings, the report, the window) and " + steps + " tour steps; About's two links kelvaroq.eu and Fluxer, no other; " +
+            " screens (Settings, the report, the window) and " + steps + " tour steps; About's two links oceanbay.eu and Fluxer, no other; " +
             guides.Count + " guides, each a file of the package; the report saved on this PC, nothing to send");
     }
 }

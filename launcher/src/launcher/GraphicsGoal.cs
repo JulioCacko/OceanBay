@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class GraphicsGoal {
     internal const string Quality = "quality", Performance = "performance", Custom = "custom";
     internal static readonly string[] Goals = {Quality,Performance};
-    internal const string Switch = "KELVAROQ_GRAPHICS_GOAL";
+    internal const string Switch = "OCEANBAY_GRAPHICS_GOAL";
     internal static bool Offered { get { return Product.Enabled(Switch); } }
     internal static string Of(string stored) { return stored == Performance ? Performance : Quality; }
     internal static string Clean(string stored) { return stored == Performance || stored == Quality ? stored : null; }

@@ -6,15 +6,15 @@ using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Automation;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void Cache38Checks(string root) {
         UiContext();
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("cache38: " + what); };
         string home = Path.Combine(root,"cache38"); Directory.CreateDirectory(home);
-        string was = Environment.GetEnvironmentVariable(CacheChoiceVariable), storage = Environment.GetEnvironmentVariable("KELVAROQ_LAUNCHER_STORAGE");
+        string was = Environment.GetEnvironmentVariable(CacheChoiceVariable), storage = Environment.GetEnvironmentVariable("OCEANBAY_LAUNCHER_STORAGE");
         try {
-            Environment.SetEnvironmentVariable(CacheChoiceVariable,null); Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_STORAGE",null);
+            Environment.SetEnvironmentVariable(CacheChoiceVariable,null); Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_STORAGE",null);
             var p = new Preferences { onboarded = true, language = "en" };
             need(CacheChoiceOffered(p),"offered with an empty library");
             p.library.Add(new GameEntry { title = "Stand-in", shaders = "never" });
@@ -26,9 +26,9 @@ internal sealed partial class Shell {
             p.library[0].shaders = "never";
             Environment.SetEnvironmentVariable(CacheChoiceVariable,"0");
             need(!CacheChoiceOffered(p),"switched off");
-            Environment.SetEnvironmentVariable(CacheChoiceVariable,null); Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_STORAGE","0");
-            need(!CacheChoiceOffered(p),"the launcher keeps the cache where it is without KELVAROQ_LAUNCHER_STORAGE");
-            Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_STORAGE",null);
+            Environment.SetEnvironmentVariable(CacheChoiceVariable,null); Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_STORAGE","0");
+            need(!CacheChoiceOffered(p),"the launcher keeps the cache where it is without OCEANBAY_LAUNCHER_STORAGE");
+            Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_STORAGE",null);
 
             var shell = new Shell(home,new Preferences { onboarded = true, language = "en" },true);
             shell.prefs.library.Clear();
@@ -46,7 +46,7 @@ internal sealed partial class Shell {
                     need(l.T(key) != key && l.T(key).Length > 0 && (code == "en" || l.T(key) != en.T(key)),code + ": " + key);
             }
         } finally {
-            Environment.SetEnvironmentVariable(CacheChoiceVariable,was); Environment.SetEnvironmentVariable("KELVAROQ_LAUNCHER_STORAGE",storage);
+            Environment.SetEnvironmentVariable(CacheChoiceVariable,was); Environment.SetEnvironmentVariable("OCEANBAY_LAUNCHER_STORAGE",storage);
         }
         Console.WriteLine("cache38: the setup offers the cache's folder before the first Preparation, not after it, switchable, in 7 languages");
     }

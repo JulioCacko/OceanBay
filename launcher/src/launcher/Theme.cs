@@ -14,7 +14,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Path = System.Windows.Shapes.Path;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Theme {
     internal static readonly FontFamily Display, Text, Mono, Pixel;
     internal static readonly FontFamily DisplayPlain, TextPlain, MonoPlain;
@@ -67,7 +67,7 @@ internal static class Theme {
         return null;
     }
     static string LocalFolder() {
-        string profile = Environment.GetEnvironmentVariable("KELVAROQ_PROFILE_DIR");
+        string profile = Environment.GetEnvironmentVariable("OCEANBAY_PROFILE_DIR");
         if (!String.IsNullOrWhiteSpace(profile) && System.IO.Path.IsPathRooted(profile.Trim())) return System.IO.Path.Combine(profile.Trim(),"Local");
         return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     }
@@ -137,7 +137,7 @@ internal static class Theme {
 
     internal static FrameworkElement Logo(double height,Brush fill) {
         var bitmap = new BitmapImage();
-        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("kelvaroq.ico")) {
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("oceanbay.ico")) {
             bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad; bitmap.StreamSource = stream; bitmap.EndInit(); bitmap.Freeze();
         }
         return new Image { Source = bitmap, Height = height, Width = height, Stretch = Stretch.Uniform,

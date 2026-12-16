@@ -9,7 +9,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     int setupStep;
     string setupError, setupPicked;
@@ -81,7 +81,7 @@ internal sealed partial class Shell {
     void Step(int next) { setupStep = next; if (next == SetupIndex("pc")) Guard(AdviseConsole); RenderPage(true); }
 
     void SetupGame(Panel body) {
-        if (StorageChoice.Enabled && Product.Enabled("KELVAROQ_LAUNCHER_STORAGE")) {
+        if (StorageChoice.Enabled && Product.Enabled("OCEANBAY_LAUNCHER_STORAGE")) {
             bool data = PlayerProfiles.InUse(prefs) == null, cache = CacheChoiceOffered(prefs);
             if (data || cache) {
                 var folders = Card(body,T("storage"),T("setupStorageHint"));
@@ -106,7 +106,7 @@ internal sealed partial class Shell {
     }
     void SetupFolder(Panel card,bool cache) {
         string label = T(cache ? "cache" : "data");
-        string path = demo ? (cache ? @"D:\Kelvaroq\cache" : @"D:\Kelvaroq\data") : Product.Shown(cache ? prefs.cache : prefs.data);
+        string path = demo ? (cache ? @"D:\OceanBay\cache" : @"D:\OceanBay\data") : Product.Shown(cache ? prefs.cache : prefs.data);
         var move = Btn(T("move"),delegate { MoveStorage(cache); },"Button","\uE8DE");
         AutomationProperties.SetName(move,label + " · " + T("move"));
         Row(card,label,path,move);
@@ -249,9 +249,9 @@ internal sealed partial class Shell {
         now.IsEnabled = prefs.library.Count > 0 && (demo || Precompile.Available);
         StepButtons(body,delegate { Step(SetupIndex("shaders") - 1); },null,later,now);
     }
-    internal const string CacheChoiceVariable = "KELVAROQ_SETUP_CACHE_CHOICE";
+    internal const string CacheChoiceVariable = "OCEANBAY_SETUP_CACHE_CHOICE";
     internal static bool CacheChoiceOffered(Preferences p) {
-        return Product.Enabled(CacheChoiceVariable) && Product.Enabled("KELVAROQ_LAUNCHER_STORAGE")
+        return Product.Enabled(CacheChoiceVariable) && Product.Enabled("OCEANBAY_LAUNCHER_STORAGE")
             && !p.library.Any(g => g.shaders == "ready" || g.prepared > 0);
     }
     internal static string ShowFolderConflict(FolderConflict issue,Locale words) {
@@ -327,7 +327,7 @@ internal sealed partial class Shell {
     void CacheChoiceCard(Panel body) {
         var card = Card(body,T("setupCacheTitle"),T("setupCacheHint"));
         var below = new StackPanel();
-        var where = Text(demo ? @"D:\Kelvaroq\cache" : Product.Shown(prefs.cache),12.5,P("Muted")); where.FontFamily = Mono; where.Margin = new Thickness(0,4,0,0); below.Children.Add(where);
+        var where = Text(demo ? @"D:\OceanBay\cache" : Product.Shown(prefs.cache),12.5,P("Muted")); where.FontFamily = Mono; where.Margin = new Thickness(0,4,0,0); below.Children.Add(where);
         var actions = new WrapPanel { Margin = new Thickness(0,12,0,0) };
         Add(actions,Btn(T("move"),delegate { MoveStorage(true,delegate { RenderPage(false); }); },"Button","\uE8DE"));
         below.Children.Add(actions);

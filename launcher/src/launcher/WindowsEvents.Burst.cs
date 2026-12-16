@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class WindowsEvents {
     internal static string FirstBurst(string window,IEnumerable<Event> reports,DiagnosticPrivacy privacy,
                                       Func<string,string,List<Event>,int,string> collect) {

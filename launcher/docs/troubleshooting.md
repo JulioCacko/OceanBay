@@ -64,7 +64,7 @@ Before **Play**, the same check asks "Windows may run out of memory", with **Pla
 
 - **Graphics driver**, in the PC check, gives the version and its date. An NVIDIA driver shows as NVIDIA publishes it (621.14, not Windows' 32.0.16.2114). A driver more than a year old gets "This driver dates from …": install the latest one from the card's maker.
 - After a driver update, the launcher says **Graphics driver updated**: "Shaders prepared for the previous driver no longer apply." Run the Warm-up again.
-- On an NVIDIA card, Kelvaroq's profile is checked before each game and applied again if it is missing or changed. If the engine sits in another NVIDIA profile, the launcher asks **Take the engine back?**
+- On an NVIDIA card, OceanBay's profile is checked before each game and applied again if it is missing or changed. If the engine sits in another NVIDIA profile, the launcher asks **Take the engine back?**
 - **Repair** (Settings › Hardware › Recommended NVIDIA profile) applies the profile again, sets aside driver caches that are too large or outdated, and offers to remove what old installations left behind. Saves are never touched.
 - **Game's driver cache** › **Clear…** (Settings › Storage › Shaders and cache, NVIDIA cards) sets aside the game's driver cache; the driver makes a new one at the next start, and the old file is kept (`.old`).
 
@@ -84,9 +84,9 @@ The engine checked the PC before starting the game and stopped (exit code 2). Th
 - "Reading the game's shaders stopped (code …)."
 - "The engine stopped twice while preparing (… of … made)."
 
-Start the Warm-up again: finished work is kept. If it happens again, check that your antivirus did not block `kelvaroq-engine.exe` (Windows Security › Protection history). Allow it, restore it if it was quarantined, then start again.
+Start the Warm-up again: finished work is kept. If it happens again, check that your antivirus did not block `oceanbay-engine.exe` (Windows Security › Protection history). Allow it, restore it if it was quarantined, then start again.
 
-An antivirus can also remove a file of the engine. The launcher then names what is missing before the game starts ("The engine is missing. Extract the complete package into one folder.", or the replacement shaders, or the DirectX 12 runtime): allow Kelvaroq in the antivirus, then reinstall it.
+An antivirus can also remove a file of the engine. The launcher then names what is missing before the game starts ("The engine is missing. Extract the complete package into one folder.", or the replacement shaders, or the DirectX 12 runtime): allow OceanBay in the antivirus, then reinstall it.
 
 ## The launcher window turns black or grey
 

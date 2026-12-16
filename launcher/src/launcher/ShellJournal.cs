@@ -16,9 +16,9 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SessionEnd {
-    internal const string RelaunchEnv = "KELVAROQ_LAUNCHER_RELAUNCHES";
+    internal const string RelaunchEnv = "OCEANBAY_LAUNCHER_RELAUNCHES";
     internal const int RestartCode = 3011;
     internal static readonly TimeSpan Quick = TimeSpan.FromSeconds(30);
     internal const int QuickMost = 3;
@@ -44,12 +44,12 @@ internal sealed partial class Shell {
     string jQuery = "";
     DispatcherTimer journalTimer;
 
-    bool JournalWanted { get { return prefs.journal || Environment.GetEnvironmentVariable("KELVAROQ_SHOW_JOURNAL") == "1"; } }
+    bool JournalWanted { get { return prefs.journal || Environment.GetEnvironmentVariable("OCEANBAY_SHOW_JOURNAL") == "1"; } }
     UIElement JournalSwitch() {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         var open = Btn(T("journalOpen"),delegate { if (!demo) ShowJournal(true); },"Ghost",GlyphOf(0xE7C3));
         open.Margin = new Thickness(0,0,14,0); row.Children.Add(open);
-        row.Children.Add(Switch(T("journalWindow"),JournalWanted,Environment.GetEnvironmentVariable("KELVAROQ_SHOW_JOURNAL") != "1",on => { prefs.journal = on; Persist(); }));
+        row.Children.Add(Switch(T("journalWindow"),JournalWanted,Environment.GetEnvironmentVariable("OCEANBAY_SHOW_JOURNAL") != "1",on => { prefs.journal = on; Persist(); }));
         return row;
     }
 
@@ -99,7 +99,7 @@ internal sealed partial class Shell {
             foreach (string text in s.Detail.Split('\n')) {
                 var line = Journal.Parse(text,DateTime.Now);
                 if (line == null) continue;
-                line.Level = "error"; line.Important = true; line.Noisy = false; line.Source = line.FullSource = "kelvaroq";
+                line.Level = "error"; line.Important = true; line.Noisy = false; line.Source = line.FullSource = "oceanbay";
                 s.Lines.Add(line); lines.Add(line);
             }
             if (journalWindow != null) JournalAppend(lines);
@@ -112,7 +112,7 @@ internal sealed partial class Shell {
     void ShowJournal(bool activate,bool minimized = false) {
         if (journalSession == null) journalSession = LastJournal();
         if (journalWindow == null) {
-            var window = new Window { Title = "Kelvaroq: " + T("journalShort"), Width = 1080, Height = 680, MinWidth = 760, MinHeight = 420,
+            var window = new Window { Title = "OceanBay: " + T("journalShort"), Width = 1080, Height = 680, MinWidth = 760, MinHeight = 420,
                 ShowActivated = activate, WindowStartupLocation = WindowStartupLocation.CenterScreen, Background = P("Base"), Icon = Icon };
             window.Resources.MergedDictionaries.Add(Resources);
             window.SourceInitialized += delegate { ChromeOf(window); };
@@ -318,7 +318,7 @@ internal sealed partial class Shell {
         var s = journalSession;
         journalHeader.Children.Clear();
         var title = new TextBlock { FontSize = 17, Foreground = P("Ink"), FontFamily = Display, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-        title.Inlines.Add(new System.Windows.Documents.Run("Kelvaroq: " + T("journalShort")));
+        title.Inlines.Add(new System.Windows.Documents.Run("OceanBay: " + T("journalShort")));
         if (!String.IsNullOrEmpty(s.Title)) title.Inlines.Add(new System.Windows.Documents.Run("  ·  " + s.Title) { Foreground = P("Muted"), FontWeight = FontWeights.Normal });
         journalHeader.Children.Add(title);
         Brush tone; string state, reason = null;
@@ -368,7 +368,7 @@ internal sealed partial class Shell {
     }
     void JournalSave() {
         if (journalSession == null) return;
-        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "kelvaroq-journal-" + DateTime.Now.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture) + ".txt",
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "oceanbay-journal-" + DateTime.Now.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture) + ".txt",
             Filter = T("journalFileType") + " (*.txt)|*.txt", DefaultExt = ".txt", AddExtension = true,
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
         if (dialog.ShowDialog(journalWindow) != true) return;

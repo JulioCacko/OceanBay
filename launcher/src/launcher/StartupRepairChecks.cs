@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 
 internal static class StartupRepairChecks {
     static void Require(bool ok,string detail) {

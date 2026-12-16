@@ -4,7 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     TextBlock ReasonNote(Reason r,string brush = "Muted") {
         if (r == null) return null;

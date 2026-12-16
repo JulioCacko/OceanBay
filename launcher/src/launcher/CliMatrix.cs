@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliMatrix {
     internal sealed class Rule {
         internal string Key, Value;
@@ -118,11 +118,11 @@ internal static class CliMatrix {
     }
     static bool Known(string key,IEnumerable<string> values,out string error,out string reason) {
         error = null; reason = null;
-        if (key != null && (key.StartsWith("KELVAROQ_",StringComparison.OrdinalIgnoreCase) || key.StartsWith("BENCHMARK_",StringComparison.OrdinalIgnoreCase) || key.Contains("."))) {
+        if (key != null && (key.StartsWith("OCEANBAY_",StringComparison.OrdinalIgnoreCase) || key.StartsWith("BENCHMARK_",StringComparison.OrdinalIgnoreCase) || key.Contains("."))) {
             error = key + ": the engine's variables are not offered to a matrix"; reason = "forbidden_variable"; return false;
         }
         var s = Setting(key);
-        if (s == null) { error = (key ?? "?") + ": not a setting (see \"kelvaroq-cli settings\")"; return false; }
+        if (s == null) { error = (key ?? "?") + ": not a setting (see \"oceanbay-cli settings\")"; return false; }
         var wrong = values.FirstOrDefault(v => !s.Choices.Contains(v));
         if (wrong != null) { error = s.Key + ": " + wrong + " is not one of its values (" + String.Join(", ",s.Choices.Length > 12 ? s.Choices.Take(6).Concat(new[]{"…"}) : s.Choices) + ")"; return false; }
         return true;

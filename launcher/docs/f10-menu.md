@@ -54,7 +54,7 @@ Each row says when it applies:
 
 A locked row says why, for example “Set by … for this session; your choice is kept.” when the launcher's command or a variable fixes it. Rows not available in this version are folded at the bottom of their page, under **Not available in this version**.
 
-Most rows offer **Default** first. For the game's own settings, it is the game's value, as on the console; for Kelvaroq's settings, it is the value in the Default column below. At the first launch, the launcher writes the [recommended settings](recommendations.md) for this PC.
+Most rows offer **Default** first. For the game's own settings, it is the game's value, as on the console; for OceanBay's settings, it is the value in the Default column below. At the first launch, the launcher writes the [recommended settings](recommendations.md) for this PC.
 
 ## Quit the game
 

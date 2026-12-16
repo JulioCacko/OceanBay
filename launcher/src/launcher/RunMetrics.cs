@@ -6,9 +6,9 @@ using System.IO;
 using System.Linq;
 using Doc = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class RunMetrics {
-    internal static bool Enabled { get { return Product.Enabled("KELVAROQ_OVERLAY_METRICS"); } }
+    internal static bool Enabled { get { return Product.Enabled("OCEANBAY_OVERLAY_METRICS"); } }
     internal readonly Doc Values = new Doc();
     internal string Bound { get { return Values.Get("limited_by") as string ?? "unknown"; } }
     internal int? Value(string key) { return Values.Get(key) as int?; }

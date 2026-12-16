@@ -7,15 +7,15 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class StoreClean {
-    internal static bool Enabled { get { return Product.Enabled("KELVAROQ_STORE_CLEAN"); } }
+    internal static bool Enabled { get { return Product.Enabled("OCEANBAY_STORE_CLEAN"); } }
     internal static bool Automatic = true;
     internal const int KeepDownloadDays = 7;
     internal const int SetupTempHours = 24;
-    internal const string BackupPrefix = ".kelvaroq-backup-", SetupPrefix = "Kelvaroq-Setup-";
-    static readonly Regex SetupName = new Regex(@"\AKelvaroq-Setup-[0-9a-f]{10}\z",RegexOptions.CultureInvariant);
-    static readonly string[] SetupFiles = {"Kelvaroq-Setup.exe","install.log","progress.txt","cancel","uninstall-result.txt","valid","invalid"};
+    internal const string BackupPrefix = ".ocean-bay-backup-", SetupPrefix = "OceanBay-Setup-";
+    static readonly Regex SetupName = new Regex(@"\AOceanBay-Setup-[0-9a-f]{10}\z",RegexOptions.CultureInvariant);
+    static readonly string[] SetupFiles = {"OceanBay-Setup.exe","install.log","progress.txt","cancel","uninstall-result.txt","valid","invalid"};
     static readonly Regex RunName = new Regex(@"\A[0-9]{8}-[0-9]{6}(-[0-9a-f]{32})?\z",RegexOptions.CultureInvariant);
 
     internal static string TempForTests;
@@ -217,7 +217,7 @@ internal static class StoreClean {
         string images = Path.Combine(cache,"images"), pipelines = Path.Combine(cache,"pipelines");
         var image = new Regex(@"\A[a-z]+-image-[0-9a-f]{16}\.dll\z",RegexOptions.CultureInvariant);
         if (Directory.Exists(images) && !Link(images))
-            found.AddRange(Directory.EnumerateFiles(images).Where(f => image.IsMatch(Path.GetFileName(f)) && !Path.GetFileName(f).StartsWith("kelvaroq-",StringComparison.Ordinal)));
+            found.AddRange(Directory.EnumerateFiles(images).Where(f => image.IsMatch(Path.GetFileName(f)) && !Path.GetFileName(f).StartsWith("oceanbay-",StringComparison.Ordinal)));
         if (Directory.Exists(pipelines) && !Link(pipelines)) {
             foreach (string name in new[]{"host-pipelines.bin","early-pipelines.txt","precompile.lock"})
                 if (File.Exists(Path.Combine(pipelines,name))) found.Add(Path.Combine(pipelines,name));

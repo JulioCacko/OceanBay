@@ -59,85 +59,85 @@ enum Action {
         #[arg(long)]
         adapter: Option<u32>,
     },
-    /// The library's games, for scripts and agents (`kelvaroq-cli list --help`; help in English and French).
+    /// The library's games, for scripts and agents (`oceanbay-cli list --help`; help in English and French).
     #[command(disable_help_flag = true)]
     List {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// Prepare a game's shaders: essential or complete (`kelvaroq-cli prepare --help`).
+    /// Prepare a game's shaders: essential or complete (`oceanbay-cli prepare --help`).
     #[command(disable_help_flag = true)]
     Prepare {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// Start a game from the library and wait for its end (`kelvaroq-cli launch --help`).
+    /// Start a game from the library and wait for its end (`oceanbay-cli launch --help`).
     #[command(disable_help_flag = true)]
     Launch {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// The complete preparation of a game's shaders, as the launcher's (`kelvaroq-cli warmup --help`).
+    /// The complete preparation of a game's shaders, as the launcher's (`oceanbay-cli warmup --help`).
     #[command(disable_help_flag = true)]
     Warmup {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// The built-in benchmark, or a sweep of one setting's values (`kelvaroq-cli bench --help`).
+    /// The built-in benchmark, or a sweep of one setting's values (`oceanbay-cli bench --help`).
     #[command(disable_help_flag = true)]
     Bench {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// The settings and their values, the launcher's and the in-game menu's (`kelvaroq-cli settings --help`).
+    /// The settings and their values, the launcher's and the in-game menu's (`oceanbay-cli settings --help`).
     #[command(disable_help_flag = true)]
     Settings {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// This PC as the engine needs it: cards, processor, memory, Windows, displays, power (`kelvaroq-cli config --help`).
+    /// This PC as the engine needs it: cards, processor, memory, Windows, displays, power (`oceanbay-cli config --help`).
     #[command(disable_help_flag = true)]
     Config {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// What runs now and the shaders' state; `--wait-prep` waits for a preparation (`kelvaroq-cli status --help`).
+    /// What runs now and the shaders' state; `--wait-prep` waits for a preparation (`oceanbay-cli status --help`).
     #[command(disable_help_flag = true)]
     Status {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// The keys of every JSON line, the exit codes and the reasons (`kelvaroq-cli schema --json`).
+    /// The keys of every JSON line, the exit codes and the reasons (`oceanbay-cli schema --json`).
     #[command(disable_help_flag = true)]
     Schema {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// The agents' profiles of settings: list, show, save, delete (`kelvaroq-cli profile --help`).
+    /// The agents' profiles of settings: list, show, save, delete (`oceanbay-cli profile --help`).
     #[command(disable_help_flag = true)]
     Profile {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// The benchmarks' results: list, show, compare, frames (`kelvaroq-cli results --help`).
+    /// The benchmarks' results: list, show, compare, frames (`oceanbay-cli results --help`).
     #[command(disable_help_flag = true)]
     Results {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// The measured sessions: list, show (`kelvaroq-cli sessions --help`).
+    /// The measured sessions: list, show (`oceanbay-cli sessions --help`).
     #[command(disable_help_flag = true)]
     Sessions {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// A run's captures: list, get, pair (`kelvaroq-cli shots --help`).
+    /// A run's captures: list, get, pair (`oceanbay-cli shots --help`).
     #[command(disable_help_flag = true)]
     Shots {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// Stops the AI agent's job under way (`kelvaroq-cli stop --help`).
+    /// Stops the AI agent's job under way (`oceanbay-cli stop --help`).
     #[command(disable_help_flag = true)]
     Stop {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -227,14 +227,14 @@ impl BootOptions {
         let mut command = Command::new(&python);
         command
             .env(
-                "KELVAROQ_SIMD_LIB",
+                "OCEANBAY_SIMD_LIB",
                 program.with_file_name(format!(
-                    "{}kelvaroq_simd{}",
+                    "{}oceanbay_simd{}",
                     std::env::consts::DLL_PREFIX,
                     std::env::consts::DLL_SUFFIX
                 )),
             )
-            .args(["-I", "-X", "utf8", "-m", "kelvaroq_reference"])
+            .args(["-I", "-X", "utf8", "-m", "oceanbay_reference"])
             .arg(&image)
             .arg(self.console)
             .stdin(Stdio::piped());
@@ -250,7 +250,7 @@ impl BootOptions {
         if windowed {
             #[cfg(windows)]
             {
-                command.env("KELVAROQ_LIVE_LOG", "1");
+                command.env("OCEANBAY_LIVE_LOG", "1");
                 return desktop::run(command, &plan);
             }
             #[cfg(not(windows))]
@@ -330,15 +330,15 @@ fn run(mut matches: clap::ArgMatches) -> Result<ExitCode> {
         Action::Stop { args } => return launcher("stop", &args),
         Action::Send { args } => return launcher("send", &args),
         Action::Mcp { print_config } => {
-            if std::env::var("KELVAROQ_MCP").as_deref() == Ok("0") {
-                eprintln!("kelvaroq: MCP disabled (KELVAROQ_MCP=0)");
+            if std::env::var("OCEANBAY_MCP").as_deref() == Ok("0") {
+                eprintln!("oceanbay: MCP disabled (OCEANBAY_MCP=0)");
                 return Ok(ExitCode::from(6));
             }
             if let Some(kind) = print_config {
                 match mcp::print_config(&kind) {
                     Ok(text) => println!("{text}"),
                     Err(e) => {
-                        eprintln!("kelvaroq: {e}");
+                        eprintln!("oceanbay: {e}");
                         return Ok(ExitCode::from(2));
                     }
                 }
@@ -370,11 +370,11 @@ fn main() -> ExitCode {
             }
         };
     }
-    let changelog = std::env::var("KELVAROQ_CLI_CHANGELOG").as_deref() != Ok("0");
+    let changelog = std::env::var("OCEANBAY_CLI_CHANGELOG").as_deref() != Ok("0");
     match run(command_line(changelog).get_matches()) {
         Ok(status) => status,
         Err(e) => {
-            eprintln!("kelvaroq: {e:#}");
+            eprintln!("oceanbay: {e:#}");
             ExitCode::FAILURE
         }
     }

@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class BenchRecord {
     internal string Folder, Status, Failure, FailureCause, Launcher;
     internal DateTime At;
@@ -134,7 +134,7 @@ internal static class BenchHistory {
     internal static BenchRecord Read(string folder) { return Read(folder,Benchmark.ReadJson,true); }
     internal static BenchRecord Read(string folder,Func<string,Dictionary<string,object>> json,bool note) {
         var doc = json(Path.Combine(folder,"results.json"));
-        if (doc == null || (doc.ContainsKey("format") ? doc["format"] as string : null) != "kelvaroq-virage-results") return null;
+        if (doc == null || (doc.ContainsKey("format") ? doc["format"] as string : null) != "oceanbay-virage-results") return null;
         var r = new BenchRecord { Folder = folder, Status = doc.ContainsKey("status") ? doc["status"] as string : null, Launcher = doc.ContainsKey("launcher") ? doc["launcher"] as string : null };
         r.Settings = doc.ContainsKey("settings") ? doc["settings"] as Dictionary<string,object> : null;
         r.Warm = doc.ContainsKey("warmup_pass") && doc["warmup_pass"] is bool && (bool)doc["warmup_pass"];

@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows.Automation;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void GameFolder43Checks(string root) {
         UiContext();
@@ -67,12 +67,12 @@ internal sealed partial class Shell {
                 string at = " (" + GameFolder.Switch + "=" + mode + ")";
                 foreach (string stale in new[]{looseExe,gone}) {
                     var p = new Preferences { executable = stale };
-                    bool changed = Kelvaroq.Library.Migrate(p);
+                    bool changed = OceanBay.Library.Migrate(p);
                     if (on) need(changed && p.library.Count == 0 && p.executable == null,"a stale executable of earlier settings made an entry: " + stale + at);
                     else need(changed && p.library.Count == 1 && p.library[0].Title == "stand_in_master","test.42 made its entry, named after the executable" + at);
                 }
                 var q = new Preferences { executable = exe };
-                need(Kelvaroq.Library.Migrate(q) && q.library.Count == 1 && Files.Names.Equals(q.library[0].path,exe) && !Kelvaroq.Library.Migrate(q),
+                need(OceanBay.Library.Migrate(q) && q.library.Count == 1 && Files.Names.Equals(q.library[0].path,exe) && !OceanBay.Library.Migrate(q),
                     "a recognized executable of earlier settings, once" + at);
                 need(q.library[0].Title == (on ? "Stand In Game" : "stand_in_master"),"its title: " + q.library[0].Title + at);
                 var r = new Preferences();
@@ -81,7 +81,7 @@ internal sealed partial class Shell {
                 var played = new GameEntry { path = gone, lastPlayed = new DateTime(2026,12,14,0,0,0,DateTimeKind.Utc).Ticks, playSeconds = 600 };
                 var other = new GameEntry { path = Path.Combine(top,"Elsewhere","other.exe") };
                 r.library.AddRange(new[]{known,ghost,played,other});
-                bool tidied = Kelvaroq.Library.Migrate(r);
+                bool tidied = OceanBay.Library.Migrate(r);
                 if (on) need(tidied && r.library.SequenceEqual(new[]{known,played,other}),"the entry named after the executable beside the recognized one" + at);
                 else need(!tidied && r.library.Count == 4,"test.42 kept them" + at);
             }

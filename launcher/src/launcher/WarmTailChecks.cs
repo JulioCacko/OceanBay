@@ -6,12 +6,12 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void CheckCompleteHandover(Shell shell,GameEntry g,List<GameEntry> starts,Action wait,Action<bool,string> need) {
-        string headless = Environment.GetEnvironmentVariable("KELVAROQ_TEST_HEADLESS");
+        string headless = Environment.GetEnvironmentVariable("OCEANBAY_TEST_HEADLESS");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_TEST_HEADLESS","1");
+            Environment.SetEnvironmentVariable("OCEANBAY_TEST_HEADLESS","1");
             need(Product.TestHeadless,"isolated headless profile");
             g.fullLeft = 1;
             need(shell.ResumeBackground(),"background preparation not selected");
@@ -35,7 +35,7 @@ internal sealed partial class Shell {
             shell.RunWarmup(g,true);
             wait();
             need(g.fullChecked && !CompleteDue(g) && starts.Count == 0,"final check did not settle Complete");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_TEST_HEADLESS",headless); }
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_TEST_HEADLESS",headless); }
     }
 
     sealed class WarmFixtureProgress : IProgress<WarmupProgress> {
@@ -60,7 +60,7 @@ internal sealed partial class Shell {
 if ($env:WARM_FIXTURE_LIVE -eq '1') {
     [Console]::WriteLine('precompile 1 105053 0')
     $json = '{""schema"":1,""pid"":' + $PID + ',""phase"":""building"",""done"":104995,""total"":105053,""failed"":0}'
-    [IO.File]::WriteAllText($env:KELVAROQ_PRECOMPILE_PROGRESS,$json)
+    [IO.File]::WriteAllText($env:OCEANBAY_PRECOMPILE_PROGRESS,$json)
     $limit = [DateTime]::UtcNow.AddSeconds(12)
     while (-not [IO.File]::Exists($env:WARM_FIXTURE_ACK + '.counts')) {
         if ([DateTime]::UtcNow -gt $limit) { exit 3 }
@@ -68,7 +68,7 @@ if ($env:WARM_FIXTURE_LIVE -eq '1') {
     }
 }
 [Console]::WriteLine('precompile 104996 105053 0')
-[IO.File]::WriteAllText($env:KELVAROQ_PRECOMPILE_PROGRESS,'{""schema"":1,""phase"":""saving"",""eta_ms"":0}')
+[IO.File]::WriteAllText($env:OCEANBAY_PRECOMPILE_PROGRESS,'{""schema"":1,""phase"":""saving"",""eta_ms"":0}')
 $limit = [DateTime]::UtcNow.AddSeconds(12)
 while (-not [IO.File]::Exists($env:WARM_FIXTURE_ACK)) {
     if ([DateTime]::UtcNow -gt $limit) { exit 3 }

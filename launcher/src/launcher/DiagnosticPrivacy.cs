@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class DiagnosticPrivacy {
     readonly Regex profile, identities;
     static readonly RegexOptions Ignore = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
@@ -22,7 +22,7 @@ internal sealed class DiagnosticPrivacy {
         identities = new Regex(String.Join("|",patterns),Ignore);
     }
     internal static readonly string[] Common = {"game","games","content","app","apps","application","main","launcher","client","data","default","title",
-        "xbox","xboxgames","windowsapps","microsoft","program","files","user","users","admin","administrator","public","kelvaroq"};
+        "xbox","xboxgames","windowsapps","microsoft","program","files","user","users","admin","administrator","public","oceanbay"};
     internal static bool IsName(string name) {
         if (name == null) return false;
         string n = name.Trim();

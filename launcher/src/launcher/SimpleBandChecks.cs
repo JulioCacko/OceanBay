@@ -6,14 +6,14 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void RequireBand(bool ok,string detail) {
         if (!ok) throw new InvalidOperationException("simpleBand: " + detail);
     }
 
     internal static void SimpleBandChecks(string home) {
-        const string flag = "KELVAROQ_F9_BAND";
+        const string flag = "OCEANBAY_F9_BAND";
         string saved = Environment.GetEnvironmentVariable(flag);
         try {
             Environment.SetEnvironmentVariable(flag,null);
@@ -54,7 +54,7 @@ internal sealed partial class Shell {
     }
 
     static void IndependentPanelChoices(string home) {
-        const string flag = "KELVAROQ_F9_SIMPLE_CLOSE";
+        const string flag = "OCEANBAY_F9_SIMPLE_CLOSE";
         string saved = Environment.GetEnvironmentVariable(flag);
         try {
             Environment.SetEnvironmentVariable(flag,"1");
@@ -87,10 +87,10 @@ internal sealed partial class Shell {
         RequireBand(GameMenu.SimpleTopCenter(home),"preference lost after corner write");
         string moved = fields.Replace("bottom-right","top-right");
         RequireBand(File.ReadAllText(path) == "[overlay]\nsimple_top_center = true\n" + moved,"other fields after corner write");
-        Environment.SetEnvironmentVariable("KELVAROQ_F9_BAND","0");
+        Environment.SetEnvironmentVariable("OCEANBAY_F9_BAND","0");
         OverlayKey.SetField(home,"opacity","55");
         RequireBand(!GameMenu.SimpleTopCenter(home) && OverlayKey.Field(home,key) == "true","disabled");
-        Environment.SetEnvironmentVariable("KELVAROQ_F9_BAND","1");
+        Environment.SetEnvironmentVariable("OCEANBAY_F9_BAND","1");
         RequireBand(GameMenu.SimpleTopCenter(home) && OverlayKey.LoadCycle(home) == 0x71 && OverlayKey.Load(home) == OverlayKey.Insert,"bindings");
         OverlayKey.SetField(home,key,"false");
         RequireBand(!GameMenu.SimpleTopCenter(home) && File.ReadAllText(path) == "[overlay]\nsimple_top_center = false\n" + moved,"back to corner");

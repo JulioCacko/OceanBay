@@ -812,12 +812,12 @@ void comp_main()
         uint _211 = (asuint(asfloat(heap_ByteAddressBuffer(_165).Load<uint>((min((_160 ? (_158 << 4u) : 0u), 2147483584u) >> 2u) * 4 + 0))) & 31u) << 3u;
         uint _212 = _211 + _209;
         uint _227 = WaveReadLaneFirst(asuint(heap_RWBuffer_float4(min(asuint(asfloat(table_lists.Load<uint>((min((((_140 + 1920u) >> 5u) << 2u), 2147483584u) >> 2u) * 4 + 0))), 999999u))[min((asuint(asfloat(heap_ByteAddressBuffer(_199).Load<uint>((min(((_212 < _209) ? _211 : _212), 2147483584u) >> 2u) * 4 + 0))) + (_94 >> 1u)), 134217727u)].xxxx.x));
-#ifdef KELVAROQ_CUT_WIDE_TILES
+#ifdef OCEANBAY_CUT_WIDE_TILES
         _238 = (_227 >> 16u) & 65535u;
         _239 = (_227 & 255u) << 4u;
         _240 = ((_227 >> 8u) & 255u) << 4u;
 #else
-        // The widened tile word (kelvaroq_shader::wide_tiles): x on bits 0-8, y on 9-16, flags 1-15
+        // The widened tile word (ocean_bay_shader::wide_tiles): x on bits 0-8, y on 9-16, flags 1-15
         // on 17-31, bit 0 of the flags put back.
         _238 = ((_227 >> 16u) & 65535u) | 1u;
         _239 = (_227 & 511u) << 4u;

@@ -13,11 +13,11 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static readonly Random BlindDraws = new Random();
 
-    readonly bool blindWide = Product.Enabled("KELVAROQ_BLIND_WIDE");
+    readonly bool blindWide = Product.Enabled("OCEANBAY_BLIND_WIDE");
 
     sealed class BlindView {
         internal BenchRecord A, B;

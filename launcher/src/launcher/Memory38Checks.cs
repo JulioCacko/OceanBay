@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Memory38Checks {
     internal static void Run() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("memory38: " + what); };

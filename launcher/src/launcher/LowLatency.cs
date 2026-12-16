@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class LowLatency {
-    internal const string OneRowSwitch = "KELVAROQ_LATENCY_ONE_ROW";
-    internal const string AntiLagSwitch = "KELVAROQ_ANTILAG2";
-    internal const string XellSwitch = "KELVAROQ_XELL";
-    internal const string ProfileSwitch = "KELVAROQ_VENDOR_LATENCY_DEFAULT";
+    internal const string OneRowSwitch = "OCEANBAY_LATENCY_ONE_ROW";
+    internal const string AntiLagSwitch = "OCEANBAY_ANTILAG2";
+    internal const string XellSwitch = "OCEANBAY_XELL";
+    internal const string ProfileSwitch = "OCEANBAY_VENDOR_LATENCY_DEFAULT";
     internal const string Reflex = "reflex", AntiLag = "anti_lag", Xell = "xell";
     internal const string NoBoostRefusal = "AMD Anti-Lag 2 has no Boost";
     internal const string NvidiaRefusal = "NVIDIA Reflex needs an NVIDIA card";

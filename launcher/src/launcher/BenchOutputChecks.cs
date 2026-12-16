@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BenchOutputChecks {
     static void Require(bool ok,string detail) {
         if (!ok) throw new InvalidOperationException("benchOutput: " + detail);
@@ -15,7 +15,7 @@ internal static class BenchOutputChecks {
         string copy = BenchStandard.WriteGraphics(file,folder,mode,card,fsr);
         var route = Benchmark.Builtin;
         var env = Shell.BenchVariables(folder,Benchmark.Plan(false,1,route),route,false,copy);
-        string path = env["KELVAROQ_GRAPHICS_FILE"];
+        string path = env["OCEANBAY_GRAPHICS_FILE"];
         Require(path == GraphicsSettings.PathIn(folder) && path != file,"private run file");
         var run = GraphicsSettings.LoadFile(path);
         Require(run.Exists && !run.ReadOnly,"readable run file");
@@ -43,7 +43,7 @@ internal static class BenchOutputChecks {
     }
 
     internal static void Run(string home) {
-        const string selection = "KELVAROQ_CHOSEN_SIZE";
+        const string selection = "OCEANBAY_CHOSEN_SIZE";
         string previous = Environment.GetEnvironmentVariable(selection);
         try {
             Environment.SetEnvironmentVariable(selection,null);
@@ -57,7 +57,7 @@ internal static class BenchOutputChecks {
     }
 
     static void CheckOutputs(string home) {
-        const string key = "KELVAROQ_BENCH_16_9";
+        const string key = "OCEANBAY_BENCH_16_9";
         string prior = Environment.GetEnvironmentVariable(key);
         var card = new Gpu { name = "RTX 5090", vendor = 0x10de, dxr = 11 };
         try {

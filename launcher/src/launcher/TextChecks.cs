@@ -7,7 +7,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class TextChecks {
     static void Check(bool ok,string what) { if (!ok) throw new InvalidOperationException("textFit: " + what); }
     internal static void Run() {

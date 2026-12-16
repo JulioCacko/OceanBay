@@ -11,7 +11,7 @@ pub struct HalfBlock {
 /// # Safety
 /// The caller supplies a writable, aligned and initialized `HalfBlock`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn kelvaroq_half(op: u32, imm: u8, state: *mut HalfBlock) -> u32 {
+pub unsafe extern "C" fn oceanbay_half(op: u32, imm: u8, state: *mut HalfBlock) -> u32 {
     let Some(state) = (unsafe { state.as_mut() }) else {
         return 1;
     };

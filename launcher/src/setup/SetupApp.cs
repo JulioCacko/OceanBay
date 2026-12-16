@@ -11,7 +11,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class SetupApp {
     static readonly string[] Silent = {"/s","/silent","/verysilent"};
 
@@ -34,7 +34,7 @@ internal static class SetupApp {
             }
             bool silent = words.Any(w => Silent.Contains(w.ToLowerInvariant()));
             if (has("/uninstall")) return Uninstall(words,language,silent);
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
             if (has("/verifydelivery"))
                 return SetupScope.VerifyDelivery(Payload.Find(null)) ? 0 : 1;
             TesterField.Read(Assembly.GetExecutingAssembly().Location);
@@ -61,7 +61,7 @@ internal static class SetupApp {
                 var problem = ex as SetupProblem;
                 SetupPlaces.Refusal(problem != null ? problem.Message : ex.GetType().Name);
                 var messages = new SetupText(language);
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
                 string message = problem != null ? messages.T(problem.Message,problem.Args) :
                     messages.T(ex is InvalidDataException ? "failPayload" : "failPersonalization");
 #else
@@ -79,7 +79,7 @@ internal static class SetupApp {
     }
 
     static int SilentInstall(Payload payload,List<string> words,string language,bool workerCopy = false) {
-        if (payload == null) { Console.Error.WriteLine("Kelvaroq Setup: no installer is embedded in this program."); return 1; }
+        if (payload == null) { Console.Error.WriteLine("OceanBay Setup: no installer is embedded in this program."); return 1; }
         string folder = BackendRun.NewFolder();
         SetupProfile profile = null;
         try {
@@ -98,7 +98,7 @@ internal static class SetupApp {
                     return running.Count == 0;
                 },true);
             } else profile = SetupProfile.Open(choice);
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
             var elevated = SetupScope.Elevation(choice.AllUsers,SetupPlaces.Elevated,String.Join(" ",pass.Where(w =>
                 !String.Equals(w,"/allusers",StringComparison.OrdinalIgnoreCase) &&
                 !String.Equals(w,"/relaunch",StringComparison.OrdinalIgnoreCase)).Select(Pass)) + " " + choice.Expected);
@@ -128,7 +128,7 @@ internal static class SetupApp {
             string exe = payload.Extract(folder,v => {});
             bool relaunch = pass.RemoveAll(w => String.Equals(w,"/relaunch",StringComparison.OrdinalIgnoreCase)) != 0;
             string arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART " + String.Join(" ",pass.Select(Pass));
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
             var start = SetupScope.Staged(exe,arguments,TesterField.Read(Assembly.GetExecutingAssembly().Location));
 #else
             var start = new ProcessStartInfo(exe,arguments) { UseShellExecute = false };
@@ -141,7 +141,7 @@ internal static class SetupApp {
                     var target = Installed.Find(choice.AllUsers);
                     choice.Verify(target);
                     try {
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
                         SetupScope.Personalize(target.Location,true);
 #endif
                         if (profile != null) profile.Retire(target,payload.version);
@@ -155,7 +155,7 @@ internal static class SetupApp {
                         }
                     }
                     catch (SetupProblem) { throw; }
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
                     catch (IOException) { return SetupScope.PersonalizationFailed; }
                     catch (UnauthorizedAccessException) { return SetupScope.PersonalizationFailed; }
                     catch (InvalidDataException) { return SetupScope.PersonalizationFailed; }
@@ -213,7 +213,7 @@ internal static class SetupApp {
                 words.Add("/scope=" + (installed.AllUsers ? "machine" : "user"));
                 words.Add("/target=" + installed.Location);
             }
-            string copy = Path.Combine(Path.GetTempPath(),"KelvaroqSetup-" + Guid.NewGuid().ToString("N").Substring(0,8) + ".exe");
+            string copy = Path.Combine(Path.GetTempPath(),"OceanBaySetup-" + Guid.NewGuid().ToString("N").Substring(0,8) + ".exe");
             File.Copy(self,copy);
             string args = String.Join(" ",words.Select(Pass)) + " /fromcopy /parent=" + Process.GetCurrentProcess().Id;
             using (var worker = Process.Start(new ProcessStartInfo(copy,args) { UseShellExecute = false })) {
@@ -280,8 +280,8 @@ internal static class SetupApp {
                           "uninstall-confirm","uninstall-running","uninstall-progress","uninstalled","uninstalled-locked"};
         string version = Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute),false)
             .Cast<AssemblyInformationalVersionAttribute>().Single().InformationalVersion;
-        if (Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_INSTALL") == "1")
-#if KELVAROQ_PC_BIND
+        if (Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_INSTALL") == "1")
+#if OCEANBAY_PC_BIND
             shots = new[]{"choose","welcome","welcome-user","welcome-all","welcome-standard","welcome-reinstall",
                           "welcome-from39","welcome-from40","progress-cancel-update","cancelled-update","failed-personalization","done"};
 #else
@@ -290,7 +290,7 @@ internal static class SetupApp {
 #endif
         var payload = new Payload { version = version, installed_bytes = 1843L << 20, size = 612L << 20 };
         var app = new Application();
-        var tags = (Environment.GetEnvironmentVariable("KELVAROQ_CAPTURE_LANGS") ?? "fr,en").Split(',');
+        var tags = (Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_LANGS") ?? "fr,en").Split(',');
         foreach (var lang in tags.Where(tag => SetupText.Codes.Contains(tag))) foreach (var night in new[]{true,false}) {
             string dest = Path.Combine(directory,lang,night ? "dark" : "light");
             Directory.CreateDirectory(dest);

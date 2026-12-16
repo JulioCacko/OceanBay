@@ -4,7 +4,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class UpdateStoreChecks {
     const string Before = "0.3.1-test.40", After = "0.3.1-test.41", Tag = "v" + After;
 
@@ -17,7 +17,7 @@ internal static class UpdateStoreChecks {
         string staged = Directory.CreateDirectory(Path.Combine(root,Tag,"staged")).FullName;
         File.WriteAllText(Path.Combine(staged,"sample.txt"),store.Install);
         return new UpdateRecord { tag = Tag, from = Before, install = store.Install, staged = staged,
-            backup = Path.Combine(store.Install,".kelvaroq-backup-" + Before), state = "staged" };
+            backup = Path.Combine(store.Install,".ocean-bay-backup-" + Before), state = "staged" };
     }
 
     static void Refused(UpdateStore store) {
@@ -117,21 +117,21 @@ internal static class UpdateStoreChecks {
         var b = new UpdateStore(queue,Path.Combine(root,"machine"));
         var start = new ProcessStartInfo();
         a.ConfigureNotice(start);
-        string first = start.EnvironmentVariables["KELVAROQ_NOTICE_FILE"];
+        string first = start.EnvironmentVariables["OCEANBAY_NOTICE_FILE"];
         b.ConfigureNotice(start);
-        string second = start.EnvironmentVariables["KELVAROQ_NOTICE_FILE"];
+        string second = start.EnvironmentVariables["OCEANBAY_NOTICE_FILE"];
         Check(first == a.NoticePath && second == b.NoticePath && first != second,"notice crossed copies");
         LeftNotice(a,After);
         LeftNotice(b,After);
         b.ClearNotice(After);
         a.ClearNotice(Before);
         Check(File.Exists(first) && !File.Exists(second),"foreign notice removed");
-        const string option = "KELVAROQ_COPY_NOTICES";
+        const string option = "OCEANBAY_COPY_NOTICES";
         string previous = Environment.GetEnvironmentVariable(option);
         try {
             Environment.SetEnvironmentVariable(option,"0");
             b.ConfigureNotice(start);
-            Check(start.EnvironmentVariables["KELVAROQ_NOTICES"] == "0","shared notice fallback");
+            Check(start.EnvironmentVariables["OCEANBAY_NOTICES"] == "0","shared notice fallback");
         } finally { Environment.SetEnvironmentVariable(option,previous); }
         Console.WriteLine("updateSignals: separate files OK");
     }
@@ -143,7 +143,7 @@ internal static class UpdateStoreChecks {
 
 
     internal static void LegacyNotice(string root) {
-        const string option = "KELVAROQ_LEGACY_NOTICE";
+        const string option = "OCEANBAY_LEGACY_NOTICE";
         string saved = Environment.GetEnvironmentVariable(option);
         try {
             foreach (bool all in new[]{false,true}) {
@@ -205,7 +205,7 @@ internal static class UpdateStoreChecks {
         record.state = "applied";
         File.WriteAllText(journal,Files.Json.Serialize(record));
         Check(!b.TakeMinimized(After,now) && !a.TakeMinimized(Before,now) && File.Exists(mark),"foreign restart");
-        const string option = "KELVAROQ_LEGACY_MINIMIZED";
+        const string option = "OCEANBAY_LEGACY_MINIMIZED";
         string previous = Environment.GetEnvironmentVariable(option);
         try {
             Environment.SetEnvironmentVariable(option,"0");
@@ -228,7 +228,7 @@ internal static class UpdateStoreChecks {
             Scoped(Path.Combine(work,"new"),first,second);
             Legacy(Path.Combine(work,"old"),first,second);
         }
-        const string option = "KELVAROQ_UPDATE_ISOLATION";
+        const string option = "OCEANBAY_UPDATE_ISOLATION";
         string previous = Environment.GetEnvironmentVariable(option);
         try {
             var store = new UpdateStore(Path.Combine(root,"disabled"),Path.Combine(root,"single"));

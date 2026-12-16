@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliPromiseChecks {
     const string Token = "OUTSIDE-TOKEN", Owner = "0123456789abcdef0123456789abcdef";
     static string suite;
@@ -112,22 +112,22 @@ internal static class CliPromiseChecks {
         Need(badName == null || (Run(badName,home) == Cli.Usage && asked == null),"a name that is not one refused before the question");
 
         asked = null;
-        string saved = Environment.GetEnvironmentVariable("KELVAROQ_CLI_PROFILE_CHANGES");
+        string saved = Environment.GetEnvironmentVariable("OCEANBAY_CLI_PROFILE_CHANGES");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_CLI_PROFILE_CHANGES","0");
-            Need(Run(AgentReq("profile","delete","Fast"),home) == Cli.Refused && asked == null && File.Exists(fileOf("Fast")),"KELVAROQ_CLI_PROFILE_CHANGES=0: refused before the question");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_CLI_PROFILE_CHANGES",saved); }
-        string mcp = Environment.GetEnvironmentVariable("KELVAROQ_MCP");
+            Environment.SetEnvironmentVariable("OCEANBAY_CLI_PROFILE_CHANGES","0");
+            Need(Run(AgentReq("profile","delete","Fast"),home) == Cli.Refused && asked == null && File.Exists(fileOf("Fast")),"OCEANBAY_CLI_PROFILE_CHANGES=0: refused before the question");
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_CLI_PROFILE_CHANGES",saved); }
+        string mcp = Environment.GetEnvironmentVariable("OCEANBAY_MCP");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP",null);
             Need(!AgentPolicy.Of(new Preferences()).Enabled,"the agents off for a new player");
             prefs.agentOn = false; prefs.Write(home);
             Need(Run(AgentReq("profile","delete","Fast"),home) == Cli.Refused && Cli.LastReason == "agent_disabled" && asked == null,"agents off: an agent's change refused before the question");
             prefs.agentOn = true; prefs.Write(home);
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP","0");
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP","0");
             Need(!AgentPolicy.Available && Run(AgentReq("profile","delete","Fast"),home) == Cli.Refused && Cli.LastReason == "agent_unavailable" && asked == null,
-                "KELVAROQ_MCP=0: closed, the player's saved choice included");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_MCP",mcp); }
+                "OCEANBAY_MCP=0: closed, the player's saved choice included");
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_MCP",mcp); }
         Need(File.Exists(fileOf("Fast")),"nothing deleted by the refused requests");
 
         var many = new AgentPolicy.Ask();
@@ -223,9 +223,9 @@ internal static class CliPromiseChecks {
         }
         string realHome = Path.Combine(root,"real-home"), linkedHome = Path.Combine(root,"linked-home");
         Directory.CreateDirectory(realHome);
-        Need(Junction(linkedHome,realHome),"could not stage the junction on the Kelvaroq folder");
+        Need(Junction(linkedHome,realHome),"could not stage the junction on the OceanBay folder");
         try {
-            Need(Confined.Root(linkedHome) == null,"a Kelvaroq folder that is a link has no root");
+            Need(Confined.Root(linkedHome) == null,"a OceanBay folder that is a link has no root");
             Need(Throws(() => Confined.WriteText(linkedHome,Path.Combine(linkedHome,"agent","w.json"),"w")) && Listing(realHome) == "","its writes refused, nothing behind it");
         } finally { Directory.Delete(linkedHome); }
         string other = home.Replace('\\','/').ToUpperInvariant();
@@ -274,7 +274,7 @@ internal static class CliPromiseChecks {
         Need(Junction(inner,far),"could not stage the inner junction");
         Need(Throws(() => Confined.DeleteTree(home,tree)) && Listing(far) == farBefore,"a folder with a link inside never removed through it");
         Directory.Delete(inner); Directory.Delete(tree);
-        Console.WriteLine(suite + ": every permitted folder and the command line's own sub-folders (profiles, jobs, backups, work, views, launch copies) a junction: no write, folder, delete, rename or read through them; the Kelvaroq folder a junction has no root; the same folder said otherwise is one root; hard links and symbolic links never read nor written through, a missing target never made, the engine's files put back without writing through one; no tree removed through a link");
+        Console.WriteLine(suite + ": every permitted folder and the command line's own sub-folders (profiles, jobs, backups, work, views, launch copies) a junction: no write, folder, delete, rename or read through them; the OceanBay folder a junction has no root; the same folder said otherwise is one root; hard links and symbolic links never read nor written through, a missing target never made, the engine's files put back without writing through one; no tree removed through a link");
     }
 }
 }

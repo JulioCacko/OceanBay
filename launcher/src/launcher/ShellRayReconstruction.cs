@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
-    const string RrVariable = "KELVAROQ_DLSS_RR";
+    const string RrVariable = "OCEANBAY_DLSS_RR";
 
     static bool? ForcedReconstruction(string value) {
         switch ((value ?? "").Trim()) {
@@ -28,7 +28,7 @@ internal sealed partial class Shell {
     }
 
     void RayReconstructionRow(Panel card,GraphicsSettings g,bool edit,bool dlss,bool titleAa,Dictionary<string,object> caps) {
-        if (!dlss || Environment.GetEnvironmentVariable("KELVAROQ_DLSS_RR_UI") == "0") return;
+        if (!dlss || Environment.GetEnvironmentVariable("OCEANBAY_DLSS_RR_UI") == "0") return;
         var report = caps == null || CapabilitiesStale() ? null : caps.Get("ray_reconstruction") as Dictionary<string,object>;
         string last = report == null ? null : report.Get("locked_id") as string;
         bool model = NvidiaFiles.Enabled ? NvidiaState(NvidiaFiles.RayReconstruction) != NvidiaFiles.State.Missing

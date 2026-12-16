@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class UpdateStore {
     internal string NoticePath { get { return Path.Combine(Root,"notice.json"); } }
     internal string MinimizedPath { get { return Path.Combine(Root,"start-minimized"); } }
 
-    static bool Notices { get { return Enabled && Product.Enabled("KELVAROQ_COPY_NOTICES"); } }
+    static bool Notices { get { return Enabled && Product.Enabled("OCEANBAY_COPY_NOTICES"); } }
 
     internal void ConfigureNotice(ProcessStartInfo start) {
-        start.EnvironmentVariables["KELVAROQ_NOTICE_FILE"] = NoticePath;
-        if (!Notices) start.EnvironmentVariables["KELVAROQ_NOTICES"] = "0";
+        start.EnvironmentVariables["OCEANBAY_NOTICE_FILE"] = NoticePath;
+        if (!Notices) start.EnvironmentVariables["OCEANBAY_NOTICES"] = "0";
     }
 
     internal void ClearNotice(string current) {
@@ -30,7 +30,7 @@ internal sealed partial class UpdateStore {
         try {
             string file = MinimizedPath;
             if (!File.Exists(file)) {
-                if (!Product.Enabled("KELVAROQ_LEGACY_MINIMIZED")) return false;
+                if (!Product.Enabled("OCEANBAY_LEGACY_MINIMIZED")) return false;
                 file = Path.Combine(common,"start-minimized");
                 if (!File.Exists(file)) return false;
                 var shared = Read(true);

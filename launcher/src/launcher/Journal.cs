@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class JournalLine {
     public string Time { get; set; }
     public string LevelLabel { get; set; }
@@ -67,7 +67,7 @@ internal sealed class JournalSession {
             notedDone = StartDone;
         } else text = stage == "loading" ? Words("phaseLoading","Loading the world") : Words("journalRunning","In game");
         notedStage = stage;
-        return new JournalLine { Time = DateTime.Now.ToString("HH:mm:ss",CultureInfo.InvariantCulture), Level = "info", Source = "kelvaroq", FullSource = "kelvaroq",
+        return new JournalLine { Time = DateTime.Now.ToString("HH:mm:ss",CultureInfo.InvariantCulture), Level = "info", Source = "oceanbay", FullSource = "oceanbay",
             Text = text, Important = true, Noisy = false };
     }
     string Words(string key,string english,params object[] args) { return Say != null ? Say(key,args) : String.Format(CultureInfo.InvariantCulture,english,args); }
@@ -88,8 +88,8 @@ internal sealed class JournalSession {
 
     internal void Push(string raw) {
         if (raw == null) return;
-        if (raw == "kelvaroq-state anti-lag on") AntiLagActive = true;
-        else if (raw == "kelvaroq-state anti-lag off") AntiLagActive = false;
+        if (raw == "oceanbay-state anti-lag on") AntiLagActive = true;
+        else if (raw == "oceanbay-state anti-lag off") AntiLagActive = false;
         if (worldAt == 0 && raw.IndexOf("world curtain: ",StringComparison.Ordinal) >= 0 &&
             (raw.IndexOf("first frame came",StringComparison.Ordinal) >= 0 || raw.IndexOf("world curtain: down",StringComparison.Ordinal) >= 0))
             System.Threading.Interlocked.CompareExchange(ref worldAt,DateTime.UtcNow.Ticks,0);
@@ -142,7 +142,7 @@ internal static class Journal {
     internal static string Clean(string raw) { return Ansi.Replace(raw ?? "","").TrimEnd(); }
 
     internal static bool State(string raw,JournalSession s) {
-        if (!raw.StartsWith("kelvaroq-state ",StringComparison.Ordinal)) return false;
+        if (!raw.StartsWith("oceanbay-state ",StringComparison.Ordinal)) return false;
         var words = raw.Substring(15).Trim().Split(' ');
         int a, b;
         switch (words[0]) {
@@ -198,7 +198,7 @@ internal static class Journal {
     internal static string Short(string target) {
         var parts = target.Split(new[]{"::"},StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return target;
-        string crate = parts[0].StartsWith("kelvaroq_",StringComparison.Ordinal) ? parts[0].Substring(9) : parts[0];
+        string crate = parts[0].StartsWith("oceanbay_",StringComparison.Ordinal) ? parts[0].Substring(9) : parts[0];
         string last = parts[parts.Length - 1];
         return (parts.Length == 1 ? crate : crate + " · " + last).Replace('_',' ');
     }

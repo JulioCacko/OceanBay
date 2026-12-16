@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class OutputShapes {
     internal static readonly string[] Shapes = {"16:9","screen","21:9","32:9"};
     internal static readonly string[] WideUis = {"edges","centered"};
@@ -58,7 +58,7 @@ internal static partial class OutputShapes {
     static bool SameShape(int w,int h,int a,int b) { return Within(w,h,a,b,0.01); }
     static bool Within(int w,int h,int a,int b,double tolerance) { double x = (double)w * b, y = (double)a * h; return Math.Abs(x - y) <= tolerance * y; }
     const double SnapTolerance = 0.03;
-    internal static bool SnapWanted() { return (Environment.GetEnvironmentVariable("KELVAROQ_SHAPE_SNAP") ?? "") != "0"; }
+    internal static bool SnapWanted() { return (Environment.GetEnvironmentVariable("OCEANBAY_SHAPE_SNAP") ?? "") != "0"; }
     internal static int[] ImposedOutput(int a,int b,int w,int h,bool snap) {
         var near = snap && w > 0 && h > 0 && Within(w,h,a,b,SnapTolerance) ? ScreenOutput(w,h) : null;
         return near ?? ScreenOutput(a,b);
@@ -87,7 +87,7 @@ internal static partial class OutputShapes {
     }
     internal static void SetWideUi(GraphicsSettings g,string word) { g.SetDisplay("wide_ui",WideUis.Contains(word) ? word : null); }
     internal static bool WideUiApplies(string shape,int monitorWidth,int monitorHeight) { return ShapeOutput(shape,monitorWidth,monitorHeight) != null; }
-    internal static bool WideLinesWanted() { return (Environment.GetEnvironmentVariable("KELVAROQ_WIDE_LINES") ?? "").Trim() != "0"; }
+    internal static bool WideLinesWanted() { return (Environment.GetEnvironmentVariable("OCEANBAY_WIDE_LINES") ?? "").Trim() != "0"; }
     internal static int? LinesOf(GraphicsSettings g) {
         object v = g.DisplayValue("lines");
         if (v == null || v is string || v is bool) return null;
@@ -123,10 +123,10 @@ internal static partial class OutputShapes {
     }
     internal const string TitleScaleDefault = "2/3";
     internal static string TitleScaleFor(string console) { return console == "series-x" ? "1/1" : TitleScaleDefault; }
-    internal const string TitleAaVariable = "KELVAROQ_X_TITLE_AA";
+    internal const string TitleAaVariable = "OCEANBAY_X_TITLE_AA";
     internal static bool TitleAa(GraphicsSettings g,string console,bool dlssByDefault) {
         string asked = (Environment.GetEnvironmentVariable(TitleAaVariable) ?? "").Trim();
-        if (asked.Length == 0 && Product.Enabled("KELVAROQ_RESPECT_DLAA")) return false;
+        if (asked.Length == 0 && Product.Enabled("OCEANBAY_RESPECT_DLAA")) return false;
         if (asked == "0" || console == "series-s") return false;
         string up = g.Upscaler == GraphicsSettings.Auto || g.Upscaler == null ? (dlssByDefault ? "dlss" : null) : g.Upscaler;
         if (g.DlssMode != "dlaa") return false;

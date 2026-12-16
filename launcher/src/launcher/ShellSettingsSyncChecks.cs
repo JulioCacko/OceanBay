@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void SharedSyncPackage(string folder) {
         foreach (var name in new[]{"streamline","xess","fsr"})
@@ -110,19 +110,19 @@ internal sealed partial class Shell {
         need(Logical(row(view,generator)).OfType<TextBlock>().Any(t => (t.ToolTip as string) == view.T("whenNext")),"XeSS chosen: the generator's clock");
 
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_UPSCALER","xess");
-            Environment.SetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR","XeSS");
+            Environment.SetEnvironmentVariable("OCEANBAY_UPSCALER","xess");
+            Environment.SetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR","XeSS");
             view.lastPageFailure = null; view.RefreshSection();
             built(view,"Upscaling with the variables");
-            need(says(upscaler,"KELVAROQ_UPSCALER = XeSS") && says(generator,"KELVAROQ_FRAME_GENERATOR = XeSS"),"the variables' XeSS named on their rows");
+            need(says(upscaler,"OCEANBAY_UPSCALER = XeSS") && says(generator,"OCEANBAY_FRAME_GENERATOR = XeSS"),"the variables' XeSS named on their rows");
             need(Logical(row(view,upscaler)).OfType<Border>().Any(b => NameOf(b) == upscaler && !b.IsEnabled)
                 && Logical(row(view,generator)).OfType<Border>().Any(b => NameOf(b) == generator && !b.IsEnabled),"both rows locked");
         } finally {
-            Environment.SetEnvironmentVariable("KELVAROQ_UPSCALER",null);
-            Environment.SetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPSCALER",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR",null);
         }
 
-        view.demoCapabilities = Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"kelvaroq-capabilities\",\"version\":1,\"upscalers\":{"
+        view.demoCapabilities = Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"oceanbay-capabilities\",\"version\":1,\"upscalers\":{"
             + "\"dlss\":{\"available\":false,\"reason\":\"no RTX card\",\"reason_id\":null,\"version\":null},"
             + "\"fsr\":{\"available\":null,\"reason\":null,\"reason_id\":\"not_asked\",\"version\":null},"
             + "\"xess\":{\"available\":true,\"reason\":null,\"reason_id\":null,\"version\":\"3.0.2\"}},"
@@ -162,9 +162,9 @@ internal sealed partial class Shell {
         sample["available"] = true;
         sample["state"] = "invalid";
         need(EngineOffer.AntiLagState(view.demoCapabilities,false) == null,"unknown SDK state");
-        string previous = Environment.GetEnvironmentVariable("KELVAROQ_ANTILAG2_STATUS");
+        string previous = Environment.GetEnvironmentVariable("OCEANBAY_ANTILAG2_STATUS");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_ANTILAG2_STATUS",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_ANTILAG2_STATUS",null);
             string prefix = view.M("menu.antilag.sample") + " · ";
             sample["state"] = "on";
             view.RefreshSection();
@@ -181,13 +181,13 @@ internal sealed partial class Shell {
                 bool locked = state == "failed" || state == "unavailable" || state == "bypassed";
                 need(toggle.IsEnabled == !locked && toggle.IsChecked == !locked && view.demoGraphics.AntiLag,"SDK control " + state);
             }
-            Environment.SetEnvironmentVariable("KELVAROQ_ANTILAG2_STATUS","0");
+            Environment.SetEnvironmentVariable("OCEANBAY_ANTILAG2_STATUS","0");
             sample["available"] = true; sample["state"] = "on"; sample["reason_id"] = null;
             view.RefreshSection();
             need(row(view,antiLag) != null && !says(antiLag,prefix),"SDK status hidden");
             Console.WriteLine("Anti-Lag 2 SDK samples checked");
         } finally {
-            Environment.SetEnvironmentVariable("KELVAROQ_ANTILAG2_STATUS",previous);
+            Environment.SetEnvironmentVariable("OCEANBAY_ANTILAG2_STATUS",previous);
         }
         sample.Remove("state");
         view.hardware = Hardware.Sample();

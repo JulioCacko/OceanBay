@@ -11,7 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static Action<ProcessStartInfo> LaunchProbe;
     internal static Func<HardwareCheck> CommitRowProbe;
@@ -100,8 +100,8 @@ internal sealed partial class Shell {
                     Action lay = delegate { for (int pass = 0; pass < 2; pass++) { shell.root.Measure(size); shell.root.Arrange(new Rect(size)); shell.root.UpdateLayout(); } };
                     lay();
                     if (crashed) shell.ShowReport(new Crash { Game = p.library[0], Code = 1, EngineCode = 4, Cause = "device-removed",
-                        Summary = "device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG)", Engine = "kelvaroq 0.1.0 f962b38e",
-                        ReportPath = @"%APPDATA%\Kelvaroq\crash-20261128-101500.txt", Duration = TimeSpan.FromMinutes(42), Detail = Demo.LogTail.Last() });
+                        Summary = "device removed: the graphics card stopped answering (DXGI_ERROR_DEVICE_HUNG)", Engine = "oceanbay 0.1.0 f962b38e",
+                        ReportPath = @"%APPDATA%\OceanBay\crash-20261128-101500.txt", Duration = TimeSpan.FromMinutes(42), Detail = Demo.LogTail.Last() });
                     else shell.ShowReport(null,true);
                     lay();
                     string where = lang + " " + size.Width + "x" + size.Height + (crashed ? " crash report" : " report an issue");
@@ -320,14 +320,14 @@ internal sealed partial class Shell {
             var wrong = new List<string>();
             var keys = env.Keys.Cast<string>().Where(k => k.StartsWith("benchmark_",StringComparison.OrdinalIgnoreCase)).Select(k => k.ToUpperInvariant()).ToList();
             if (keys.Count > 0) wrong.Add(keys.Count + " BENCHMARK_* variable(s)" + (keys.Contains("BENCHMARK_SHVI_ROOT") ? ", BENCHMARK_SHVI_ROOT among them" : ""));
-            if (!String.Equals(env["KELVAROQ_DATA_DIR"],p.ActiveData,StringComparison.OrdinalIgnoreCase))
-                wrong.Add("KELVAROQ_DATA_DIR " + (env["KELVAROQ_DATA_DIR"] != null && env["KELVAROQ_DATA_DIR"].IndexOf(Path.DirectorySeparatorChar + "benchmarks" + Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase) >= 0
-                    ? "is the benchmark's save copy" : "= " + env["KELVAROQ_DATA_DIR"]));
-            if (env["KELVAROQ_LOAD_DLLS"] != String.Join(";",hooks)) wrong.Add("KELVAROQ_LOAD_DLLS " + (env["KELVAROQ_LOAD_DLLS"] != null && env["KELVAROQ_LOAD_DLLS"].IndexOf("shvi_core.dll",StringComparison.OrdinalIgnoreCase) >= 0
-                ? "has the benchmark's hook after the player's" : "= " + (env["KELVAROQ_LOAD_DLLS"] ?? "(unset)")));
-            if (env["KELVAROQ_MODS"] != "loose.dll") wrong.Add("KELVAROQ_MODS = " + (env["KELVAROQ_MODS"] ?? "(unset)"));
-            foreach (var k in new[]{"KELVAROQ_KEYS_FILE","KELVAROQ_FRAME_FILE"}) if (env.ContainsKey(k)) wrong.Add(k + " set (the benchmark's)");
-            if (env["KELVAROQ_KEYS"] == "10:Enter") wrong.Add("KELVAROQ_KEYS = 10:Enter (the benchmark's)");
+            if (!String.Equals(env["OCEANBAY_DATA_DIR"],p.ActiveData,StringComparison.OrdinalIgnoreCase))
+                wrong.Add("OCEANBAY_DATA_DIR " + (env["OCEANBAY_DATA_DIR"] != null && env["OCEANBAY_DATA_DIR"].IndexOf(Path.DirectorySeparatorChar + "benchmarks" + Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "is the benchmark's save copy" : "= " + env["OCEANBAY_DATA_DIR"]));
+            if (env["OCEANBAY_LOAD_DLLS"] != String.Join(";",hooks)) wrong.Add("OCEANBAY_LOAD_DLLS " + (env["OCEANBAY_LOAD_DLLS"] != null && env["OCEANBAY_LOAD_DLLS"].IndexOf("shvi_core.dll",StringComparison.OrdinalIgnoreCase) >= 0
+                ? "has the benchmark's hook after the player's" : "= " + (env["OCEANBAY_LOAD_DLLS"] ?? "(unset)")));
+            if (env["OCEANBAY_MODS"] != "loose.dll") wrong.Add("OCEANBAY_MODS = " + (env["OCEANBAY_MODS"] ?? "(unset)"));
+            foreach (var k in new[]{"OCEANBAY_KEYS_FILE","OCEANBAY_FRAME_FILE"}) if (env.ContainsKey(k)) wrong.Add(k + " set (the benchmark's)");
+            if (env["OCEANBAY_KEYS"] == "10:Enter") wrong.Add("OCEANBAY_KEYS = 10:Enter (the benchmark's)");
             if (s.Arguments.IndexOf("benchmark",StringComparison.OrdinalIgnoreCase) >= 0) wrong.Add("the command line names a benchmark");
             if (env[SessionEnd.RelaunchEnv] != "1") wrong.Add(SessionEnd.RelaunchEnv + " = " + (env[SessionEnd.RelaunchEnv] ?? "(unset)"));
             return wrong.Count == 0 ? null : String.Join("; ",wrong);
@@ -374,11 +374,11 @@ internal sealed partial class Shell {
             if (String.IsNullOrEmpty(run)) return "no BENCHMARK_SHVI_ROOT";
             string hook = Path.Combine(run,"shvi","shvi_core.dll");
             var wrong = new List<string>();
-            string dlls = env["KELVAROQ_LOAD_DLLS"] ?? "";
+            string dlls = env["OCEANBAY_LOAD_DLLS"] ?? "";
             if (dlls != hook) wrong.Add(hooks.All(h => dlls.IndexOf(h,StringComparison.OrdinalIgnoreCase) >= 0)
-                ? "KELVAROQ_LOAD_DLLS has the player's " + hooks.Length + " hooks before the benchmark's (the tester's case)" : "KELVAROQ_LOAD_DLLS = " + dlls);
-            if (env.ContainsKey("KELVAROQ_MODS")) wrong.Add("KELVAROQ_MODS = " + env["KELVAROQ_MODS"] + " (the player's mods in the measure)");
-            if (!String.Equals(env["KELVAROQ_DATA_DIR"],Path.Combine(run,"data"),StringComparison.OrdinalIgnoreCase)) wrong.Add("KELVAROQ_DATA_DIR = " + env["KELVAROQ_DATA_DIR"]);
+                ? "OCEANBAY_LOAD_DLLS has the player's " + hooks.Length + " hooks before the benchmark's (the tester's case)" : "OCEANBAY_LOAD_DLLS = " + dlls);
+            if (env.ContainsKey("OCEANBAY_MODS")) wrong.Add("OCEANBAY_MODS = " + env["OCEANBAY_MODS"] + " (the player's mods in the measure)");
+            if (!String.Equals(env["OCEANBAY_DATA_DIR"],Path.Combine(run,"data"),StringComparison.OrdinalIgnoreCase)) wrong.Add("OCEANBAY_DATA_DIR = " + env["OCEANBAY_DATA_DIR"]);
             if (env[SessionEnd.RelaunchEnv] != "1") wrong.Add(SessionEnd.RelaunchEnv + " = " + (env[SessionEnd.RelaunchEnv] ?? "(unset)"));
             return wrong.Count == 0 ? null : String.Join("; ",wrong);
         });
@@ -1506,7 +1506,7 @@ internal sealed partial class Shell {
             };
 
             string rr = shell.M("menu.dlss_rr");
-            bool reconstruction = Environment.GetEnvironmentVariable("KELVAROQ_DLSS_RR_UI") != "0";
+            bool reconstruction = Environment.GetEnvironmentVariable("OCEANBAY_DLSS_RR_UI") != "0";
             Action<string,List<string>> checkModel = (what,rows) => {
                 int at = rows.IndexOf(model);
                 need(at >= 0 && rows.Count(name => name == model) == 1 && rows.Count(name => name == rr) == (reconstruction ? 1 : 0)

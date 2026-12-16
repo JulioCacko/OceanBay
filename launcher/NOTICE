@@ -1,3 +1,12 @@
+OceanBay — Copyright (C) 2026 the OceanBay contributors.
+
+OceanBay is a modified version of Kelvaroq, used as its base (Kelvaroq 0.3.1-test.46):
+logic, launcher and design language were adapted from it under the GNU General Public
+License v3.0 or later. The original work remains Copyright (C) 2026 the Kelvaroq
+contributors. The notice below is preserved as GPL-3.0 requires, including the
+section 7(e) terms on the Kelvaroq name, logo and visual identity: OceanBay does not
+use them.
+
 Kelvaroq — Copyright (C) 2026 the Kelvaroq contributors. Licensed under the GNU General Public License v3.0 or later (see LICENSE).
 
 This notice covers the Kelvaroq engine, the Kelvaroq launcher and the binary

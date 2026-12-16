@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Confined {
     internal static readonly string[] Permitted = {"benchmarks","sessions","games","presets","agent","cli"};
     internal const string Work = "cli\\work";
@@ -240,7 +240,7 @@ internal static class Confined {
             return held;
         } catch { held.Dispose(); throw; }
     }
-    internal static bool CanCreate { get { return Product.Enabled("KELVAROQ_CLI_CREATE_DIRS"); } }
+    internal static bool CanCreate { get { return Product.Enabled("OCEANBAY_CLI_CREATE_DIRS"); } }
     internal static Held Make(string home,string folder) {
         return HoldPath(home,folder,CanCreate);
     }

@@ -7,7 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void CheckTabs(bool ok,string what) {
         if (!ok) throw new InvalidOperationException("settingsTabs: " + what);

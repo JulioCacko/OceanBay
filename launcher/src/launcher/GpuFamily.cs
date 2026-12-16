@@ -3,7 +3,7 @@
 using System;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class GpuFamily {
     internal static int Series(int engine,int? device,string name) {
         if (engine >= 20) return engine;

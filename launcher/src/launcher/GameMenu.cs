@@ -9,7 +9,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class MenuSetting {
     internal string Key, Label, About, When, Env;
     internal int Page;
@@ -38,7 +38,7 @@ internal static partial class GameMenu {
         }
     }
     internal static readonly string[] Sections = {"pacing","graph","cpu","gpu","memory","config","pools"};
-    internal const string BandSwitch = "KELVAROQ_F9_BAND";
+    internal const string BandSwitch = "OCEANBAY_F9_BAND";
     internal static bool BandEnabled { get { return Product.Enabled(BandSwitch); } }
 
     internal static bool SimpleTopCenter(string home) {

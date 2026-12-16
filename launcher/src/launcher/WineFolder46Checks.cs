@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void WineFolder46Checks(string root) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("wineFolder46: " + what); };

@@ -9,12 +9,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Pub46Checks {
     static void Need(string suite,bool ok,string what) { if (!ok) throw new InvalidOperationException(suite + ": " + what); }
 
     internal sealed class Keys {
-        internal readonly byte[] Seed = SHA256.Create().ComputeHash(Encoding.ASCII.GetBytes("kelvaroq public channel self-test key"));
+        internal readonly byte[] Seed = SHA256.Create().ComputeHash(Encoding.ASCII.GetBytes("oceanbay public channel self-test key"));
         internal readonly byte[] Pq = PqNative.NewIdentity();
         internal readonly string PqPublic;
         internal Keys() {
@@ -54,7 +54,7 @@ internal static class Pub46Checks {
             if (blobs != null) blobs[sha] = blob;
             files.Add(new Dictionary<string,object> { {"path",pair.Key}, {"size",(long)pair.Value.Length}, {"sha256",sha}, {"blob_size",(long)blob.Length} });
         }
-        var manifest = new Dictionary<string,object> { {"format",1}, {"product","kelvaroq"}, {"channel","testers"}, {"version",version},
+        var manifest = new Dictionary<string,object> { {"format",1}, {"product","oceanbay"}, {"channel","testers"}, {"version",version},
             {"sequence",sequence}, {"published","2026-12-15T00:00:00Z"}, {"expires","2099-01-01T00:00:00Z"}, {"rollout",100},
             {"notes",new Dictionary<string,string> { {"en","Public channel self-test"} }}, {"files",files} };
         return Encoding.UTF8.GetBytes(Files.Json.Serialize(manifest));
@@ -72,11 +72,11 @@ internal static class Pub46Checks {
     internal static byte[] Pq1(byte[] payload,Keys keys) {
         return PqNative.Sign(keys.Pq,Encoding.ASCII.GetBytes("kvupd-pq1\0").Concat(payload).ToArray());
     }
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
     internal static byte[] DesktopProgram(int seed) {
         var head = new byte[4096];
         new Random(seed).NextBytes(head);
-        head = head.Concat(Encoding.ASCII.GetBytes("KELVAROQ-BUILD-PQ1[" + new string(' ',TesterField.Size) + "]KV-END")).ToArray();
+        head = head.Concat(Encoding.ASCII.GetBytes("OCEANBAY-BUILD-PQ1[" + new string(' ',TesterField.Size) + "]KV-END")).ToArray();
         return head.Concat(Encoding.ASCII.GetBytes("end of the program")).ToArray();
     }
     internal static string Claim(char c,string version = Older) {
@@ -88,23 +88,23 @@ internal static class Pub46Checks {
     static string PersonalClaim { get { return Claim('a'); } }
     internal static void Kept(string root) {
         const string suite = "keptPub46";
-        Need(suite,PqNative.Available,"kelvaroq_pq.dll beside the launcher, ABI 1");
+        Need(suite,PqNative.Available,"oceanbay_pq.dll beside the launcher, ABI 1");
         var keys = new Keys();
-        using (new Saved("KELVAROQ_UPDATE_TEST_KEY","KELVAROQ_UPDATE_TEST_KEY_PQ1",KeptVersion.Switch)) {
+        using (new Saved("OCEANBAY_UPDATE_TEST_KEY","OCEANBAY_UPDATE_TEST_KEY_PQ1",KeptVersion.Switch)) {
             string updates = Path.Combine(root,"keptpub46-updates"), install = Path.Combine(root,"keptpub46-install");
             Updater.RootForTests = updates;
             UpdateKeys.TestKeysForTests = true;
             Changelog.ChannelForTests = "testers";
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",keys.Classical);
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY_PQ1",keys.PqPublic);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",keys.Classical);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY_PQ1",keys.PqPublic);
             Environment.SetEnvironmentVariable(KeptVersion.Switch,null);
             Need(suite,KeptVersion.Enabled && UpdateKeys.Trusted().ContainsKey("pub46"),"the tests' keys, the kept version on");
 
             var program = DesktopProgram(45);
             var content = new Dictionary<string,byte[]>(StringComparer.Ordinal) {
                 {"OceanBay.exe",Encoding.UTF8.GetBytes("kept main " + Older)},
-                {"kelvaroq-desktop.exe",program},
-                {UpdateManifest.FileList,Encoding.UTF8.GetBytes("{\"format\":1,\"files\":[\"OceanBay.exe\",\"kelvaroq-desktop.exe\"]}")} };
+                {"oceanbay-desktop.exe",program},
+                {UpdateManifest.FileList,Encoding.UTF8.GetBytes("{\"format\":1,\"files\":[\"OceanBay.exe\",\"oceanbay-desktop.exe\"]}")} };
             byte[] payload = Manifest(Older,45,content,null);
             string personal = Channel(payload,keys,true,Pq1(payload,keys),PersonalClaim);
             string folder = KeptVersion.FolderOf(Directory.CreateDirectory(install).FullName,Older);
@@ -114,7 +114,7 @@ internal static class Pub46Checks {
                 Directory.CreateDirectory(Path.GetDirectoryName(file));
                 File.WriteAllBytes(file,pair.Value);
             }
-            string desktop = Path.Combine(files,"kelvaroq-desktop.exe");
+            string desktop = Path.Combine(files,"oceanbay-desktop.exe");
             TesterField.Install(desktop,Claim('b'));
             string read;
             Need(suite,Updater.HashFile(desktop) != Sha(program) && TesterField.BlankHash(desktop,out read) == Sha(program) && read == Claim('b'),

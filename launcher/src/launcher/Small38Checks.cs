@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void Small38Checks(string root) {
         UiContext();
@@ -28,7 +28,7 @@ internal sealed partial class Shell {
             + " base " + t.AdvisedBase.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture);
         Func<IEnumerable<TuneChange>,string> keys = list => String.Join(",",list.Select(c => c.Key + "=" + c.Picked + (c.Proposal ? "?" : "")));
         Func<double,FrameGen> measure = median => FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>(
-            "{\"format\":\"kelvaroq-capabilities\",\"measured_with\":{\"segment_since_s\":600,\"seconds\":600,\"base_fps\":{\"median\":"
+            "{\"format\":\"oceanbay-capabilities\",\"measured_with\":{\"segment_since_s\":600,\"seconds\":600,\"base_fps\":{\"median\":"
             + median.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"low_1pct\":18,\"run_average\":" + median.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + "},\"console\":\"series-s\",\"upscaler\":{\"running\":\"dlss\",\"mode\":\"quality\",\"custom_percent\":null,\"scale\":0.667},"
             + "\"render\":{\"width\":1280,\"height\":720,\"from\":\"dlss_feature\"},\"output\":{\"width\":1920,\"height\":1080},\"frame_generation\":null,"

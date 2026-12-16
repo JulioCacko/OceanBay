@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void FgAuto46Checks(string root) {
         UiContext();
@@ -50,7 +50,7 @@ internal sealed partial class Shell {
             Environment.SetEnvironmentVariable(FgAutoReset.Switch,"0");
             int reset = FgAutoReset.Run(home,p,out changed);
             need(reset == 0 && !changed && !p.fgAutoReset && p.fgAutoPending == null && Equals(read(fileOf(on)).Get(FgAuto.Field),true),
-                "M4 KELVAROQ_FG_AUTO_RESET=0: nothing written, nothing marked");
+                "M4 OCEANBAY_FG_AUTO_RESET=0: nothing written, nothing marked");
             Environment.SetEnvironmentVariable(FgAutoReset.Switch,null);
 
             using (new FileStream(fileOf(on),FileMode.Open,FileAccess.ReadWrite,FileShare.None)) {
@@ -96,7 +96,7 @@ internal sealed partial class Shell {
             need(w.fgAutoReset && w.fgAutoPending == null && Equals(read(GraphicsSettings.PathIn(window)).Get(FgAuto.Field),false),"M5 the start resets and marks");
         } finally { Environment.SetEnvironmentVariable(FgAutoReset.Switch,variableBefore); }
         Console.WriteLine("fgAuto46: off without the key; PS5 Pro x2 without it; reset once in the launcher's file and each game's (true to false, the recommended block"
-            + " without it, the others byte for byte), a held file tried again, KELVAROQ_FG_AUTO_RESET=0 nothing; the player's choice and a later game kept;"
+            + " without it, the others byte for byte), a held file tried again, OCEANBAY_FG_AUTO_RESET=0 nothing; the player's choice and a later game kept;"
             + " the window's start resets and marks");
     }
 }

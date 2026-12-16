@@ -13,7 +13,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void AgentStaChecks(string root,Action<bool,string> need) {
         var failed = new List<string>();
@@ -21,10 +21,10 @@ internal sealed partial class Shell {
             var start = new ProcessStartInfo(typeof(Shell).Assembly.Location,"--self-test " + suite) {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
             };
-            start.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] = Directory.CreateDirectory(Path.Combine(root,suite)).FullName;
-            start.EnvironmentVariables["KELVAROQ_TEST_HEADLESS"] = "1";
-            start.EnvironmentVariables["KELVAROQ_LAUNCHER_HARDWARE"] = "0";
-            start.EnvironmentVariables["KELVAROQ_LAUNCHER_UPDATES"] = "0";
+            start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = Directory.CreateDirectory(Path.Combine(root,suite)).FullName;
+            start.EnvironmentVariables["OCEANBAY_TEST_HEADLESS"] = "1";
+            start.EnvironmentVariables["OCEANBAY_LAUNCHER_HARDWARE"] = "0";
+            start.EnvironmentVariables["OCEANBAY_LAUNCHER_UPDATES"] = "0";
             if (suite == "agentStaDialog") start.EnvironmentVariables.Remove(AgentPolicy.StaSwitch);
             else start.EnvironmentVariables[AgentPolicy.StaSwitch] = suite == "agentStaLegacy" ? "0" : "1";
             using (var child = Process.Start(start)) {

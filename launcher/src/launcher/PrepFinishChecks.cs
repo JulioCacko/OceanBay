@@ -10,7 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void FinishNeed(bool ok,string reason) {
         if (!ok) throw new InvalidOperationException("prepFinish: " + reason);
@@ -44,7 +44,7 @@ function Wait-ForStep($step) {
 if ($env:FIXTURE_MODE -eq 'late') {
     [Console]::WriteLine('precompile 999 1000 0')
     Wait-ForStep 'save'
-    [IO.File]::WriteAllText($env:KELVAROQ_PRECOMPILE_PROGRESS,'{""phase"":""done""}')
+    [IO.File]::WriteAllText($env:OCEANBAY_PRECOMPILE_PROGRESS,'{""phase"":""done""}')
     Wait-ForStep 'counter'
 }
 if ($env:FIXTURE_MODE -eq 'short') { [Console]::WriteLine('precompile 999 1000 0'); exit 0 }
@@ -183,7 +183,7 @@ exit 0
         File.WriteAllText(Path.Combine(title,"MicrosoftGame.config"),
             "<Game><ExecutableList><Executable Name='title.exe' TargetDeviceFamily='Scarlett'/></ExecutableList></Game>");
         File.WriteAllText(path,"stand-in");
-        string[] keys = { PrepFinishState.Switch, WarmSnapshot.Switch, WarmRetry.Switch, "KELVAROQ_LAUNCHER_DIAGNOSTICS" };
+        string[] keys = { PrepFinishState.Switch, WarmSnapshot.Switch, WarmRetry.Switch, "OCEANBAY_LAUNCHER_DIAGNOSTICS" };
         var previous = keys.Select(k => Environment.GetEnvironmentVariable(k)).ToArray();
         bool quiet = NoWindowsNotice;
         try {

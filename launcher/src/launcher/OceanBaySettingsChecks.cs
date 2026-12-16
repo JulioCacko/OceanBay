@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class OceanBaySettingsChecks {
     internal static void Run(string root) {
         string source = Path.Combine(root,"settings.ini"), home = Path.Combine(root,"migrated");

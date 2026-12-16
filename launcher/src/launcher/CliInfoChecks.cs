@@ -10,7 +10,7 @@ using System.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliInfoChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("cliInfo: " + what); }
     static List<Dictionary<string,object>> Said(Func<int> run,out int code) {
@@ -65,13 +65,13 @@ internal static class CliInfoChecks {
         prefs.library.Add(game);
         prefs.Write(home);
         string titleHome = CliInfo.TitleHome(home,game); Directory.CreateDirectory(titleHome);
-        File.WriteAllText(Path.Combine(titleHome,"capabilities.json"),"{\"format\":\"kelvaroq-capabilities\",\"card\":{\"tier\":\"rtx50\"},\"driver_cache_views\":{\"dir\":\"D:\\\\Data\\\\x\"},\"note\":\"D:\\\\Games\\\\x.exe\"}");
+        File.WriteAllText(Path.Combine(titleHome,"capabilities.json"),"{\"format\":\"oceanbay-capabilities\",\"card\":{\"tier\":\"rtx50\"},\"driver_cache_views\":{\"dir\":\"D:\\\\Data\\\\x\"},\"note\":\"D:\\\\Games\\\\x.exe\"}");
         GraphicsSettings.Ensure(titleHome,"en");
         var gs = GraphicsSettings.LoadFile(GraphicsSettings.PathIn(titleHome));
         GameMenu.Choose(gs,GameMenu.Find("reflex"),"boost"); gs.Save(titleHome,"launcher");
         string run = Path.Combine(Benchmark.Runs(home),"20261209-120000"); Directory.CreateDirectory(run);
         Benchmark.Save(run,CliChecksResult(),null);
-        File.WriteAllText(Path.Combine(run,Benchmark.PlanFile),"{\"format\":\"kelvaroq-virage-plan\",\"version\":1,\"passes\":[{\"pass\":1,\"zone\":1},{\"pass\":2,\"zone\":2}]}");
+        File.WriteAllText(Path.Combine(run,Benchmark.PlanFile),"{\"format\":\"oceanbay-virage-plan\",\"version\":1,\"passes\":[{\"pass\":1,\"zone\":1},{\"pass\":2,\"zone\":2}]}");
         var csv = new System.Text.StringBuilder("elapsed_seconds,qpc_ticks,qpc_hz,swap_chain,frametime_ms,pass,phase,generated\n");
         for (int i = 0; i < 400; i++) {
             double ms = i == 150 ? 120 : i == 300 ? 60 : 16.6;
@@ -84,7 +84,7 @@ internal static class CliInfoChecks {
         string shots = Path.Combine(run,BenchCaptures.FolderName); Directory.CreateDirectory(shots);
         Jpeg(Path.Combine(shots,"zone1-12h-q1.jpg"),1920,1080);
         Jpeg(Path.Combine(shots,"zone2-22h-q3.jpg"),1920,1080);
-        File.WriteAllText(Path.Combine(shots,BenchCaptures.ManifestFile),"{\"format\":\"kelvaroq-bench-shots\",\"version\":1,\"shots\":[{\"file\":\"zone1-12h-q1.jpg\",\"zone\":1,\"pass\":1,\"checkpoint\":\"quarter\",\"hour\":12,\"width\":1920,\"height\":1080,\"bytes\":1000},"
+        File.WriteAllText(Path.Combine(shots,BenchCaptures.ManifestFile),"{\"format\":\"oceanbay-bench-shots\",\"version\":1,\"shots\":[{\"file\":\"zone1-12h-q1.jpg\",\"zone\":1,\"pass\":1,\"checkpoint\":\"quarter\",\"hour\":12,\"width\":1920,\"height\":1080,\"bytes\":1000},"
             + "{\"file\":\"zone2-22h-q3.jpg\",\"zone\":2,\"pass\":2,\"checkpoint\":\"three_quarters\",\"hour\":22,\"width\":1920,\"height\":1080,\"bytes\":1000},{\"file\":\"..\\\\..\\\\settings.jpg\",\"zone\":1}]}");
         string window = Path.Combine(Benchmark.Runs(home),WindowRun); Directory.CreateDirectory(window);
         Benchmark.Save(window,CliChecksResult(),null);
@@ -96,7 +96,7 @@ internal static class CliInfoChecks {
         string sweep = Path.Combine(Benchmark.Runs(home),"20261209-140000-sweep");
         Directory.CreateDirectory(Path.Combine(sweep,"step-1"));
         Benchmark.Save(Path.Combine(sweep,"step-1"),CliChecksResult(),null);
-        File.WriteAllText(Path.Combine(sweep,CliBench.SweepFile),"{\"format\":\"kelvaroq-cli-sweep\",\"version\":1,\"setting\":\"reflex\",\"started_utc\":\"2026-12-09T14:00:00Z\",\"result\":{\"status\":\"done\",\"game\":\"Stand-in\"}}");
+        File.WriteAllText(Path.Combine(sweep,CliBench.SweepFile),"{\"format\":\"oceanbay-cli-sweep\",\"version\":1,\"setting\":\"reflex\",\"started_utc\":\"2026-12-09T14:00:00Z\",\"result\":{\"status\":\"done\",\"game\":\"Stand-in\"}}");
         File.WriteAllText(Path.Combine(sweep,CliResults.MarksFile),"{\"origin\":\"agent\",\"automated\":true,\"sweep\":\"sweep:20261209-140000-sweep\"}");
         var schema = CliInfo.SchemaDoc();
         var events = (Dictionary<string,object>)schema["events"];
@@ -140,14 +140,14 @@ internal static class CliInfoChecks {
             AgentStore.ForgetHolder(home);
 
             docs = Said(() => CliInfo.Run(Parse("schema","--json"),home),out code);
-            Need(code == Cli.Ok && docs[0]["format"] as string == "kelvaroq-cli-schema" && ((ArrayList)docs[0]["reasons"]).Count == Cli.Reasons.Length
+            Need(code == Cli.Ok && docs[0]["format"] as string == "oceanbay-cli-schema" && ((ArrayList)docs[0]["reasons"]).Count == Cli.Reasons.Length
                 && ((Dictionary<string,object>)docs[0]["exit_codes"]).Count == 9 && ((ArrayList)docs[0]["constraints"]).Count == CliMatrix.Rules.Length,"schema: codes, reasons, constraints");
 
             docs = Said(() => CliInfo.Run(Parse("results","list","--json"),home),out code);
             var ids = docs.Where(d => d["event"] as string == "run").Select(d => d["id"] as string).ToList();
             Need(code == Cli.Ok && ids.Contains("run:20261209-120000") && ids.Contains("sweep:20261209-140000-sweep") && ids.Contains("sweep:20261209-140000-sweep/step-1"),"results list (" + String.Join(",",ids) + ")");
             var row = docs.First(d => d["event"] as string == "run");
-            Need(row.Keys.SequenceEqual(new[]{"event"}.Concat(CliResults.RunKeys)) && ((string)row["folder"]).StartsWith("%KELVAROQ%",StringComparison.Ordinal),"a run's keys, its folder masked");
+            Need(row.Keys.SequenceEqual(new[]{"event"}.Concat(CliResults.RunKeys)) && ((string)row["folder"]).StartsWith("%OCEANBAY%",StringComparison.Ordinal),"a run's keys, its folder masked");
             Need(ids.Contains("run:" + WindowRun),"a window's run, its folder's suffix 32 hex digits, listed (" + String.Join(",",ids) + ")");
             var zones = (docs.First(d => d["id"] as string == "run:" + WindowRun)["zones"] as ArrayList ?? new ArrayList()).Cast<Dictionary<string,object>>().ToList();
             Need(zones.Count == 2 && zones.All(z => z.Keys.SequenceEqual(CliResults.ZoneKeys)) && (int)zones[1]["zone"] == 2 && Convert.ToDouble(zones[0]["fps"],CultureInfo.InvariantCulture) == 60
@@ -212,18 +212,18 @@ internal static class CliInfoChecks {
             Need(File.Exists(Path.Combine(CliProfiles.Folder(home),"Quick DLSS.json")) && !Directory.Exists(Presets.Folder(home)),"in agent\\profiles, never the player's presets");
             docs = Said(() => CliInfo.Run(Parse("profile","list","--json"),home),out code);
             Need(docs.Count(d => d["event"] as string == "profile") == 1,"profile list");
-            Need(Refused("profile","save","Bad","--set","KELVAROQ_MEMORY_CENSUS=1"),"an engine variable never in a profile");
+            Need(Refused("profile","save","Bad","--set","OCEANBAY_MEMORY_CENSUS=1"),"an engine variable never in a profile");
             Said(() => change(Parse("profile","save","Bad","--set","reflex=turbo","--json")),out code);
             Need(code == Cli.Refused,"a value outside the choices refused");
             AgentPolicy.ConsentProbe = null;
             docs = Said(() => CliInfo.Run(Parse("settings","get","1","--json"),home),out code);
             Need(code == Cli.Ok && docs.Last().Keys.SequenceEqual(CliProfiles.GetKeys) && ((Dictionary<string,object>)docs.Last()["settings"])["reflex"] as string == "boost"
-                && ((string)docs.Last()["file"]).StartsWith("%KELVAROQ%",StringComparison.Ordinal),"settings get: the game's values, its file masked");
-            Confined.InputProbe = () => new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{\"upscaler\":\"off\",\"upscaler_mode\":\"quality\",\"KELVAROQ_TRACY\":\"1\"}"));
+                && ((string)docs.Last()["file"]).StartsWith("%OCEANBAY%",StringComparison.Ordinal),"settings get: the game's values, its file masked");
+            Confined.InputProbe = () => new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{\"upscaler\":\"off\",\"upscaler_mode\":\"quality\",\"OCEANBAY_TRACY\":\"1\"}"));
             docs = Said(() => CliInfo.Run(Parse("settings","validate","-","--json","--origin","agent"),home),out code);
             Confined.InputProbe = null;
             var keys = ((ArrayList)docs.Last()["keys"]).Cast<Dictionary<string,object>>().ToList();
-            Need(code == Cli.Refused && !(bool)docs.Last()["valid"] && keys.Single(k => (string)k["key"] == "KELVAROQ_TRACY")["reason"] as string == "forbidden_variable"
+            Need(code == Cli.Refused && !(bool)docs.Last()["valid"] && keys.Single(k => (string)k["key"] == "OCEANBAY_TRACY")["reason"] as string == "forbidden_variable"
                 && ((ArrayList)docs.Last()["constraints"]).Count == 1,"validate: an engine variable refused, upscaler_mode without DLSS or FSR said");
             string parseError;
             Need(Cli.Parse(new[]{"settings","validate",Path.Combine(root,"elsewhere.json"),"--json"},out parseError) == null,"a file named on the command line refused: the standard input only");

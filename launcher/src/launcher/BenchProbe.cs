@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class BenchProbe : IDisposable {
     readonly string engineName, file, log, clocksFile;
     readonly GpuClocks clocks;
@@ -128,7 +128,7 @@ internal sealed class BenchProbe : IDisposable {
         "igfxEM", "igfxCUIService", "IntelCpHDCPSvc", "IntelCpHeciSvc" };
     internal static bool CountsAsOther(string name,int pid,ICollection<int> ours) {
         if (pid == 0 || pid == 4 || ours.Contains(pid) || String.IsNullOrEmpty(name)) return false;
-        if (name.StartsWith("kelvaroq",StringComparison.OrdinalIgnoreCase)) return false;
+        if (name.StartsWith("oceanbay",StringComparison.OrdinalIgnoreCase)) return false;
         return !SystemNames.Contains(name);
     }
     static HashSet<int> Ours() {

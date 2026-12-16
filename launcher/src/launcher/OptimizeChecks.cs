@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class OptimizeChecks {
     static void Check(bool ok,string what) { if (!ok) throw new InvalidOperationException("optimize: " + what); }
     internal static void Run(string home) {
@@ -58,7 +58,7 @@ internal static class OptimizeChecks {
         var fg = change(t,game,new Preferences(),g,"frameGeneration");
         Check(t.FrameGeneration == "off" && fg != null && fg.Reason == "unmeasured" && (string)fg.Picked == "off","frame generation: off until measured");
         var measured = FrameGen.From(Files.Json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(
-            "{\"format\":\"kelvaroq-capabilities\",\"base_fps\":{\"stable_minute\":38},\"measured_with\":{\"segment_since_s\":600,\"seconds\":600," +
+            "{\"format\":\"oceanbay-capabilities\",\"base_fps\":{\"stable_minute\":38},\"measured_with\":{\"segment_since_s\":600,\"seconds\":600," +
             "\"base_fps\":{\"median\":38,\"low_1pct\":20.5,\"run_average\":38},\"fg_paused_share\":0.0,\"console\":\"series-x\"," +
             "\"upscaler\":{\"running\":\"dlss\",\"mode\":\"quality\",\"custom_percent\":null,\"scale\":0.67},\"render\":{\"width\":1706,\"height\":960,\"from\":\"dlss_feature\"}," +
             "\"output\":{\"width\":2560,\"height\":1440},\"frame_generation\":null,\"ray_tracing\":\"dxr\",\"title_rate\":60,\"frame_rate_cap\":null}}"));

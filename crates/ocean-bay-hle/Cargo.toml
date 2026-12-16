@@ -1,0 +1,60 @@
+# Copyright (C) 2026 the Kelvaroq contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "ocean-bay-hle"
+description = "OceanBay's console runtime: the system libraries the title calls, implemented on Windows."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ocean-bay-core.workspace = true
+ocean-bay-gpu.workspace = true
+ocean-bay-loader.workspace = true
+ocean-bay-image.workspace = true
+ocean-bay-formats.workspace = true
+ocean-bay-game.workspace = true
+opus-pure.workspace = true
+serde_json = "1"
+zlib-rs.workspace = true
+blake3.workspace = true
+tracing.workspace = true
+ocean-bay-tracy.workspace = true
+windows-sys = { workspace = true, features = [
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_System_IO",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Media",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Kernel",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Power",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_XboxController",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[features]
+menu-captures = ["ocean-bay-gpu/menu-captures"]
+# Debug-only switches, scripted keys among them.
+diagnostics = ["ocean-bay-gpu/diagnostics", "ocean-bay-loader/diagnostics"]
+# NVIDIA Aftermath crash dumps, passed on to `ocean-bay-gpu`.
+aftermath = ["ocean-bay-gpu/aftermath"]
+
+[lints]
+workspace = true

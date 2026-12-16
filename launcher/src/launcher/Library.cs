@@ -11,7 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class GameEntry {
     public string path { get; set; }
     public string title { get; set; }

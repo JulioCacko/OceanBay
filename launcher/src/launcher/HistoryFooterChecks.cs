@@ -11,7 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void CheckFooter(bool ok,string what) {
         if (!ok) throw new InvalidOperationException("historyFooter: " + what);

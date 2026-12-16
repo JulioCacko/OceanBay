@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class NvidiaFilesChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("nvidiaFiles: " + what); }
 
@@ -119,9 +119,9 @@ internal static class NvidiaFilesChecks {
         } finally { NvidiaFiles.Changed -= raised; }
         try {
             Environment.SetEnvironmentVariable(NvidiaFiles.Switch,"0");
-            Need(!NvidiaFiles.Enabled && NvidiaFiles.Known(folder,NvidiaFiles.FrameWarp) == NvidiaFiles.State.Unknown,"KELVAROQ_NVIDIA_FILE_CHECK=0: nothing known");
+            Need(!NvidiaFiles.Enabled && NvidiaFiles.Known(folder,NvidiaFiles.FrameWarp) == NvidiaFiles.State.Unknown,"OCEANBAY_NVIDIA_FILE_CHECK=0: nothing known");
             NvidiaFiles.Imposed[NvidiaFiles.FrameWarp] = NvidiaFiles.State.Modified;
-            Need(NvidiaFiles.Known(folder,NvidiaFiles.FrameWarp) == NvidiaFiles.State.Unknown,"KELVAROQ_NVIDIA_FILE_CHECK=0: an imposed state neither");
+            Need(NvidiaFiles.Known(folder,NvidiaFiles.FrameWarp) == NvidiaFiles.State.Unknown,"OCEANBAY_NVIDIA_FILE_CHECK=0: an imposed state neither");
         } finally { Environment.SetEnvironmentVariable(NvidiaFiles.Switch,null); NvidiaFiles.Forget(); }
         Console.WriteLine("nvidiaFiles: kept while the size and the time hold, checked again after, missing at once; nothing with the switch at 0");
 
@@ -179,7 +179,7 @@ internal sealed partial class Shell {
                     var g = GraphicsSettings.Defaults(); g.FrameWarp = on; return g;
                 };
                 Func<string,Dictionary<string,object>> said = word => Files.Json.Deserialize<Dictionary<string,object>>(
-                    "{\"format\":\"kelvaroq-capabilities\",\"version\":1,\"frame_warp\":{\"available\":false,\"reason_id\":\"" + word + "\",\"version\":null}}");
+                    "{\"format\":\"oceanbay-capabilities\",\"version\":1,\"frame_warp\":{\"available\":false,\"reason_id\":\"" + word + "\",\"version\":null}}");
                 string warpName = shell.M("menu.frame_warp"), repair = shell.T("repair");
                 Func<OptRow> warpRow = () => RowNamed(shell,warpName);
                 Func<CheckBox> toggle = () => Logical(warpRow()).OfType<CheckBox>().Single();
@@ -227,9 +227,9 @@ internal sealed partial class Shell {
                     NvidiaFiles.Imposed[NvidiaFiles.RayReconstruction] = NvidiaFiles.State.Missing;
                     build(warpOn(true),said("no_runtime"));
                     need(toggle().IsEnabled && toggle().IsChecked == true && !repairs(warpRow()) && !RowSays(warpRow(),changedLine) && !RowSays(warpRow(),missingLine),
-                        code + ": KELVAROQ_NVIDIA_FILE_CHECK=0: Frame Warp's row as before");
+                        code + ": OCEANBAY_NVIDIA_FILE_CHECK=0: Frame Warp's row as before");
                     build(rr,null);
-                    need(!repairs(RowNamed(shell,rrName)) && !RowSays(RowNamed(shell,rrName),shell.M("menu.dlss_rr.why.model_missing")),code + ": KELVAROQ_NVIDIA_FILE_CHECK=0: Ray Reconstruction's row as before");
+                    need(!repairs(RowNamed(shell,rrName)) && !RowSays(RowNamed(shell,rrName),shell.M("menu.dlss_rr.why.model_missing")),code + ": OCEANBAY_NVIDIA_FILE_CHECK=0: Ray Reconstruction's row as before");
                 } finally { Environment.SetEnvironmentVariable(NvidiaFiles.Switch,null); NvidiaFiles.Imposed.Clear(); }
             }
         } finally { NvidiaFiles.Forget(); }

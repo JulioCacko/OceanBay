@@ -8,7 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Palette {
     internal readonly bool Dark;
     readonly Dictionary<string,Color> colors = new Dictionary<string,Color>();

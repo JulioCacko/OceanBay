@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Route43Checks {
     static string Accepted(FrameGen f) { return String.Join(",",f.Accepts["dlss"].OrderBy(c => FrameGen.Multiplier(c)).ToArray()); }
     static Gpu Card(string name,int vendor) { return new Gpu { name = name, vendor = vendor, vram = 24L << 30 }; }
@@ -52,7 +52,7 @@ internal static class Route43Checks {
             var on = FrameGen.From(RanAt2x()); on.RouteNext(true,true);
             need(on.RouteOn && on.RouteBound == "4x" && Accepted(on) == "2x,3x,4x","by default: x2 to x4 (" + Accepted(on) + ")");
         } finally { Environment.SetEnvironmentVariable(DlssFgRtx2030.OfferEarlySwitch,before); }
-        need(DlssFgRtx2030.OfferEarlySwitch == "KELVAROQ_ROUTE_OFFER_EARLY" && DlssFgRtx2030.MfgVariable == "KELVAROQ_DLSS_ROUTE_MFG","the variables' names");
+        need(DlssFgRtx2030.OfferEarlySwitch == "OCEANBAY_ROUTE_OFFER_EARLY" && DlssFgRtx2030.MfgVariable == "OCEANBAY_DLSS_ROUTE_MFG","the variables' names");
         need(DlssFgRtx2030.Bound(null) == "4x" && DlssFgRtx2030.Bound("1") == "4x" && DlssFgRtx2030.Bound(" 0 ") == "2x","the route's bound: x4, x2 where the engine's variable says 0");
 
         var f = Next(rtx3090,RanAt2x(),true,false);
@@ -126,11 +126,11 @@ internal static class Route43Checks {
             need(code == "en" || (bound != en.T("fgRouteBound") && noDynamic != en.T("fgRouteNoDynamic") && down != en.T("fgRouteStepDown")),code + ": its own words");
             foreach (string words in new[]{bound,noDynamic,turn,down})
                 need(words.IndexOf("://",StringComparison.Ordinal) < 0 && words.IndexOf('\n') < 0 && words.IndexOf("dashdogy",StringComparison.OrdinalIgnoreCase) < 0
-                    && words.IndexOf("Kelvaroq",StringComparison.Ordinal) < 0,code + ": no link, no author, no product name (" + words + ")");
+                    && words.IndexOf("OceanBay",StringComparison.Ordinal) < 0,code + ": no link, no author, no product name (" + words + ")");
         }
         Console.WriteLine("routeOffer43: on an RTX 20 or 30 with the route on, DLSS x2 to x4 before any game and after one at x2 (test.42: x3 and x4 not offered), beyond x4 and"
             + " dynamic the route's reason, the option off a reason to turn it on; a game that let it go, a third-party package, the developers' x2 as before; other cards"
-            + " untouched; KELVAROQ_ROUTE_OFFER_EARLY=0 gives test.42's offer; the words in " + Locale.Codes.Length + " languages");
+            + " untouched; OCEANBAY_ROUTE_OFFER_EARLY=0 gives test.42's offer; the words in " + Locale.Codes.Length + " languages");
     }
 }
 
@@ -176,7 +176,7 @@ internal sealed partial class Shell {
             }
         } finally { Environment.SetEnvironmentVariable(DlssFgRtx2030.OfferEarlySwitch,switchBefore); }
         Console.WriteLine("routeOffer43 (window): on an RTX 3090 after a game at x2 and before any game, ×2 to ×4 offered and experimental, ×6, ×8 and dynamic for the route's"
-            + " reasons, the step down said at ×4; the option off, the reason to turn it on; KELVAROQ_ROUTE_OFFER_EARLY=0, test.42's lock");
+            + " reasons, the step down said at ×4; the option off, the reason to turn it on; OCEANBAY_ROUTE_OFFER_EARLY=0, test.42's lock");
     }
 }
 }

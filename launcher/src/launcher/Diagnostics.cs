@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class LogFiles {
     internal static string Folder { get { return Path.Combine(Product.Roaming,"OceanBay"); } }
     internal const int CrashesKept = 20;
@@ -57,7 +57,7 @@ internal static class LogFiles {
             string path = Path.Combine(folder,"launcher-crash-" + DateTime.Now.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture) + ".txt");
             var text = new StringBuilder();
             text.Append("cause: launcher\n");
-            text.Append("launcher: kelvaroq ").Append(Product.Version).Append('\n');
+            text.Append("launcher: oceanbay ").Append(Product.Version).Append('\n');
             text.Append("where: ").Append(where).Append('\n');
             text.Append("time: ").Append(DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'",CultureInfo.InvariantCulture)).Append('\n');
             text.Append("windows: ").Append(Environment.OSVersion.VersionString).Append(", .NET ").Append(Environment.Version).Append('\n');
@@ -71,7 +71,7 @@ internal static class LogFiles {
 }
 
 internal static class Diagnostics {
-    internal static bool Enabled { get { return Product.Enabled("KELVAROQ_LAUNCHER_DIAGNOSTICS"); } }
+    internal static bool Enabled { get { return Product.Enabled("OCEANBAY_LAUNCHER_DIAGNOSTICS"); } }
     internal static string Desktop {
         get {
             string folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
@@ -245,9 +245,9 @@ internal static class Diagnostics {
             try {
                 Files.NoLinks(app);
                 if (!Directory.Exists(app) || InInstallation(app)) return;
-                var recent = new DirectoryInfo(app).EnumerateFiles("kelvaroq-*-*.csv")
+                var recent = new DirectoryInfo(app).EnumerateFiles("oceanbay-*-*.csv")
                     .Where(f => (f.Attributes & FileAttributes.ReparsePoint) == 0 &&
-                        Regex.IsMatch(f.Name,@"^kelvaroq-[0-9]+-[0-9]+\.csv$",RegexOptions.IgnoreCase))
+                        Regex.IsMatch(f.Name,@"^oceanbay-[0-9]+-[0-9]+\.csv$",RegexOptions.IgnoreCase))
                     .OrderByDescending(f => f.LastWriteTimeUtc).ThenBy(f => f.Name).FirstOrDefault();
                 if (recent != null) Add(recent.FullName,"monitor.csv");
             } catch (Exception e) { if (!Unavailable(e)) throw; Skips.Add("Monitor export (inaccessible or linked)"); }
@@ -293,7 +293,7 @@ internal static class Diagnostics {
     static string Publish(string temp,string folder) {
         var stamp = DateTime.Now;
         for (;;) {
-            string path = Path.Combine(folder,"kelvaroq-diagnostics-" + stamp.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture) + ".zip");
+            string path = Path.Combine(folder,"oceanbay-diagnostics-" + stamp.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture) + ".zip");
             try { File.Move(temp,path); return path; }
             catch (IOException) { if (!File.Exists(path)) throw; stamp = stamp.AddSeconds(1); }
         }
@@ -390,7 +390,7 @@ internal static class Diagnostics {
                         }
                     } catch (Exception e) { if (!Unavailable(e)) throw; inventory.Skips.Add("benchmark/presents.csv (unreadable)"); }
                 } else if (inventory.LastPresents != null) left.Add("logs/benchmark/presents.csv");
-                var manifest = new StringBuilder("Kelvaroq diagnostics\n\nArchive entries\n" + String.Join("\n",contents) +
+                var manifest = new StringBuilder("OceanBay diagnostics\n\nArchive entries\n" + String.Join("\n",contents) +
                     "\n\nCrash files have numbered names. Logs retain diagnostic words and measurements. Private text is masked.\n" +
                     "Log bytes included: " + (limit - remaining) + " / " + limit + "\nSkipped:\n");
                 foreach (var reason in inventory.Skips.Take(4096)) manifest.AppendLine(reason);

@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class FgAutoChecks {
     internal static void Run() {
         var failed = new List<string>();
@@ -65,7 +65,7 @@ internal static class FgAutoChecks {
         }
 
         if (failed.Count > 0) throw new InvalidOperationException("fgAuto: " + failed.Count + " failed: " + String.Join(" | ",failed));
-        Console.WriteLine("fgAuto: off without the key, true written, live; KELVAROQ_FG_AUTO locks it and decides; no key at the first start, in the recommended block or under"
+        Console.WriteLine("fgAuto: off without the key, true written, live; OCEANBAY_FG_AUTO locks it and decides; no key at the first start, in the recommended block or under"
             + " Performance on every typical PC; Optimize never lists it and keeps the player's choice; the contract's key; F10's words in " + Locale.Codes.Length + " languages");
     }
 }

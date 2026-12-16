@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Dlss86Checks {
     internal static void Run() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("dlss86: " + what); };
@@ -20,9 +20,9 @@ internal static class Dlss86Checks {
             Environment.SetEnvironmentVariable(GraphicsSettings.Split8Switch,"0");
             need(!GraphicsSettings.Split8 && GraphicsSettings.MostTiles == 32767 && GraphicsSettings.RenderScaleMost(5120,2160) == 86
                 && !GraphicsSettings.DlaaOffered(5120,2880) && GraphicsSettings.DlaaOffered(3840,2160) && GraphicsSettings.RenderScaleMost(3840,2160) == 100,
-                "KELVAROQ_SPLIT8=0: the 45's ceiling (" + GraphicsSettings.MostTiles + ", " + GraphicsSettings.RenderScaleMost(5120,2160) + " % at 5120x2160)");
+                "OCEANBAY_SPLIT8=0: the 45's ceiling (" + GraphicsSettings.MostTiles + ", " + GraphicsSettings.RenderScaleMost(5120,2160) + " % at 5120x2160)");
             Environment.SetEnvironmentVariable(GraphicsSettings.Split8Switch,"1");
-            need(GraphicsSettings.Split8 && GraphicsSettings.MostTiles == 65535,"KELVAROQ_SPLIT8=1: eight parts");
+            need(GraphicsSettings.Split8 && GraphicsSettings.MostTiles == 65535,"OCEANBAY_SPLIT8=1: eight parts");
             need(GraphicsSettings.PartsTable.Length == 11,"the parts table has its 11 rows (" + GraphicsSettings.PartsTable.Length + ")");
             foreach (string row in GraphicsSettings.PartsTable) {
                 string[] c = row.Split('|');
@@ -40,7 +40,7 @@ internal static class Dlss86Checks {
             Environment.SetEnvironmentVariable(GraphicsSettings.Split8Switch,saved);
             Environment.SetEnvironmentVariable(GraphicsSettings.PartsSwitch,savedParts);
         }
-        Console.WriteLine("dlss86: 65,535 tiles in eight parts, 5120x2160 and 5120x2880 whole with DLAA, 7680x4320 held; KELVAROQ_SPLIT8=0 the 45's 32,767 and 86 % at 5120x2160; the parts table's 11 rows");
+        Console.WriteLine("dlss86: 65,535 tiles in eight parts, 5120x2160 and 5120x2880 whole with DLAA, 7680x4320 held; OCEANBAY_SPLIT8=0 the 45's 32,767 and 86 % at 5120x2160; the parts table's 11 rows");
     }
 }
 }

@@ -5,11 +5,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliChangelog {
-    internal const string Variable = "KELVAROQ_CLI_CHANGELOG";
+    internal const string Variable = "OCEANBAY_CLI_CHANGELOG";
     internal static bool Enabled { get { return Product.Enabled(Variable); } }
-    internal static readonly string Usage = "kelvaroq-cli changelog [version] [--lang " + String.Join("|",Locale.Codes) + "] [--json]";
+    internal static readonly string Usage = "oceanbay-cli changelog [version] [--lang " + String.Join("|",Locale.Codes) + "] [--json]";
     internal static readonly string[] Options = {"--lang","--json","--help","-h","--origin","--owner"};
     internal static readonly string[] Keys = {"event","schema","command","version","date","language","groups"};
     internal static readonly string[] ResultKeys = {"event","schema","command","version"};

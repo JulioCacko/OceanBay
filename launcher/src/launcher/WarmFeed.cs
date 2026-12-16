@@ -3,7 +3,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class WarmFeed<T> : IProgress<T>, IDisposable {
     readonly object gate = new object();
     readonly Action<T> show;

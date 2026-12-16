@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class RecoSameChecks {
     internal static Tuning Tuned() {
         var h = Hardware.Sample();

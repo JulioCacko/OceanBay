@@ -1,3 +1,5 @@
+OceanBay — Copyright (C) 2026 the OceanBay contributors. A modified version of Kelvaroq; see NOTICE.
+
 Kelvaroq — © the Kelvaroq contributors. Portions are derived from other open-source projects: see NOTICE.
 
 # Third-party components
@@ -43,6 +45,6 @@ per component.
 | Lucide icons (in the engine) | ISC | `licenses/ISC-lucide.txt` |
 | Kelvaroq | GPL-3.0-or-later | `licenses/GPL-3.0.txt` |
 
-The headers of the third-party files kept in the source tree (`crates/kelvaroq-gpu/d3d12ma/`,
-`crates/kelvaroq-gpu/native/amd/`, `crates/kelvaroq-gpu/src/presentation/upscale/cas/` and `nis/`, the GFX10 opcode
+The headers of the third-party files kept in the source tree (`crates/ocean-bay-gpu/d3d12ma/`,
+`crates/ocean-bay-gpu/native/amd/`, `crates/ocean-bay-gpu/src/presentation/upscale/cas/` and `nis/`, the GFX10 opcode
 and ISA tables) carry their own copyright and licence notices, which apply to those files.

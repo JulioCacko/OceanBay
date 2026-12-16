@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ConfigReasonsChecks {
     static readonly List<string> Failures = new List<string>();
     static readonly List<Reason> Seen = new List<Reason>();

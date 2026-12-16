@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     List<Display> displays;
     List<Display> Monitors() { return displays ?? (displays = demo ? Displays.Sample() : Displays.Read()); }
@@ -21,13 +21,13 @@ internal sealed partial class Shell {
     }
 
     static bool ShapeOnMain(Display screen,string shape) {
-        return Product.Enabled("KELVAROQ_SHAPE_ROW_MAIN") && ((screen != null && screen.Wide) || shape != "16:9");
+        return Product.Enabled("OCEANBAY_SHAPE_ROW_MAIN") && ((screen != null && screen.Wide) || shape != "16:9");
     }
 
     void DisplayRows(Panel card,GraphicsSettings g,bool edit,Display current) {
         if (GraphicsSettings.TearingOffered) {
             string label = T("displayTearing");
-            string forced = Environment.GetEnvironmentVariable("KELVAROQ_PRESENT_TEARING");
+            string forced = Environment.GetEnvironmentVariable("OCEANBAY_PRESENT_TEARING");
             bool locked = forced == "0" || forced == "1";
             Opt(card,label,When("display.tearing"),T("displayTearingHint"),Switch(label,locked ? forced == "1" : g.TearingAllowed,
                 edit && !locked,v => { g.AllowTearing(v); SaveGraphics(g); }));

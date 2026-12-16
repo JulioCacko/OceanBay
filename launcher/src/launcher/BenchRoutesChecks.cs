@@ -6,17 +6,17 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void BenchRoutesChecks(string home) {
         UiContext();
-        string before = Environment.GetEnvironmentVariable("KELVAROQ_BENCH_ROUTES");
+        string before = Environment.GetEnvironmentVariable("OCEANBAY_BENCH_ROUTES");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_BENCH_ROUTES",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_BENCH_ROUTES",null);
             RouteSettings();
             RouteHistory(home);
             RouteWindow(home);
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_BENCH_ROUTES",before); }
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_BENCH_ROUTES",before); }
     }
     static void RouteSettings() {
         var weather = Benchmark.Weather;
@@ -33,9 +33,9 @@ internal sealed partial class Shell {
         VerifySuggestion(Enumerable.Range(1,5).All(i => standard["BENCHMARK_P" + i + "_FLIGHT_WEATHER"] == "1632247697" && standard["BENCHMARK_P" + i + "_FLIGHT_WEATHER_AFTER_HALF"] == "0"),"the built-in route stays sunny");
         VerifySuggestion(!Benchmark.Builtin.Variant && Benchmark.Routes().All(r => !r.Variant) && Benchmark.Current.Name != weather.Name,"never the default");
         VerifySuggestion(Benchmark.Offered().Count > 1 && Benchmark.Offered()[0].Name == Benchmark.Current.Name && Benchmark.Offered().Any(r => r == weather),"offered after the default");
-        Environment.SetEnvironmentVariable("KELVAROQ_BENCH_ROUTES","0");
+        Environment.SetEnvironmentVariable("OCEANBAY_BENCH_ROUTES","0");
         VerifySuggestion(Benchmark.Offered().Count == 1 && Benchmark.Route(weather.Name) == null,"switched off: the default alone");
-        Environment.SetEnvironmentVariable("KELVAROQ_BENCH_ROUTES",null);
+        Environment.SetEnvironmentVariable("OCEANBAY_BENCH_ROUTES",null);
     }
     static void RouteHistory(string home) {
         var records = new List<BenchRecord>();
@@ -75,7 +75,7 @@ internal sealed partial class Shell {
         foreach (var b in LogicalAll<Button>(shell.overlay)) if (NameOf(b) == shell.T("cancel")) b.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
         shell.ShowBenchStart(game,0);
         VerifySuggestion(picker().SelectedIndex == 0,"the choice lasts one window");
-        Environment.SetEnvironmentVariable("KELVAROQ_BENCH_ROUTES","0");
+        Environment.SetEnvironmentVariable("OCEANBAY_BENCH_ROUTES","0");
         shell.Draw(); shell.ShowBenchStart(game,0);
         VerifySuggestion(picker() == null,"switched off: the window of test.38");
     }

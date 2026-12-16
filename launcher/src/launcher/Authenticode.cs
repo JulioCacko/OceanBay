@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Authenticode {
     [StructLayout(LayoutKind.Sequential)]
     sealed class TrustFile {

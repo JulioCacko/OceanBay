@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class SetupProfile : IDisposable {
     readonly List<FileStream> locks = new List<FileStream>();
     readonly SetupTarget target;
@@ -13,7 +13,7 @@ internal sealed class SetupProfile : IDisposable {
     }
 
     internal static SetupProfile Open(SetupTarget target) {
-        if (Environment.GetEnvironmentVariable("KELVAROQ_SETUP_RESERVE") == "0")
+        if (Environment.GetEnvironmentVariable("OCEANBAY_SETUP_RESERVE") == "0")
             throw new SetupProblem("failInUse");
         var profile = new SetupProfile(target);
         target.ClosePrograms();

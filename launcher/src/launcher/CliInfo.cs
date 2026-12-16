@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.Win32;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliInfo {
     internal static int Run(Cli.Request r,string home) {
         Preferences prefs;
@@ -64,7 +64,7 @@ internal static class CliInfo {
                 {"driver",g.driver}, {"driver_date",g.driver_date}, {"rebar",g.Rebar}, {"gpu_upload_heap",g.upload_heap}, {"dxr",g.dxr.HasValue ? (object)(g.dxr.Value / 10.0) : null},
                 {"mesh_shaders",g.mesh}, {"sm66",g.sm66}, {"integrated",g.uma}, {"compatible",g.Compatible}, {"preferred",g == preferred} });
         long ram, limit;
-        bool known = Kelvaroq.HardwareProbe.CommitLimit(out ram,out limit);
+        bool known = OceanBay.HardwareProbe.CommitLimit(out ram,out limit);
         var memory = new Dictionary<string,object> { {"total_mb",hw != null && hw.ram.HasValue ? (object)(hw.ram.Value >> 20) : known ? (object)(ram >> 20) : null},
             {"available_mb",AvailableMb()}, {"commit_limit_mb",known ? (object)(limit >> 20) : null}, {"pagefile_mb",known && limit > ram ? (object)((limit - ram) >> 20) : null} };
         string cpu = hw != null ? hw.Cpu : null;
@@ -105,7 +105,7 @@ internal static class CliInfo {
     static string Word(object b) { return b is bool ? ((bool)b ? "on" : "off") : "unknown"; }
     static object AvailableMb() {
         var now = new Hardware { physical = 1, logical = 1 };
-        try { Kelvaroq.HardwareProbe.Fill(now); } catch (Exception e) { if (!(e is EntryPointNotFoundException || e is DllNotFoundException || Diagnostics.Unavailable(e))) throw; }
+        try { OceanBay.HardwareProbe.Fill(now); } catch (Exception e) { if (!(e is EntryPointNotFoundException || e is DllNotFoundException || Diagnostics.Unavailable(e))) throw; }
         return now.available_ram.HasValue ? (object)(now.available_ram.Value >> 20) : null;
     }
     internal static bool? Hags() {
@@ -271,7 +271,7 @@ internal static class CliInfo {
         foreach (var s in GameMenu.Settings)
             settings[s.Key] = new Dictionary<string,object> { {"choices",s.Choices.ToList()}, {"scope",CliMatrix.ScopeOf(s)}, {"applies",s.When}, {"variable",s.Env},
                 {"no_reader",s.NoReader}, {"requires",CliMatrix.RulesOf(s.Key)} };
-        return new Dictionary<string,object> { {"format","kelvaroq-cli-schema"}, {"version",1}, {"schema",Cli.Schema},
+        return new Dictionary<string,object> { {"format","oceanbay-cli-schema"}, {"version",1}, {"schema",Cli.Schema},
             {"commands",Cli.Commands.Where(c => c != "help").ToList()}, {"exit_codes",codes}, {"reasons",Cli.Reasons.ToList()}, {"events",events},
             {"settings",settings}, {"constraints",CliMatrix.RulesJson()},
             {"bounds",new Dictionary<string,object> { {"max_games",AgentPolicy.MostGames}, {"max_minutes",AgentPolicy.MostMinutes},
@@ -279,7 +279,7 @@ internal static class CliInfo {
     }
     internal static int Schema() {
         var doc = SchemaDoc();
-        Cli.Say("schema",doc,"kelvaroq-cli schema " + Cli.Schema + ": " + ((List<string>)doc["commands"]).Count + " commands, exit codes 0 to 8, "
+        Cli.Say("schema",doc,"oceanbay-cli schema " + Cli.Schema + ": " + ((List<string>)doc["commands"]).Count + " commands, exit codes 0 to 8, "
             + Cli.Reasons.Length + " reasons (--json for the whole document)");
         return Cli.Ok;
     }

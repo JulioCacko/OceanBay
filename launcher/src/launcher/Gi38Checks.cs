@@ -6,13 +6,13 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void Gi38Checks(string root) {
         UiContext();
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("gi38: " + what); };
         string was = Environment.GetEnvironmentVariable(OutputShapes.TitleAaVariable);
-        const string respect = "KELVAROQ_RESPECT_DLAA";
+        const string respect = "OCEANBAY_RESPECT_DLAA";
         string previous = Environment.GetEnvironmentVariable(respect);
         try {
             Environment.SetEnvironmentVariable(respect,null);

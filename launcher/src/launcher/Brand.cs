@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Brand {
     internal const string Site = "https://github.com/JulioCacko/OceanBay";
     internal const string Fluxer = "https://fluxer.gg/H7w0Wp5g";

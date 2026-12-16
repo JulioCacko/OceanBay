@@ -7,7 +7,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal Dictionary<string,object> PlayerSettingsFor(GameEntry g) {
         if (demo) return null;

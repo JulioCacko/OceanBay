@@ -3,11 +3,11 @@
 using System;
 using System.Globalization;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CapFrames {
     internal const string Field = "frame_rate_cap_frames";
-    internal const string Env = "KELVAROQ_FPS_CAP_DISPLAYED";
-    internal const string ChoiceEnv = "KELVAROQ_FPS_CAP_CHOICE";
+    internal const string Env = "OCEANBAY_FPS_CAP_DISPLAYED";
+    internal const string ChoiceEnv = "OCEANBAY_FPS_CAP_CHOICE";
     internal const string MenuKey = "menu.cap_frames";
     internal static readonly string[] ChoiceKeys = {"menu.cap_frames.displayed","menu.cap_frames.rendered"};
 

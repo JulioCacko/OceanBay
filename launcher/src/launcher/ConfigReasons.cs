@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Said {
     internal readonly string Key;
     internal readonly object[] Args;
@@ -56,7 +56,7 @@ internal static class ConfigReasons {
         return Word(feature,d.Get("reason_id") as string);
     }
 
-    internal const string Fsr4LineSwitch = "KELVAROQ_FSR4_LINE";
+    internal const string Fsr4LineSwitch = "OCEANBAY_FSR4_LINE";
     internal static bool Fsr4LineOn { get { return Product.Enabled(Fsr4LineSwitch); } }
 
     internal static Reason Fsr4(Gpu gpu,Dictionary<string,object> caps,string running) {

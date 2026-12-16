@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class SetupTarget {
     internal Installed Existing;
     internal bool AllUsers;
@@ -42,7 +42,7 @@ internal sealed class SetupTarget {
             if (user != null && Same(path,user.Location)) scope = false;
             else if (machine != null && Same(path,machine.Location)) scope = true;
         }
-        if (Environment.GetEnvironmentVariable("KELVAROQ_SETUP_TARGET") == "0" &&
+        if (Environment.GetEnvironmentVariable("OCEANBAY_SETUP_TARGET") == "0" &&
             ((user != null && machine != null) || (scope == true && user != null) || (scope == false && machine != null)))
             throw new SetupProblem("failTarget");
         if (!scope.HasValue && user != null && machine != null) {
@@ -82,7 +82,7 @@ internal sealed class SetupTarget {
 
     internal string DirectoryArgument { get { return "/DIR=" + BackendRun.Quote(Folder); } }
 
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
     internal ProcessStartInfo Elevation(bool elevated,string options) {
         return SetupScope.Elevation(AllUsers,elevated,options + " " + Expected);
     }

@@ -13,9 +13,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
-    readonly bool saveListTheme = Product.Enabled("KELVAROQ_SAVE_LIST_THEME");
+    readonly bool saveListTheme = Product.Enabled("OCEANBAY_SAVE_LIST_THEME");
     ListBox saveFilesList, historyList;
     TextBlock saveFilesEmpty, historyEmpty;
     Button saveDelete;
@@ -193,7 +193,7 @@ internal sealed partial class Shell {
     }
 
     void Saves(Panel column) {
-        var card = Card(column,T("saves"),Product.Enabled("KELVAROQ_SAVE_SNAPSHOTS") ? T("historyHint") : null);
+        var card = Card(column,T("saves"),Product.Enabled("OCEANBAY_SAVE_SNAPSHOTS") ? T("historyHint") : null);
         historyList = SaveList(T("saves"),SelectionMode.Single);
         historyEmpty = Text(T("empty"),13.5,P("Muted")); historyEmpty.Margin = new Thickness(0,6,0,6);
         card.Children.Add(historyList); card.Children.Add(historyEmpty);
@@ -248,7 +248,7 @@ internal sealed partial class Shell {
         string file = ((Snapshot)item.Tag).Path;
         string filter = T("zipFilter") + " (*.zip)|*.zip";
         if (key == "export") {
-            var save = new SaveFileDialog { Filter = filter, DefaultExt = ".zip", Title = T("export"), FileName = "Kelvaroq-" + DateTime.Today.ToString("yyyyMMdd") };
+            var save = new SaveFileDialog { Filter = filter, DefaultExt = ".zip", Title = T("export"), FileName = "OceanBay-" + DateTime.Today.ToString("yyyyMMdd") };
             if (save.ShowDialog(this) != true) return;
             foreach (var path in new[]{prefs.data,prefs.cache,home}) Files.Separate(save.FileName,path);
             Work(() => Task.Run(() => Archives.Export(file,save.FileName)),T("busy"));

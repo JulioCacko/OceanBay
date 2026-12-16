@@ -1,8 +1,8 @@
 {
-  "format": "kelvaroq-graphics-contract",
+  "format": "oceanbay-graphics-contract",
   "version": 1,
   "about": "The contract of graphics.json between the launcher and the engine's menu (F10). The engine's copy is the source; the launcher keeps a byte-identical copy (src/launcher/contract/graphics-contract.json). Both test suites read it: their value lists must be these, their readers must give these cases.",
-  "file": {"format": "kelvaroq-graphics", "version": 1},
+  "file": {"format": "oceanbay-graphics", "version": 1},
   "meta": ["format", "version", "updated_at", "updated_by", "recommended", "frame_generation_unlock"],
   "retired": ["frame_generation_pause"],
   "unused": ["quality", "skip_intro", "lod_bias", "shadows", "ray_tracing", "reflections", "volumetrics", "ambient_occlusion"],
@@ -36,7 +36,7 @@
     "dlss_preset": {"type": "word", "values": ["default", "recommended", "j", "k", "l", "m"], "default": "default", "effect": "next_start", "label": "panel.dlss_preset", "card": "NVIDIA RTX"},
     "dlss_rr": {"type": "bool", "nullable": true, "default": false, "effect": "live", "label": "menu.dlss_rr", "card": "NVIDIA RTX"},
     "fsr_rr": {"type": "bool", "nullable": true, "default": false, "effect": "live", "label": "menu.fsr_rr", "card": "AMD RDNA 4"},
-    "vram_limit_mb": {"type": "integer", "least": 2048, "most": 2147483647, "maximum_source": "dedicated_mib", "automatic": 0, "wide_switch": "KELVAROQ_VRAM_WIDE_LIMITS", "legacy_values": [0, 4096, 5120, 6144, 7168, 8192, 9216, 10240, 11264, 12288, 13312, 14336, 15360, 16384], "default": 0, "effect": "next_start", "label": "panel.vram_limit"},
+    "vram_limit_mb": {"type": "integer", "least": 2048, "most": 2147483647, "maximum_source": "dedicated_mib", "automatic": 0, "wide_switch": "OCEANBAY_VRAM_WIDE_LIMITS", "legacy_values": [0, 4096, 5120, 6144, 7168, 8192, 9216, 10240, 11264, 12288, 13312, 14336, 15360, 16384], "default": 0, "effect": "next_start", "label": "panel.vram_limit"},
     "texture_budget": {"type": "word", "values": ["game", "reduced", "auto"], "default": "game", "effect": "next_start", "label": "panel.texture_budget"},
     "alias_share": {"type": "word", "values": ["auto", "on", "off"], "default": "auto", "effect": "next_start", "label": "panel.alias_share"},
     "console_request": {"type": "word", "values": ["series-x", "series-s"], "nullable": true, "default": null, "effect": "next_start", "label": "panel.console"},
@@ -108,96 +108,96 @@
     "manual_mip_bias": {"stops": ["-2", "-1", "-0.5", "0", "0.5", "1"], "default": null}
   },
   "cases": [
-    {"name":"performance switches missing","file":{"format":"kelvaroq-graphics","version":1},"read":{"process_priority":"normal","cpu_placement":"fast","efficient_cores":"pipelines","pipeline_workers":0,"keep_awake":true},"refused":[]},
-    {"name":"performance switches chosen","file":{"format":"kelvaroq-graphics","version":1,"process_priority":"above_normal","cpu_placement":"free","efficient_cores":"all","pipeline_workers":2,"keep_awake":false},"read":{"process_priority":"above_normal","cpu_placement":"free","efficient_cores":"all","pipeline_workers":2,"keep_awake":false},"refused":[]},
-    {"name":"performance switches out of their lists","file":{"format":"kelvaroq-graphics","version":1,"process_priority":"high","cpu_placement":"pcores","efficient_cores":"some","pipeline_workers":3,"keep_awake":"no"},"read":{"process_priority":"normal","cpu_placement":"fast","efficient_cores":"pipelines","pipeline_workers":0,"keep_awake":true},"refused":["process_priority","cpu_placement","efficient_cores","pipeline_workers","keep_awake"]},
-    {"name":"maker's low latency not asked","file":{"format":"kelvaroq-graphics","version":1},"read":{"vendor_latency":false},"refused":[]},
-    {"name":"maker's low latency asked for the next start","file":{"format":"kelvaroq-graphics","version":1,"vendor_latency":true},"read":{"vendor_latency":true},"refused":[]},
-    {"name":"maker's low latency of another type","file":{"format":"kelvaroq-graphics","version":1,"vendor_latency":"yes"},"read":{"vendor_latency":false},"refused":["vendor_latency"]},
-    {"name":"texture budget missing","file":{"format":"kelvaroq-graphics","version":1},"read":{"texture_budget":"game"},"refused":[]},
-    {"name":"texture budget explicit","file":{"format":"kelvaroq-graphics","version":1,"texture_budget":" ReDuCeD "},"read":{"texture_budget":"reduced"},"refused":[]},
-    {"name":"texture budget automatic","file":{"format":"kelvaroq-graphics","version":1,"texture_budget":"auto"},"read":{"texture_budget":"auto"},"refused":[]},
-    {"name":"texture budget invalid","file":{"format":"kelvaroq-graphics","version":1,"texture_budget":"small"},"read":{"texture_budget":"game"},"refused":["texture_budget"]},
-    {"name":"anisotropic filtering missing","file":{"format":"kelvaroq-graphics","version":1},"read":{"anisotropic_filtering":"auto"},"refused":[]},
-    {"name":"anisotropic filtering chosen","file":{"format":"kelvaroq-graphics","version":1,"anisotropic_filtering":" 16 "},"read":{"anisotropic_filtering":"16"},"refused":[]},
-    {"name":"anisotropic filtering out of its list","file":{"format":"kelvaroq-graphics","version":1,"anisotropic_filtering":"32"},"read":{"anisotropic_filtering":"auto"},"refused":["anisotropic_filtering"]},
-    {"name":"anisotropic filtering as a number","file":{"format":"kelvaroq-graphics","version":1,"anisotropic_filtering":8},"read":{"anisotropic_filtering":"auto"},"refused":["anisotropic_filtering"]},
-    {"name":"dlss sharpener missing","file":{"format":"kelvaroq-graphics","version":1},"read":{"dlss_sharpener":"nis"},"refused":[]},
-    {"name":"dlss sharpener chosen","file":{"format":"kelvaroq-graphics","version":1,"dlss_sharpener":" CAS "},"read":{"dlss_sharpener":"cas"},"refused":[]},
-    {"name":"dlss sharpener out of its list","file":{"format":"kelvaroq-graphics","version":1,"dlss_sharpener":"rcas"},"read":{"dlss_sharpener":"nis"},"refused":["dlss_sharpener"]},
-    {"name":"dlss sharpener as a number","file":{"format":"kelvaroq-graphics","version":1,"dlss_sharpener":1},"read":{"dlss_sharpener":"nis"},"refused":["dlss_sharpener"]},
-    {"name":"frame warp missing","file":{"format":"kelvaroq-graphics","version":1},"read":{"frame_warp":false,"frame_warp_reach":19,"frame_warp_edges":"mirror"},"refused":[]},
-    {"name":"frame warp chosen","file":{"format":"kelvaroq-graphics","version":1,"frame_warp":true,"frame_warp_reach":30,"frame_warp_edges":"stretch"},"read":{"frame_warp":true,"frame_warp_reach":30,"frame_warp_edges":"stretch"},"refused":[]},
-    {"name":"frame warp out of its lists","file":{"format":"kelvaroq-graphics","version":1,"frame_warp":"yes","frame_warp_reach":20,"frame_warp_edges":"clamp"},"read":{"frame_warp":false,"frame_warp_reach":19,"frame_warp_edges":"mirror"},"refused":["frame_warp","frame_warp_reach","frame_warp_edges"]},
+    {"name":"performance switches missing","file":{"format":"oceanbay-graphics","version":1},"read":{"process_priority":"normal","cpu_placement":"fast","efficient_cores":"pipelines","pipeline_workers":0,"keep_awake":true},"refused":[]},
+    {"name":"performance switches chosen","file":{"format":"oceanbay-graphics","version":1,"process_priority":"above_normal","cpu_placement":"free","efficient_cores":"all","pipeline_workers":2,"keep_awake":false},"read":{"process_priority":"above_normal","cpu_placement":"free","efficient_cores":"all","pipeline_workers":2,"keep_awake":false},"refused":[]},
+    {"name":"performance switches out of their lists","file":{"format":"oceanbay-graphics","version":1,"process_priority":"high","cpu_placement":"pcores","efficient_cores":"some","pipeline_workers":3,"keep_awake":"no"},"read":{"process_priority":"normal","cpu_placement":"fast","efficient_cores":"pipelines","pipeline_workers":0,"keep_awake":true},"refused":["process_priority","cpu_placement","efficient_cores","pipeline_workers","keep_awake"]},
+    {"name":"maker's low latency not asked","file":{"format":"oceanbay-graphics","version":1},"read":{"vendor_latency":false},"refused":[]},
+    {"name":"maker's low latency asked for the next start","file":{"format":"oceanbay-graphics","version":1,"vendor_latency":true},"read":{"vendor_latency":true},"refused":[]},
+    {"name":"maker's low latency of another type","file":{"format":"oceanbay-graphics","version":1,"vendor_latency":"yes"},"read":{"vendor_latency":false},"refused":["vendor_latency"]},
+    {"name":"texture budget missing","file":{"format":"oceanbay-graphics","version":1},"read":{"texture_budget":"game"},"refused":[]},
+    {"name":"texture budget explicit","file":{"format":"oceanbay-graphics","version":1,"texture_budget":" ReDuCeD "},"read":{"texture_budget":"reduced"},"refused":[]},
+    {"name":"texture budget automatic","file":{"format":"oceanbay-graphics","version":1,"texture_budget":"auto"},"read":{"texture_budget":"auto"},"refused":[]},
+    {"name":"texture budget invalid","file":{"format":"oceanbay-graphics","version":1,"texture_budget":"small"},"read":{"texture_budget":"game"},"refused":["texture_budget"]},
+    {"name":"anisotropic filtering missing","file":{"format":"oceanbay-graphics","version":1},"read":{"anisotropic_filtering":"auto"},"refused":[]},
+    {"name":"anisotropic filtering chosen","file":{"format":"oceanbay-graphics","version":1,"anisotropic_filtering":" 16 "},"read":{"anisotropic_filtering":"16"},"refused":[]},
+    {"name":"anisotropic filtering out of its list","file":{"format":"oceanbay-graphics","version":1,"anisotropic_filtering":"32"},"read":{"anisotropic_filtering":"auto"},"refused":["anisotropic_filtering"]},
+    {"name":"anisotropic filtering as a number","file":{"format":"oceanbay-graphics","version":1,"anisotropic_filtering":8},"read":{"anisotropic_filtering":"auto"},"refused":["anisotropic_filtering"]},
+    {"name":"dlss sharpener missing","file":{"format":"oceanbay-graphics","version":1},"read":{"dlss_sharpener":"nis"},"refused":[]},
+    {"name":"dlss sharpener chosen","file":{"format":"oceanbay-graphics","version":1,"dlss_sharpener":" CAS "},"read":{"dlss_sharpener":"cas"},"refused":[]},
+    {"name":"dlss sharpener out of its list","file":{"format":"oceanbay-graphics","version":1,"dlss_sharpener":"rcas"},"read":{"dlss_sharpener":"nis"},"refused":["dlss_sharpener"]},
+    {"name":"dlss sharpener as a number","file":{"format":"oceanbay-graphics","version":1,"dlss_sharpener":1},"read":{"dlss_sharpener":"nis"},"refused":["dlss_sharpener"]},
+    {"name":"frame warp missing","file":{"format":"oceanbay-graphics","version":1},"read":{"frame_warp":false,"frame_warp_reach":19,"frame_warp_edges":"mirror"},"refused":[]},
+    {"name":"frame warp chosen","file":{"format":"oceanbay-graphics","version":1,"frame_warp":true,"frame_warp_reach":30,"frame_warp_edges":"stretch"},"read":{"frame_warp":true,"frame_warp_reach":30,"frame_warp_edges":"stretch"},"refused":[]},
+    {"name":"frame warp out of its lists","file":{"format":"oceanbay-graphics","version":1,"frame_warp":"yes","frame_warp_reach":20,"frame_warp_edges":"clamp"},"read":{"frame_warp":false,"frame_warp_reach":19,"frame_warp_edges":"mirror"},"refused":["frame_warp","frame_warp_reach","frame_warp_edges"]},
     {
       "name": "tearing disabled",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "display": {"tearing": false}},
+      "file": {"format": "oceanbay-graphics", "version": 1, "display": {"tearing": false}},
       "read": {"display.tearing": false},
       "refused": []
     },
     {
       "name": "hdr chosen",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "display": {"hdr": "auto", "hdr_peak": 1000}},
+      "file": {"format": "oceanbay-graphics", "version": 1, "display": {"hdr": "auto", "hdr_peak": 1000}},
       "read": {"display.hdr": "auto", "display.hdr_peak": 1000},
       "refused": []
     },
     {
       "name": "hdr tone chosen",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "display": {"hdr": "on", "hdr_paper_white": 300, "hdr_black": 100}},
+      "file": {"format": "oceanbay-graphics", "version": 1, "display": {"hdr": "on", "hdr_paper_white": 300, "hdr_black": 100}},
       "read": {"display.hdr": "on", "display.hdr_paper_white": 300, "display.hdr_black": 100},
       "refused": []
     },
     {
       "name": "hdr tone out of its lists",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "display": {"hdr_paper_white": 120, "hdr_black": 7}},
+      "file": {"format": "oceanbay-graphics", "version": 1, "display": {"hdr_paper_white": 120, "hdr_black": 7}},
       "read": {"display.hdr_paper_white": 200, "display.hdr_black": 0},
       "refused": ["display.hdr_paper_white", "display.hdr_black"]
     },
     {
       "name": "hdr out of its lists",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "display": {"hdr": "hdr10", "hdr_peak": 750}},
+      "file": {"format": "oceanbay-graphics", "version": 1, "display": {"hdr": "hdr10", "hdr_peak": 750}},
       "read": {"display.hdr": "off", "display.hdr_peak": 0},
       "refused": ["display.hdr", "display.hdr_peak"]
     },
     {
       "name": "invalid tearing preference",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "display": {"tearing": "false"}},
+      "file": {"format": "oceanbay-graphics", "version": 1, "display": {"tearing": "false"}},
       "read": {"display.tearing": true},
       "refused": ["display.tearing"]
     },
     {
       "name": "every setting chosen",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "language": "fr", "upscaler": "xess", "dlss_mode": "ultra_performance", "render_scale": 33, "sharpen": 0.3, "sharpen_xess": 0.3, "frame_generation": "5x", "frame_generation_auto": true, "frame_generation_multiplier": 5, "frame_generator": "xess", "reflex": "boost", "anti_lag": false, "frame_rate_cap": 40, "frame_rate_cap_frames": "rendered", "texture_detail": 2, "draw_distance": 70, "crowd_density": 40, "traffic_density": 60, "dlss_preset": "recommended", "dlss_rr": true, "fsr_rr": true, "vram_limit_mb": 8192, "alias_share": "off", "console_request": "series-s", "mfg_unlocker": false, "dlss_fg_rtx2030": true, "xefg_mfg": false},
+      "file": {"format": "oceanbay-graphics", "version": 1, "language": "fr", "upscaler": "xess", "dlss_mode": "ultra_performance", "render_scale": 33, "sharpen": 0.3, "sharpen_xess": 0.3, "frame_generation": "5x", "frame_generation_auto": true, "frame_generation_multiplier": 5, "frame_generator": "xess", "reflex": "boost", "anti_lag": false, "frame_rate_cap": 40, "frame_rate_cap_frames": "rendered", "texture_detail": 2, "draw_distance": 70, "crowd_density": 40, "traffic_density": 60, "dlss_preset": "recommended", "dlss_rr": true, "fsr_rr": true, "vram_limit_mb": 8192, "alias_share": "off", "console_request": "series-s", "mfg_unlocker": false, "dlss_fg_rtx2030": true, "xefg_mfg": false},
       "read": {"language": "fr", "upscaler": "xess", "dlss_mode": "ultra_performance", "render_scale": 33, "sharpen": 0.3, "frame_generation": "5x", "frame_generation_auto": true, "frame_generator": "xess", "reflex": "boost", "anti_lag": false, "frame_rate_cap": 40, "frame_rate_cap_frames": "rendered", "texture_detail": 2, "draw_distance": 70, "crowd_density": 40, "traffic_density": 60, "dlss_preset": "recommended", "dlss_rr": true, "fsr_rr": true, "vram_limit_mb": 8192, "alias_share": "off", "console_request": "series-s", "mfg_unlocker": false, "dlss_fg_rtx2030": true, "xefg_mfg": false},
       "refused": []
     },
     {
       "name": "nothing said but the upscaler",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "upscaler": "dlss"},
+      "file": {"format": "oceanbay-graphics", "version": 1, "upscaler": "dlss"},
       "read": {"upscaler": "dlss", "dlss_mode": "quality", "render_scale": 75, "sharpen": 0, "frame_generation": "off", "frame_generation_auto": false, "frame_generator": "auto", "reflex": "off", "anti_lag": true, "display.tearing": true, "frame_rate_cap": 0, "frame_rate_cap_frames": "displayed", "texture_detail": 0, "draw_distance": 100, "crowd_density": 100, "traffic_density": 100, "dlss_preset": "default", "dlss_rr": false, "fsr_rr": false, "vram_limit_mb": 0, "alias_share": "auto", "console_request": null, "mfg_unlocker": true, "dlss_fg_rtx2030": true, "xefg_mfg": true},
       "refused": []
     },
     {
       "name": "null is the engine's default",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "upscaler": null, "dlss_mode": null, "render_scale": null, "sharpen": null, "frame_generation": null, "frame_generation_auto": null, "frame_generator": null, "reflex": null, "frame_rate_cap": null, "frame_rate_cap_frames": null, "texture_detail": null, "draw_distance": null, "crowd_density": null, "traffic_density": null, "dlss_rr": null, "fsr_rr": null, "mfg_unlocker": null, "dlss_fg_rtx2030": null, "xefg_mfg": null, "console_request": null},
+      "file": {"format": "oceanbay-graphics", "version": 1, "upscaler": null, "dlss_mode": null, "render_scale": null, "sharpen": null, "frame_generation": null, "frame_generation_auto": null, "frame_generator": null, "reflex": null, "frame_rate_cap": null, "frame_rate_cap_frames": null, "texture_detail": null, "draw_distance": null, "crowd_density": null, "traffic_density": null, "dlss_rr": null, "fsr_rr": null, "mfg_unlocker": null, "dlss_fg_rtx2030": null, "xefg_mfg": null, "console_request": null},
       "read": {"upscaler": "auto", "dlss_mode": "performance", "render_scale": 75, "sharpen": 0, "frame_generation": "off", "frame_generation_auto": false, "frame_generator": "auto", "reflex": "on", "frame_rate_cap": 0, "frame_rate_cap_frames": "displayed", "texture_detail": 0, "draw_distance": 100, "crowd_density": 100, "traffic_density": 100, "dlss_rr": false, "fsr_rr": false, "mfg_unlocker": true, "dlss_fg_rtx2030": true, "xefg_mfg": true, "console_request": null},
       "refused": []
     },
     {
       "name": "older forms",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "upscaler": "native", "frame_generation": "on", "frame_generation_multiplier": 3, "texture_detail": "1 level down"},
+      "file": {"format": "oceanbay-graphics", "version": 1, "upscaler": "native", "frame_generation": "on", "frame_generation_multiplier": 3, "texture_detail": "1 level down"},
       "read": {"upscaler": "off", "frame_generation": "3x", "texture_detail": 1},
       "refused": []
     },
     {
       "name": "the engine's choice of upscaler, as the launcher writes it",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "upscaler": "auto", "frame_generation": "on"},
+      "file": {"format": "oceanbay-graphics", "version": 1, "upscaler": "auto", "frame_generation": "on"},
       "read": {"upscaler": "auto", "frame_generation": "2x"},
       "refused": []
     },
     {
       "name": "values out of their lists go back to the default",
-      "file": {"format": "kelvaroq-graphics", "version": 1, "upscaler": "ultra", "dlss_mode": "max", "render_scale": 32, "sharpen": 1.5, "frame_generation": "7x", "frame_generator": "nis", "reflex": 2, "anti_lag": "yes", "frame_rate_cap": 45, "texture_detail": 3, "draw_distance": 45, "crowd_density": 10, "traffic_density": "50", "dlss_preset": "z", "vram_limit_mb": 2047, "alias_share": "maybe"},
+      "file": {"format": "oceanbay-graphics", "version": 1, "upscaler": "ultra", "dlss_mode": "max", "render_scale": 32, "sharpen": 1.5, "frame_generation": "7x", "frame_generator": "nis", "reflex": 2, "anti_lag": "yes", "frame_rate_cap": 45, "texture_detail": 3, "draw_distance": 45, "crowd_density": 10, "traffic_density": "50", "dlss_preset": "z", "vram_limit_mb": 2047, "alias_share": "maybe"},
       "read": {"upscaler": "off", "dlss_mode": "quality", "render_scale": 75, "sharpen": 0, "frame_generation": "off", "frame_generator": "auto", "reflex": "off", "anti_lag": true, "frame_rate_cap": 0, "texture_detail": 0, "draw_distance": 100, "crowd_density": 100, "traffic_density": 100, "dlss_preset": "default", "vram_limit_mb": 0, "alias_share": "auto"},
       "refused": ["upscaler", "dlss_mode", "render_scale", "sharpen", "frame_generation", "frame_generator", "reflex", "anti_lag", "frame_rate_cap", "texture_detail", "draw_distance", "crowd_density", "traffic_density", "dlss_preset", "vram_limit_mb", "alias_share"]
     }

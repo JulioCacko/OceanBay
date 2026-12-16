@@ -11,7 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     GameEntry warmGame, warmThenPlay;
     WarmupProgress warmValue = new WarmupProgress();
@@ -39,7 +39,7 @@ internal sealed partial class Shell {
         var gpu = demo ? null : CurrentHardware() != null ? CurrentHardware().Preferred : null;
         string why = ThreadsWhy(v,gpu != null && gpu.vendor == 0x1002);
         int cardCap = v.ThreadsCardCap.HasValue && v.ThreadsCardCap.Value > 0 ? v.ThreadsCardCap.Value : AmdThreadCap;
-        string card = v.CardCapReason == "KELVAROQ_COMPILER_WORKERS_AMD" ? T("warmThreadsTrial",cardCap) : T("warmThreadsCard",cardCap);
+        string card = v.CardCapReason == "OCEANBAY_COMPILER_WORKERS_AMD" ? T("warmThreadsTrial",cardCap) : T("warmThreadsCard",cardCap);
         return "  ·  " + T("warmThreads",v.ThreadsAllowed.Value,v.ThreadsStarted.Value)
             + (why == "card" ? " (" + card + ")" : why == "memory" ? " (" + T("warmThreadsMemory") + ")" : "");
     }
@@ -203,7 +203,7 @@ internal sealed partial class Shell {
         return new[]{ RunWorkers(mode,full,false,processors), RunWorkers(mode,full,waited,processors) };
     }
     int WorkersFor(bool full,bool waited) { return RunWorkers(Precompile.Intensity(prefs.warmMode),full,waited,Environment.ProcessorCount); }
-    internal static bool TrayLabel { get { return Product.Enabled("KELVAROQ_TRAY_LABEL"); } }
+    internal static bool TrayLabel { get { return Product.Enabled("OCEANBAY_TRAY_LABEL"); } }
     internal const string TrayGlyph = "\uE70D";
     UIElement WarmModeChoice() {
         return Segmented(T("warmMode"),new[]{T("warmModeGentle"),T("warmModeQuiet"),T("warmModeFast")},
@@ -880,7 +880,7 @@ internal sealed partial class Shell {
         if (Diagnostics.Enabled) Diagnostics.LauncherLog(home,outdatedTitle + ": " + line);
         SayStaleSpace(space,!driver);
     }
-    const string PrepNoticeSwitch = "KELVAROQ_PREP_UPDATE_NOTICE";
+    const string PrepNoticeSwitch = "OCEANBAY_PREP_UPDATE_NOTICE";
     internal static bool PrepUpdateNotice {
         get { return Environment.GetEnvironmentVariable(PrepNoticeSwitch) != "0" && !EngineSwitches.OffForLauncher(PrepNoticeSwitch,Engine.Folder); }
     }
@@ -1205,7 +1205,7 @@ internal sealed partial class Shell {
     bool PlayGate(GameEntry g) {
         if (!g.preload || !Product.PreloadAllowed || !(demo || Precompile.Available)) {
             PlayLog(g,"starts without the preparation's gate: " + (!g.preload ? "its shader preload is off"
-                : !Product.PreloadAllowed ? "the preparation is off (KELVAROQ_PIPELINE_PRECOMPILE=0)" : "the engine's precompile unavailable"));
+                : !Product.PreloadAllowed ? "the preparation is off (OCEANBAY_PIPELINE_PRECOMPILE=0)" : "the engine's precompile unavailable"));
             return false;
         }
         if (g.shaders == "never" && !demo && Precompile.FirstReading(prefs.ActiveCache,g.console)) {

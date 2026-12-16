@@ -10,9 +10,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BenchCaptures {
-    internal const string FolderName = "shots", ManifestFile = "shots.json", Format = "kelvaroq-bench-shots";
+    internal const string FolderName = "shots", ManifestFile = "shots.json", Format = "oceanbay-bench-shots";
     internal const int Version = 1;
     internal const int MostWidth = 1920;
     internal static readonly string[] Checkpoints = { "quarter", "half", "three_quarters" };

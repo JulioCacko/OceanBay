@@ -9,11 +9,11 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliChangelogChecks {
     const string KeyId = "notes-test", First = "9.0.0-test.2", Second = "9.0.0-test.1";
     const string Source = "http://127.0.0.1:9/updates/";
-    internal const string ArgsVariable = "KELVAROQ_TEST_CLI_ARGS";
+    internal const string ArgsVariable = "OCEANBAY_TEST_CLI_ARGS";
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("cliChangelog: " + what); }
 
     static string Signed(ChangelogChecks.ThrowawayKey key,string channel,string second,bool corrupt = false) {
@@ -36,7 +36,7 @@ internal static class CliChangelogChecks {
 
     static string Envelope(ChangelogChecks.ThrowawayKey key,string channel,bool corrupt,params ChangelogRelease[] releases) {
         var payload = Encoding.UTF8.GetBytes(Files.Json.Serialize(new {
-            format = "kelvaroq-changelog", version = 1, product = "kelvaroq", channel = channel, releases = releases
+            format = "oceanbay-changelog", version = 1, product = "oceanbay", channel = channel, releases = releases
         }));
         var signature = key.Sign(payload);
         if (corrupt) signature[0] ^= 1;
@@ -78,8 +78,8 @@ internal static class CliChangelogChecks {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
         };
-        start.EnvironmentVariables["KELVAROQ_PROFILE_DIR"] = profile;
-        start.EnvironmentVariables["KELVAROQ_TEST_HEADLESS"] = "1";
+        start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = profile;
+        start.EnvironmentVariables["OCEANBAY_TEST_HEADLESS"] = "1";
         start.EnvironmentVariables[ArgsVariable] = "changelog " + Second + " " + options;
         using (var child = Process.Start(start)) {
             var output = child.StandardOutput.ReadToEndAsync();
@@ -158,16 +158,16 @@ internal static class CliChangelogChecks {
 
     internal static void Run(string profile) {
         Surface();
-        string home = Path.Combine(profile,"Roaming","Kelvaroq"), path = Path.Combine(home,Changelog.CacheName);
+        string home = Path.Combine(profile,"Roaming","OceanBay"), path = Path.Combine(home,Changelog.CacheName);
         var prefs = new Preferences { language = "fr", channel = "preview" };
         prefs.Write(home);
         var key = new ChangelogChecks.ThrowawayKey();
-        string before = Environment.GetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY");
+        string before = Environment.GetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY");
         bool testKeys = UpdateKeys.TestKeysForTests;
         var available = AgentPolicy.AvailableProbe; string owner = AgentGate.Owner;
         try {
             UpdateKeys.TestKeysForTests = true;
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",KeyId + ":" + Convert.ToBase64String(key.Public));
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",KeyId + ":" + Convert.ToBase64String(key.Public));
             string channel = Changelog.Channel(true);
             Read(home,Cli.NoGame,"not_found");
             Need(!File.Exists(path),"missing cache stays missing");
@@ -226,7 +226,7 @@ internal static class CliChangelogChecks {
             Console.WriteLine("cliChangelog: verified offline reads, selection, languages, bounds, agent policy and rollback");
         } finally {
             AgentPolicy.AvailableProbe = available; AgentGate.Owner = owner;
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",before);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",before);
             UpdateKeys.TestKeysForTests = testKeys;
         }
     }

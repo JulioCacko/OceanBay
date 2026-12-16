@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     bool WindowSeen { get { return IsVisible && WindowState != WindowState.Minimized; } }
@@ -74,7 +74,7 @@ internal sealed partial class Shell {
                 shell.QuietStart();
                 need(shell.WindowSeen && !shell.quiet,"start");
                 foreach (string stage in new[]{"preparing 1 4","starting","startup shaders 1 4","startup loading"}) {
-                    journal.Push("kelvaroq-state " + stage);
+                    journal.Push("oceanbay-state " + stage);
                     shell.JournalTick();
                     need(shell.WindowSeen && !shell.quiet && shell.journalTimer.Interval == JournalEvery,stage);
                 }
@@ -83,14 +83,14 @@ internal sealed partial class Shell {
                 shell.savesCalm = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
                 shell.savesDirty = true;
                 shell.savesCalm.Start();
-                journal.Push("kelvaroq-state startup world");
+                journal.Push("oceanbay-state startup world");
                 shell.JournalTick();
                 if (benchmark) need(shell.WindowSeen && !shell.quiet,"benchmark minimized");
                 else {
                     need(shell.IsVisible && shell.ShowInTaskbar && !shell.WindowSeen && shell.quiet,"taskbar");
                     need(Motion.Held && !shell.sessionTimer.IsEnabled && !shell.sharedTimer.IsEnabled && !shell.savesCalm.IsEnabled,"pause");
                     need(shell.journalTimer.IsEnabled && shell.journalTimer.Interval == JournalQuiet,"tracking");
-                    journal.Push("kelvaroq-state anti-lag on");
+                    journal.Push("oceanbay-state anti-lag on");
                     shell.JournalTick();
                     need(journal.AntiLagActive && !journal.Waiting,"output drained");
                 }

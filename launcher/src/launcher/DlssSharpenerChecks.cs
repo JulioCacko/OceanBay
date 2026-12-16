@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void DlssSharpenerChecks(string root,string home) {
         const string S = "dlssSharpener", key = "dlss_sharpener";
@@ -142,7 +142,7 @@ internal sealed partial class Shell {
                 need(shell.demoGraphics.Field(key) as string == "cas" && ChoicesOf(row())[1].IsChecked == true,code + ": FidelityFX CAS written \"cas\", picked once drawn again");
                 ChoicesOf(row())[0].IsChecked = true;
                 need(shell.demoGraphics.Field(key) as string == "nis" && ChoicesOf(row())[0].IsChecked == true,code + ": NIS written \"nis\", picked once drawn again");
-                build(GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"upscaler\":\"dlss\",\"sharpen\":0.4,\"dlss_sharpener\":\"cas\"}"),1,true);
+                build(GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"upscaler\":\"dlss\",\"sharpen\":0.4,\"dlss_sharpener\":\"cas\"}"),1,true);
                 need(ChoicesOf(row())[1].IsChecked == true && RowOpen(row(),name),code + ": the file's cas picked");
                 foreach (string upscaler in new[]{"dlss","auto","fsr","xess","off"}) {
                     foreach (bool nvidia in new[]{true,false}) {
@@ -168,7 +168,7 @@ internal sealed partial class Shell {
                 string forcedWords = GameMenu.Format(shell.M("menu.status.forced"),SharpenModeVariable);
                 foreach (var forced in new Dictionary<string,int> { {"cas",1}, {" NIS ",0}, {"0",0}, {"CAS",1} }) {
                     Environment.SetEnvironmentVariable(SharpenModeVariable,forced.Key);
-                    var file = GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"upscaler\":\"dlss\",\"sharpen\":0.5,\"dlss_sharpener\":\"" + (forced.Value == 1 ? "nis" : "cas") + "\"}");
+                    var file = GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"upscaler\":\"dlss\",\"sharpen\":0.5,\"dlss_sharpener\":\"" + (forced.Value == 1 ? "nis" : "cas") + "\"}");
                     build(file,1,true);
                     need(ChoicesOf(row())[forced.Value].IsChecked == true && !RowOpen(row(),name) && RowSays(row(),forcedWords) && !RowSays(row(),off),
                         code + ": " + SharpenModeVariable + "=" + json(forced.Key) + " locks the row at its filter, named");
@@ -179,7 +179,7 @@ internal sealed partial class Shell {
                 need(ChoicesOf(row())[1].IsChecked == true && !RowOpen(row(),name) && RowSays(row(),forcedWords) && RowSays(row(),off),code + ": the variable and the sharpening off, both said");
                 foreach (string ignored in new[]{"rcas","1",""}) {
                     Environment.SetEnvironmentVariable(SharpenModeVariable,ignored);
-                    build(GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"upscaler\":\"dlss\",\"sharpen\":0.5,\"dlss_sharpener\":\"cas\"}"),1,true);
+                    build(GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"upscaler\":\"dlss\",\"sharpen\":0.5,\"dlss_sharpener\":\"cas\"}"),1,true);
                     need(RowOpen(row(),name) && ChoicesOf(row())[1].IsChecked == true && !RowSays(row(),forcedWords),code + ": " + SharpenModeVariable + "=" + json(ignored) + " leaves the file's choice, free");
                 }
                 Environment.SetEnvironmentVariable(SharpenModeVariable,null);

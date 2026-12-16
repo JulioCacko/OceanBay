@@ -28,7 +28,7 @@ const POLICY: u64 = PROCESS_CREATION_MITIGATION_POLICY_BOTTOM_UP_ASLR_ALWAYS_ON
     | PROCESS_CREATION_MITIGATION_POLICY_HIGH_ENTROPY_ASLR_ALWAYS_ON;
 
 pub(crate) fn enabled() -> bool {
-    std::env::var_os("KELVAROQ_FORCE_BOTTOMUP_ASLR").is_none_or(|v| v != "0")
+    std::env::var_os("OCEANBAY_FORCE_BOTTOMUP_ASLR").is_none_or(|v| v != "0")
 }
 
 fn checked(ok: i32) -> io::Result<()> {

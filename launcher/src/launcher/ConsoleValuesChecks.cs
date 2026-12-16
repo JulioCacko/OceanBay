@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ConsoleValuesChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("console marks: " + what); }
-    static void Played(string dir,object titleOwn,string format = "kelvaroq-capabilities") {
+    static void Played(string dir,object titleOwn,string format = "oceanbay-capabilities") {
         var root = new Dictionary<string,object> { {"format",format}, {"version",1}, {"title_own",titleOwn} };
         File.WriteAllText(Path.Combine(dir,"capabilities.json"),Files.Json.Serialize(root));
     }

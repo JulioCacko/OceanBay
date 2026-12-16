@@ -7,7 +7,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ChangelogChecks {
     const string KeyId = "changelog-test", Channel = "testers";
 
@@ -15,14 +15,14 @@ internal static class ChangelogChecks {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("changelogTolerant: " + what); };
         var key = new ThrowawayKey();
         need(Ed25519.Verify(key.Public,new byte[]{1,2,3},key.Sign(new byte[]{1,2,3})),"the throwaway key's signature holds for the launcher's Ed25519");
-        string keyBefore = Environment.GetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY");
+        string keyBefore = Environment.GetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY");
         bool testKeysBefore = UpdateKeys.TestKeysForTests;
         try {
             UpdateKeys.TestKeysForTests = true;
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",KeyId + ":" + Convert.ToBase64String(key.Public));
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",KeyId + ":" + Convert.ToBase64String(key.Public));
             need(UpdateKeys.Trusted().ContainsKey(KeyId),"the throwaway key trusted, for a service on this PC");
 
-            Func<string,byte[]> withReleases = value => Encoding.UTF8.GetBytes("{\"format\":\"kelvaroq-changelog\",\"version\":1,\"product\":\"kelvaroq\",\"channel\":\""
+            Func<string,byte[]> withReleases = value => Encoding.UTF8.GetBytes("{\"format\":\"oceanbay-changelog\",\"version\":1,\"product\":\"oceanbay\",\"channel\":\""
                 + Channel + "\",\"generated\":\"2026-12-09T20:00:00Z\",\"releases\":" + value + "}");
             Func<IEnumerable<string>,byte[]> payloadOf = releases => withReleases("[" + String.Join(",",releases) + "]");
             Func<byte[],string> signed = payload => Envelope(payload,KeyId,key.Sign(payload));
@@ -86,7 +86,7 @@ internal static class ChangelogChecks {
                 && Changelog.Open(Files.Json.Serialize(new SignedChannel { payload = envelope.payload }),Channel) == null,"no signature: refused whole");
             need(Changelog.Open("not json",Channel) == null && Changelog.Open(signed(Encoding.UTF8.GetBytes("{ not json")),Channel) == null
                 && Changelog.Open(signed(new byte[]{0xff,0xfe,0x7b}),Channel) == null,"unreadable JSON, signed or not: refused whole");
-            need(Changelog.Open(goodText,"beta") == null && Changelog.Open(signed(Encoding.UTF8.GetBytes(text.Replace("\"kelvaroq-changelog\"","\"other\""))),Channel) == null
+            need(Changelog.Open(goodText,"beta") == null && Changelog.Open(signed(Encoding.UTF8.GetBytes(text.Replace("\"oceanbay-changelog\"","\"other\""))),Channel) == null
                 && Changelog.Open(signed(Encoding.UTF8.GetBytes(text.Replace("\"version\":1,","\"version\":2,"))),Channel) == null
                 && Changelog.Open(signed(withReleases("{\"0\":" + three[0] + "}")),Channel) == null && Changelog.Open(signed(withReleases("null")),Channel) == null,
                 "another channel, format or version, releases not a list or absent: refused whole");
@@ -165,7 +165,7 @@ internal static class ChangelogChecks {
                 + Changelog.MaxReleases + " releases the oldest go; " + near.Length + " and " + edge.Length + " bytes read; refused whole: payload or signature changed, "
                 + "untrusted key, no signature, unreadable JSON, another channel or format, over " + Changelog.MaxBytes + " bytes");
         } finally {
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",keyBefore);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",keyBefore);
             UpdateKeys.TestKeysForTests = testKeysBefore;
         }
     }

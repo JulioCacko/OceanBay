@@ -4,9 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class RefusalLog {
-    internal static bool Enabled { get { return Product.Enabled("KELVAROQ_REFUSAL_LOG"); } }
+    internal static bool Enabled { get { return Product.Enabled("OCEANBAY_REFUSAL_LOG"); } }
 
     internal static void Write(string home,string area,string reason,int status = 0) {
         if (!Enabled || String.IsNullOrEmpty(home)) return;
@@ -16,7 +16,7 @@ internal static class RefusalLog {
 }
 
 internal sealed class EngineErrors {
-    readonly bool enabled = Product.Enabled("KELVAROQ_ENGINE_STDERR");
+    readonly bool enabled = Product.Enabled("OCEANBAY_ENGINE_STDERR");
     readonly Queue<string> tail = new Queue<string>();
     static readonly Regex Private = new Regex(@"(?i)\b(?:token|secret|password|authorization|cookie|bearer|kvbuild[12])\b|[A-Za-z0-9_+/=-]{32,}|\b[A-Z2-7]{4}(?:-?[A-Z2-7]{4}){2,3}\b|://|[\\/]");
 

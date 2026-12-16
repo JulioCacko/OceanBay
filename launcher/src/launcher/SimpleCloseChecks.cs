@@ -5,11 +5,11 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void SimpleCloseChecks(string home) {
         UiContext();
-        const string flag = "KELVAROQ_F9_SIMPLE_CLOSE";
+        const string flag = "OCEANBAY_F9_SIMPLE_CLOSE";
         string before = Environment.GetEnvironmentVariable(flag);
         bool motion = Motion.Still;
         try {
@@ -87,11 +87,11 @@ internal sealed partial class Shell {
         Console.WriteLine("F10 " + Convert.ToBase64String(Encoding.UTF8.GetBytes(f10)));
         Console.WriteLine("LAUNCHER " + Convert.ToBase64String(Encoding.UTF8.GetBytes(returned)));
         OverlayKey.SetField(home,"simple_close","true");
-        Environment.SetEnvironmentVariable("KELVAROQ_F9_SIMPLE_CLOSE","0");
+        Environment.SetEnvironmentVariable("OCEANBAY_F9_SIMPLE_CLOSE","0");
         RequireSimpleClose(!OverlayKey.SimpleClose(home),"disabled read");
         OverlayKey.SaveCycle(home,0x72);
         RequireSimpleClose(File.ReadAllText(path) == f10.Replace("F2","F3"),"disabled write");
-        Environment.SetEnvironmentVariable("KELVAROQ_F9_SIMPLE_CLOSE","1");
+        Environment.SetEnvironmentVariable("OCEANBAY_F9_SIMPLE_CLOSE","1");
         RequireSimpleClose(OverlayKey.SimpleClose(home),"restore");
     }
 }

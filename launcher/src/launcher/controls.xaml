@@ -4,7 +4,7 @@
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:k="clr-namespace:Kelvaroq;assembly=@ASSEMBLY@">
+                    xmlns:k="clr-namespace:OceanBay;assembly=@ASSEMBLY@">
 
   <Style x:Key="RingSquare">
     <Setter Property="Control.Template">

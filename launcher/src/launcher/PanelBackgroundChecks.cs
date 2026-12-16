@@ -3,14 +3,14 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PanelBackgroundChecks {
     static void Need(bool condition,string error) {
         if (!condition) throw new InvalidOperationException("simpleBackground: " + error);
     }
 
     internal static void Run(string home) {
-        const string flag = "KELVAROQ_SIMPLE_BACKGROUND";
+        const string flag = "OCEANBAY_SIMPLE_BACKGROUND";
         string before = Environment.GetEnvironmentVariable(flag);
         try {
             Environment.SetEnvironmentVariable(flag,null);

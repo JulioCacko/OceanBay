@@ -7,7 +7,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     readonly Dictionary<string,Exception> copyIssues = new Dictionary<string,Exception>(Files.Names);
     int gamesTaken;

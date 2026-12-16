@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class WheelZoomChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("wheelZoom: " + what); }
     static bool Read(string text) { return GameMenu.WheelZoom(text); }

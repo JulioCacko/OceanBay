@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void ConsoleMomentsChecks(string root,string home) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("consoleMoments: " + what); };

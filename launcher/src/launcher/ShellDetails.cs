@@ -12,7 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Forms = System.Windows.Forms;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     FrameworkElement DetailsPage(GameEntry g) {
         var body = Page();
@@ -55,8 +55,8 @@ internal sealed partial class Shell {
 
         var columns = new Columns { MinColumn = 440, Margin = new Thickness(0,24,0,0) };
         GameOptions(columns,g);
-        if (demo || Product.Enabled("KELVAROQ_SAVE_HISTORY")) { SaveFilesCard(columns); Saves(columns); }
-        if (demo || (Product.Enabled("KELVAROQ_SAVE_HISTORY") && Product.Enabled("KELVAROQ_LAUNCHER_STORAGE"))) { ProfilesCard(columns); StartPointsCard(columns); }
+        if (demo || Product.Enabled("OCEANBAY_SAVE_HISTORY")) { SaveFilesCard(columns); Saves(columns); }
+        if (demo || (Product.Enabled("OCEANBAY_SAVE_HISTORY") && Product.Enabled("OCEANBAY_LAUNCHER_STORAGE"))) { ProfilesCard(columns); StartPointsCard(columns); }
         Tools(columns,g);
         body.Children.Add(columns);
         return Scroll(body);

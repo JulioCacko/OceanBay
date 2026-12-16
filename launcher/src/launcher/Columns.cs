@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Columns : Panel {
     internal double MinColumn = 560, Gap = 24;
     internal int Max = 3;

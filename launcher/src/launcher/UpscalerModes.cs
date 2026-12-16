@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class UpscalerModes {
     internal const string Ultra = "ultra_quality";
     internal const int Percent = 77;
     static readonly string[] Named = GraphicsSettings.DlssModes.SelectMany(m =>
         m == "quality" ? new[]{Ultra,m} : new[]{m}).ToArray();
 
-    internal static bool Enabled { get { return Product.Enabled("KELVAROQ_SCALE_ULTRAQ"); } }
+    internal static bool Enabled { get { return Product.Enabled("OCEANBAY_SCALE_ULTRAQ"); } }
 
     internal static bool Offered(GraphicsSettings g) {
         return Enabled && GraphicsSettings.Upscales(g.Upscaler);

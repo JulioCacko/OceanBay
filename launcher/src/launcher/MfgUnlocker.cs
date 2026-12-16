@@ -9,11 +9,11 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class MfgUnlocker {
     internal const string Version = "1.7.3";
     internal const string Field = "mfg_unlocker";
-    internal const string Env = "KELVAROQ_MFG_UNLOCKER";
+    internal const string Env = "OCEANBAY_MFG_UNLOCKER";
     internal const string Folder = "mfg-unlocker";
     internal const string ConfigName = "RTXMFG-Universal.json", StatusName = "RTXMFG-Universal.status.json";
     internal static readonly TimeSpan AfterScene = TimeSpan.FromSeconds(60);
@@ -55,7 +55,7 @@ internal static class MfgUnlocker {
     internal static string Config(string choice) {
         return "{\"followGame\": true, \"mode\": \"follow\", \"multiplier\": " + ConfigMultiplier(choice).ToString(CultureInfo.InvariantCulture) +
             ", \"dynamicTargetFrameRate\": 0, \"dlssgPreset\": 0, \"dlssgDefaults\": 1, \"dlssSrPreset\": 0, \"dlssRrPreset\": 0, \"vsyncMode\": 0," +
-            " \"reflexFrameLimitFps\": 0, \"xemfgStandalone\": 0, \"xessVulkan\": false, \"updatedBy\": \"kelvaroq-launcher\"}";
+            " \"reflexFrameLimitFps\": 0, \"xemfgStandalone\": 0, \"xessVulkan\": false, \"updatedBy\": \"oceanbay-launcher\"}";
     }
     internal static bool WriteConfig(string settingsHome,GraphicsSettings g,string variable) {
         if (!Effective(g,variable)) return false;
@@ -177,13 +177,13 @@ internal sealed class MfgFallback {
 internal static class DlssFgRtx2030 {
     internal const string Field = "dlss_fg_rtx2030";
     internal const string MenuKey = "menu.dlss_fg_route";
-    internal const string Env = "KELVAROQ_DLSS_FG_RTX2030";
-    internal const string FallbackVariable = "KELVAROQ_DLSS_ROUTE_FALLBACK";
+    internal const string Env = "OCEANBAY_DLSS_FG_RTX2030";
+    internal const string FallbackVariable = "OCEANBAY_DLSS_ROUTE_FALLBACK";
     internal const string Most = "2x";
     internal const string Bound4 = "4x";
-    internal const string MfgVariable = "KELVAROQ_DLSS_ROUTE_MFG";
+    internal const string MfgVariable = "OCEANBAY_DLSS_ROUTE_MFG";
     internal static string Bound(string mfgVariable) { return mfgVariable != null && mfgVariable.Trim() == "0" ? Most : Bound4; }
-    internal const string OfferEarlySwitch = "KELVAROQ_ROUTE_OFFER_EARLY";
+    internal const string OfferEarlySwitch = "OCEANBAY_ROUTE_OFFER_EARLY";
     internal static bool OfferEarly { get { return Product.Enabled(OfferEarlySwitch); } }
 
     internal static bool On(GraphicsSettings g) { object v = g.Field(Field); return !(v is bool) || (bool)v; }

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliBench {
     internal static readonly string[] StatsKeys = {"fps","low1","p50","p95","p99","over100","worst","samples","displayed"};
     internal static readonly string[] ZoneKeys = new[]{"zone","part"}.Concat(StatsKeys).ToArray();
@@ -19,7 +19,7 @@ internal static class CliBench {
     internal static readonly string[] SweepKeys = new[]{"event"}.Concat(HeadKeys).Concat(new[]{"setting","folder","zones","status","reference","values","possibly_placebo"}).ToArray();
     internal const string NoEffect = "no_measurable_effect", Effect = "effect", Unknown = "unknown", Skipped = "skipped", NotRun = "not_run";
     internal const int ReferenceRuns = 2, MostReferenceRuns = 5;
-    internal const string SweepFile = "sweep.json", SweepFormat = "kelvaroq-cli-sweep";
+    internal const string SweepFile = "sweep.json", SweepFormat = "oceanbay-cli-sweep";
 
     internal static List<BenchPass> Plan(int[] zones,bool warm,int zoneCount,int runs = 1) {
         var list = (zones ?? Enumerable.Range(1,zoneCount).ToArray()).Where(z => z >= 1 && z <= zoneCount).Distinct().OrderBy(z => z).ToList();

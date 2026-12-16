@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     string LatencyMaker() {
         return LowLatency.Maker(LowLatency.OneRow,SettingsGpu,LatencyCapabilities());

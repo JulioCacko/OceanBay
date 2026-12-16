@@ -4,14 +4,14 @@ using System;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void ShapeRowChecks(string home) {
         UiContext();
-        const string variable = "KELVAROQ_SHAPE_ROW_MAIN";
+        const string variable = "OCEANBAY_SHAPE_ROW_MAIN";
         const string untested = "series-s 32:9";
         string saved = Environment.GetEnvironmentVariable(variable);
-        const string lines = "KELVAROQ_WIDE_LINES";
+        const string lines = "OCEANBAY_WIDE_LINES";
         string savedLines = Environment.GetEnvironmentVariable(lines);
         var preferences = new Preferences { onboarded = true, language = "en" };
         var shell = new Shell(home,preferences,true);

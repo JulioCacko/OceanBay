@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void WarmLoopChecks(string root,string home) {
         const string feature = WarmRetry.Switch;

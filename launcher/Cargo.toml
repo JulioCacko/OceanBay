@@ -1,20 +1,20 @@
 [workspace]
-members = ["native/kelvaroq-render", "native/kelvaroq-pq"]
-default-members = [".", "native/kelvaroq-render", "native/kelvaroq-pq"]
+members = ["native/oceanbay-render", "native/oceanbay-pq"]
+default-members = [".", "native/oceanbay-render", "native/oceanbay-pq"]
 resolver = "3"
 
 [package]
-name = "kelvaroq"
+name = "oceanbay"
 version = "0.3.1-test.46"
 edition = "2024"
 rust-version = "1.88"
 publish = false
 license = "GPL-3.0-or-later"
-default-run = "kelvaroq"
+default-run = "oceanbay"
 description = "An experimental console compatibility runtime for Windows x64"
 
 [lib]
-name = "kelvaroq_simd"
+name = "oceanbay_simd"
 path = "src/simd.rs"
 crate-type = ["cdylib"]
 
@@ -30,7 +30,7 @@ sha2 = "0.10"
 [target.'cfg(windows)'.dependencies]
 windows-numerics = "0.3"
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading"] }
-kelvaroq-render = { path = "native/kelvaroq-render" }
+oceanbay-render = { path = "native/oceanbay-render" }
 dunce = "1.0.5"
 windows = { version = "0.62", features = [
     "Win32_Foundation",

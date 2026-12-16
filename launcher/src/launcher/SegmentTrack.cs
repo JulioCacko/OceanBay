@@ -6,9 +6,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class SegmentTrack : Border {
-    internal const string Switch = "KELVAROQ_SEGMENT_EDGE";
+    internal const string Switch = "OCEANBAY_SEGMENT_EDGE";
     internal static bool Enabled { get { return Product.Enabled(Switch); } }
 
     protected override Size ArrangeOverride(Size finalSize) {

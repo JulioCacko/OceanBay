@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
     static extern uint GetShortPathNameW(string path,StringBuilder shortName,uint size);
@@ -96,14 +96,14 @@ internal sealed partial class Shell {
             string sub = Path.Combine(junction,"cache");
             FolderCheck(FolderPath.Resolve(sub,junction) == Path.Combine(target,"cache"),"profile alias");
             RefusesFolder(() => FolderPath.Root(sub),"folderLink");
-            RefusesFolder(() => StorageChoice.Select(loaded,home,junction,true),"folderLink",Path.Combine(junction,"Kelvaroq-cache"));
+            RefusesFolder(() => StorageChoice.Select(loaded,home,junction,true),"folderLink",Path.Combine(junction,"OceanBay-cache"));
             FolderCheck(!Directory.EnumerateFileSystemEntries(target).Any(),"refusal wrote through link");
             p.cache = sub;
-            string previousProfile = Environment.GetEnvironmentVariable("KELVAROQ_PROFILE_DIR");
+            string previousProfile = Environment.GetEnvironmentVariable("OCEANBAY_PROFILE_DIR");
             try {
-                Environment.SetEnvironmentVariable("KELVAROQ_PROFILE_DIR",Path.Combine(root,"isolated"));
+                Environment.SetEnvironmentVariable("OCEANBAY_PROFILE_DIR",Path.Combine(root,"isolated"));
                 LocalChoice(home,p);
-            } finally { Environment.SetEnvironmentVariable("KELVAROQ_PROFILE_DIR",previousProfile); }
+            } finally { Environment.SetEnvironmentVariable("OCEANBAY_PROFILE_DIR",previousProfile); }
             string flag = Environment.GetEnvironmentVariable(FolderPath.Switch);
             try {
                 Environment.SetEnvironmentVariable(FolderPath.Switch,"0");

@@ -68,7 +68,7 @@
       }
     ]
   },
-  "format": "kelvaroq-capabilities",
+  "format": "oceanbay-capabilities",
   "frame_generation": {
     "engine_choice": "dlss",
     "generators": {

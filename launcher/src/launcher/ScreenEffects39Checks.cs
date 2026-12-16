@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void ScreenEffects39Checks(string root) {
         UiContext();
@@ -17,7 +17,7 @@ internal sealed partial class Shell {
         need(keys.SequenceEqual(new[]{"vignette","depth_of_field","heat_haze","dark_edges","aim_vignette","speed_vignette"}),"screen effects in menu order");
 
         var blur = GameMenu.Find("motion_blur");
-        need(blur != null && blur.When == "reset" && blur.Env == "KELVAROQ_MOTION_BLUR" && QualityEssentials.Contains(blur.Key),"motion blur on the title's quality page");
+        need(blur != null && blur.When == "reset" && blur.Env == "OCEANBAY_MOTION_BLUR" && QualityEssentials.Contains(blur.Key),"motion blur on the title's quality page");
         need(GameMenu.Imposed(blur," 0 ") == "off" && GameMenu.Imposed(blur,"1") == "on" && GameMenu.Imposed(blur,"2") == null,"motion blur override");
         var settings = GraphicsSettings.Defaults();
         need(GameMenu.Chosen(settings,blur) == null,"the title controls motion blur by default");

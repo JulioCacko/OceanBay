@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class GraphicsGoalChecks {
     const long G = 1L << 30;
     static Hardware Pc(string name,int vendor,long vram,long ram,int cores = 8) {
@@ -148,7 +148,7 @@ internal static class GraphicsGoalChecks {
         rule("G7",count(card(12).Warnings("2x",null),"fgWarnVram8") == 0 && card(8).Warnings("off",null).Count == 0,"12 GB, or off: no line");
         var six = card(8).Warnings("6x",null);
         rule("G7",count(six,"fgWarnMemory") + count(six,"fgWarnVram8") == 1,"8 GB, x6: the memory said once");
-        var fromEngine = FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"kelvaroq-capabilities\",\"card\":{\"tier\":\"rtx40\",\"video_memory_mb\":8192}}"));
+        var fromEngine = FrameGen.From(Files.Json.Deserialize<Dictionary<string,object>>("{\"format\":\"oceanbay-capabilities\",\"card\":{\"tier\":\"rtx40\",\"video_memory_mb\":8192}}"));
         rule("G7",count(fromEngine.Warnings("2x",null),"fgWarnVram8") == 1,"after a game on 8 GB: the card's memory");
 
         var keys = new[]{"stepGoal","goalTitle","goalQualityLine","goalPerformanceLine","goalQualityShort","goalPerformanceShort","goalAdvised","goalSetupHint",
@@ -163,7 +163,7 @@ internal static class GraphicsGoalChecks {
         string before = Environment.GetEnvironmentVariable(GraphicsGoal.Switch);
         try {
             Environment.SetEnvironmentVariable(GraphicsGoal.Switch,"0");
-            rule("G8",!GraphicsGoal.Offered && Shell.SetupSteps().Length == 3 && Shell.SetupIndex("goal") < 0,"KELVAROQ_GRAPHICS_GOAL=0: three steps");
+            rule("G8",!GraphicsGoal.Offered && Shell.SetupSteps().Length == 3 && Shell.SetupIndex("goal") < 0,"OCEANBAY_GRAPHICS_GOAL=0: three steps");
             Environment.SetEnvironmentVariable(GraphicsGoal.Switch,null);
             rule("G8",GraphicsGoal.Offered && Shell.SetupSteps().SequenceEqual(new[]{"game","pc","goal","shaders"}),"by default: the profile after this PC");
         } finally { Environment.SetEnvironmentVariable(GraphicsGoal.Switch,before); }

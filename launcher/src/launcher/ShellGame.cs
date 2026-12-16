@@ -12,7 +12,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     int gamePage;
     readonly HashSet<int> advancedOpen = new HashSet<int>();
@@ -456,7 +456,7 @@ internal sealed partial class Shell {
     string[] RowMarks(string key,IEnumerable<string> choices) { return ConsoleValues.Marks(consoleValues,key,choices); }
 
     static bool QualityHeld(string key) {
-        if (!Product.Enabled("KELVAROQ_DEFER_QUALITY")) return false;
+        if (!Product.Enabled("OCEANBAY_DEFER_QUALITY")) return false;
         switch (key) {
             case "global_illumination_quality":
             case "lighting_quality":
@@ -648,7 +648,7 @@ internal sealed partial class Shell {
         VideoLimitRow(adv,g,edit);
         string[] shares = GraphicsSettings.AliasShares;
         int share = Math.Max(0,Array.IndexOf(shares,g.AliasShare));
-        string shareForced = String.IsNullOrEmpty(Environment.GetEnvironmentVariable("KELVAROQ_ALIAS_SHARE")) ? null : GameMenu.Format(M("menu.status.forced"),"KELVAROQ_ALIAS_SHARE");
+        string shareForced = String.IsNullOrEmpty(Environment.GetEnvironmentVariable("OCEANBAY_ALIAS_SHARE")) ? null : GameMenu.Format(M("menu.status.forced"),"OCEANBAY_ALIAS_SHARE");
         var shareBelow = new StackPanel();
         var shareLock = LockNote(shareForced);
         if (shareLock != null) shareBelow.Children.Add(shareLock);
@@ -945,9 +945,9 @@ internal sealed partial class Shell {
         string text = OverlayText();
         bool all = GameMenu.Truthy(GameMenu.SectionField(text,"dlc","enabled"),true);
         var off = DlcDisabled(GameMenu.SectionField(text,"dlc","disabled"));
-        string env = (Environment.GetEnvironmentVariable("KELVAROQ_DLC") ?? "").Trim().ToLowerInvariant();
+        string env = (Environment.GetEnvironmentVariable("OCEANBAY_DLC") ?? "").Trim().ToLowerInvariant();
         bool imposed = env == "0" || env == "off" || env == "1" || env == "on";
-        string forced = imposed ? GameMenu.Format(M("menu.status.forced"),"KELVAROQ_DLC") : null;
+        string forced = imposed ? GameMenu.Format(M("menu.status.forced"),"OCEANBAY_DLC") : null;
         if (imposed) all = env == "1" || env == "on";
         string[] found = demo || current != null ? DlcAddons : new string[0];
         if (found.Length == 0) { Opt(card,M("menu.dlc"),null,M("menu.dlc.none")); return rows; }
@@ -1053,8 +1053,8 @@ internal sealed partial class Shell {
         try { OverlayKey.Change(SettingsHome,before => GameMenu.WithLayout(before,layout)); } finally { KeyWritten(); }
     }
     void MenuControlsPage(Panel card,Panel adv) {
-        string v = Environment.GetEnvironmentVariable("KELVAROQ_KEY_BINDINGS");
-        string fixedReason = v == "0" || String.Equals(v,"off",StringComparison.OrdinalIgnoreCase) ? GameMenu.Format(M("menu.status.forced"),"KELVAROQ_KEY_BINDINGS") : null;
+        string v = Environment.GetEnvironmentVariable("OCEANBAY_KEY_BINDINGS");
+        string fixedReason = v == "0" || String.Equals(v,"off",StringComparison.OrdinalIgnoreCase) ? GameMenu.Format(M("menu.status.forced"),"OCEANBAY_KEY_BINDINGS") : null;
         var keys = PadKeys();
         int layout = GameMenu.LayoutOf(keys);
         var layouts = new[]{M("menu.keys.layout.classic"),M("menu.keys.layout.action")};
@@ -1117,8 +1117,8 @@ internal sealed partial class Shell {
         if (!Double.TryParse(GameMenu.SectionField(text,"mouse","sensitivity") ?? "1",NumberStyles.Float,CultureInfo.InvariantCulture,out sensitivity)) sensitivity = 1;
         int step = 0; double best = Double.MaxValue;
         for (int i = 0; i < GameMenu.MouseSteps.Length; i++) { double d = Math.Abs(GameMenu.MouseSteps[i] - sensitivity); if (d < best) { best = d; step = i; } }
-        string env = Environment.GetEnvironmentVariable("KELVAROQ_MOUSE");
-        string forced = String.IsNullOrEmpty(env) ? null : GameMenu.Format(M("menu.status.forced"),"KELVAROQ_MOUSE");
+        string env = Environment.GetEnvironmentVariable("OCEANBAY_MOUSE");
+        string forced = String.IsNullOrEmpty(env) ? null : GameMenu.Format(M("menu.status.forced"),"OCEANBAY_MOUSE");
         bool active = forced != null ? GameMenu.Truthy(env,true) : on;
         Opt(card,M("menu.mouse"),"live",M("menu.mouse.help"),Switch(M("menu.mouse"),active,forced == null,v => { SetMouseField("enabled",v ? "true" : "false"); RefreshSection(); }),LockNote(forced));
         Opt(card,M("menu.mouse.sensitivity"),"live",M("menu.mouse.sensitivity.help"),Choices(M("menu.mouse.sensitivity"),
@@ -1209,9 +1209,9 @@ internal sealed partial class Shell {
     bool PadNamesPlayStation() { return EnginePrompts && GameMenu.SectionField(OverlayText(),"prompts","style") == "playstation"; }
     void PadRows(Panel adv) {
         var map = PadMap();
-        bool fixedMap = Environment.GetEnvironmentVariable("KELVAROQ_PAD_MAP") == "0";
+        bool fixedMap = Environment.GetEnvironmentVariable("OCEANBAY_PAD_MAP") == "0";
         Kicker(adv,M("menu.pad.title"));
-        var forcedNote = LockNote(fixedMap ? GameMenu.Format(M("menu.status.forced"),"KELVAROQ_PAD_MAP") : null);
+        var forcedNote = LockNote(fixedMap ? GameMenu.Format(M("menu.status.forced"),"OCEANBAY_PAD_MAP") : null);
         if (forcedNote != null) adv.Children.Add(forcedNote);
         bool playstation = PadNamesPlayStation();
         var names = Enumerable.Range(0,GameMenu.PadButtons.Length).Select(i => PadName(i,playstation)).ToArray();
@@ -1269,8 +1269,8 @@ internal sealed partial class Shell {
     }
 
     void MenuSoundPage(Panel card,Panel adv,GraphicsSettings g,bool edit) {
-        string proxy = Environment.GetEnvironmentVariable("KELVAROQ_AUDIO_PROXY") != "0" ? null : GameMenu.Format(M("audio.needs_switch"),"KELVAROQ_AUDIO_PROXY=1");
-        string v2 = Environment.GetEnvironmentVariable("KELVAROQ_XMA_V2") != "0" ? null : GameMenu.Format(M("audio.needs_switch"),"KELVAROQ_XMA_V2=1");
+        string proxy = Environment.GetEnvironmentVariable("OCEANBAY_AUDIO_PROXY") != "0" ? null : GameMenu.Format(M("audio.needs_switch"),"OCEANBAY_AUDIO_PROXY=1");
+        string v2 = Environment.GetEnvironmentVariable("OCEANBAY_XMA_V2") != "0" ? null : GameMenu.Format(M("audio.needs_switch"),"OCEANBAY_XMA_V2=1");
         var outputs = Outputs();
         string device = g.AudioValue("device") as string;
         bool followDefault = String.IsNullOrEmpty(device) || device == "default";
@@ -1311,7 +1311,7 @@ internal sealed partial class Shell {
     void MenuAboutPage(Panel card) {
         Row(card,"OceanBay","v" + Product.Version);
         Row(card,T("engineVersion"),EngineBuild() ?? T("unknown"));
-        var where = Text(T("graphicsFile",demo ? @"%APPDATA%\Kelvaroq\graphics.json" : Product.Shown(GraphicsSettings.PathIn(SettingsHome))),12,P("Faint"));
+        var where = Text(T("graphicsFile",demo ? @"%APPDATA%\OceanBay\graphics.json" : Product.Shown(GraphicsSettings.PathIn(SettingsHome))),12,P("Faint"));
         where.FontFamily = Mono; where.Margin = new Thickness(0,10,0,0);
         card.Children.Add(where);
         var credits = Text(M("menu.about.credits"),13,P("Muted")); credits.Margin = new Thickness(0,8,0,4);

@@ -1,6 +1,6 @@
 # Copyright (C) 2026 the Kelvaroq contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Unpack the Windows package into a release tree and write its file list, kelvaroq-files.json.
+"""Unpack the Windows package into a release tree and write its file list, oceanbay-files.json.
 
     python scripts/release_tree.py tree --package ZIP --out DIR
 """
@@ -12,7 +12,7 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-FILE_LIST = "kelvaroq-files.json"
+FILE_LIST = "oceanbay-files.json"
 
 
 def fail(message):
@@ -28,7 +28,7 @@ def safe_path(name):
         and ":" not in name
         and not path.is_absolute()
         and all(part not in ("", ".", "..") for part in name.split("/"))
-        and not name.split("/")[0].lower().startswith(".kelvaroq-")
+        and not name.split("/")[0].lower().startswith(".ocean-bay-")
         and len(name) <= 240
     )
 
@@ -57,7 +57,7 @@ def cmd_tree(args):
             target = out / info.filename
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(archive.read(info))
-    for required in ("OceanBay.exe", "kelvaroq-desktop.exe", "native/oceanbay-engine.exe"):
+    for required in ("OceanBay.exe", "oceanbay-desktop.exe", "native/oceanbay-engine.exe"):
         if not (out / required).is_file():
             fail(f"the package has no {required}")
     write_file_list(out)

@@ -10,9 +10,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class StartPointChannel {
-    internal const string Format = "kelvaroq-start-points";
+    internal const string Format = "oceanbay-start-points";
     internal const int Version = 1, MaxBytes = 512 * 1024, MaxPoints = 200, MaxText = 400;
     internal const long MaxArchive = 64L << 20;
     internal const string CacheName = "start-points.json";
@@ -65,7 +65,7 @@ internal static class StartPointChannel {
         if (top == null) return null;
         object version = Field(top,"version");
         var list = Field(top,"points") as IList;
-        if (Field(top,"format") as string != Format || !(version is int) || (int)version != Version || Field(top,"product") as string != "kelvaroq" ||
+        if (Field(top,"format") as string != Format || !(version is int) || (int)version != Version || Field(top,"product") as string != "oceanbay" ||
             Field(top,"channel") as string != channel || list == null) return null;
         var catalog = new Catalog { Channel = channel, Generated = Field(top,"generated") as string };
         var ids = new HashSet<string>(StringComparer.Ordinal);

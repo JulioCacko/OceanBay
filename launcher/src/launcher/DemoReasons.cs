@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class Demo {
     internal const string RebarCase = "rtx3060ti-8gb-norebar";
     internal static List<ReasonCase> ReasonCases() {
@@ -112,7 +112,7 @@ internal static partial class Demo {
             ? new Dictionary<string,object> { {"available",null}, {"reason",null}, {"reason_id","not_asked"}, {"version",null} }
             : new Dictionary<string,object> { {"available",there}, {"reason",there ? null : "not on this card"}, {"reason_id",null}, {"version",there ? version : null} };
         var caps = new Dictionary<string,object> {
-            {"format","kelvaroq-capabilities"}, {"version",1}, {"card",new Dictionary<string,object> { {"tier",tier}, {"video_memory_mb",videoMemoryMb} }},
+            {"format","oceanbay-capabilities"}, {"version",1}, {"card",new Dictionary<string,object> { {"tier",tier}, {"video_memory_mb",videoMemoryMb} }},
             {"frame_generation",new Dictionary<string,object> { {"engine_choice",dlss ? "dlss" : "fsr"}, {"running",null}, {"reflex_forced",true},
                 {"generators",new Dictionary<string,object> { {"dlss",Generator(dlss,dlss ? null : "ngx_not_ready")}, {"fsr",Generator(true,null)} }} }},
             {"upscalers",new Dictionary<string,object> { {"dlss",offer(tier.StartsWith("rtx"),"310.2.1")}, {"fsr",offer(fsrVersion != null,fsrVersion)}, {"xess",offer(true,"2.0.1")} }},

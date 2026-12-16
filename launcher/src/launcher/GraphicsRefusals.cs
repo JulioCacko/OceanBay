@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class GraphicsRefusals {
     static readonly Dictionary<string,string> said = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
 

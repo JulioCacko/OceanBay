@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static OptRow RowNamed(Shell s,string name) {
         return Logical(s.sectionHost).OfType<OptRow>().FirstOrDefault(r => NameOf(r) == name || NameOf(r).StartsWith(name + ", ",StringComparison.Ordinal));
@@ -30,7 +30,7 @@ internal sealed partial class Shell {
         var styles = new[]{"auto","xbox","playstation","keyboard"};
         need(PromptStyles.SequenceEqual(styles),"the prompts' styles " + String.Join(",",PromptStyles) + ", F10's " + String.Join(",",styles));
         var variables = PerformanceVariables.Values.ToList();
-        var kept = variables.Concat(new[]{"KELVAROQ_SIMPLE_BACKGROUND","KELVAROQ_OVERLAY_ADAPTER",LowLatency.OneRowSwitch}).ToDictionary(v => v,v => Environment.GetEnvironmentVariable(v));
+        var kept = variables.Concat(new[]{"OCEANBAY_SIMPLE_BACKGROUND","OCEANBAY_OVERLAY_ADAPTER",LowLatency.OneRowSwitch}).ToDictionary(v => v,v => Environment.GetEnvironmentVariable(v));
         int rows = 0;
         try {
             foreach (string v in kept.Keys) Environment.SetEnvironmentVariable(v,null);
@@ -104,14 +104,14 @@ internal sealed partial class Shell {
                             : ChoicesOf(RowNamed(shell,shell.M(PerformanceLabels[key])))[PerformanceIndex(shell.demoGraphics,key)].IsChecked == true),code + " " + key + ": shown as chosen");
                 pick("process_priority",0); pick("cpu_placement",0); pick("efficient_cores",0); pick("pipeline_workers",0); pick("keep_awake",1);
                 need(PerformanceKeys.All(k => shell.demoGraphics.Field(k) == null),code + ": the defaults, no key");
-                build(3,GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"process_priority\":\"above_normal\",\"cpu_placement\":\"free\","
+                build(3,GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"process_priority\":\"above_normal\",\"cpu_placement\":\"free\","
                     + "\"efficient_cores\":\"all\",\"pipeline_workers\":2,\"keep_awake\":false}"));
                 need(ChoicesOf(RowNamed(shell,shell.M("menu.priority")))[1].IsChecked == true && ChoicesOf(RowNamed(shell,shell.M("menu.cores")))[2].IsChecked == true
                     && ChoicesOf(RowNamed(shell,shell.M("menu.ecores")))[1].IsChecked == true && ChoicesOf(RowNamed(shell,shell.M("menu.pipeline_workers")))[2].IsChecked == true
                     && Logical(RowNamed(shell,shell.M("menu.keep_awake"))).OfType<CheckBox>().Single().IsChecked == false,code + ": the file's values picked");
                 try {
-                    var imposed = new Dictionary<string,string> { {"KELVAROQ_PROCESS_PRIORITY","above_normal"}, {"KELVAROQ_CORES","title"}, {"KELVAROQ_ECORE_BACKGROUND","off"},
-                        {"KELVAROQ_PIPELINE_WORKERS","1"}, {"KELVAROQ_KEEP_AWAKE","0"} };
+                    var imposed = new Dictionary<string,string> { {"OCEANBAY_PROCESS_PRIORITY","above_normal"}, {"OCEANBAY_CORES","title"}, {"OCEANBAY_ECORE_BACKGROUND","off"},
+                        {"OCEANBAY_PIPELINE_WORKERS","1"}, {"OCEANBAY_KEEP_AWAKE","0"} };
                     foreach (var pair in imposed) {
                         foreach (string v in variables) Environment.SetEnvironmentVariable(v,v == pair.Key ? pair.Value : null);
                         build(3,null);
@@ -137,7 +137,7 @@ internal sealed partial class Shell {
                 ChoicesOf(RowNamed(shell,fillName))[1].IsChecked = true;
                 need(shell.demoGraphics.DisplayValue("aspect") as string == "pillarbox",code + ": black bars written");
 
-                var full = GraphicsSettings.FromText("{\"format\":\"kelvaroq-graphics\",\"version\":1,\"display\":{\"mode\":\"fullscreen\"}}");
+                var full = GraphicsSettings.FromText("{\"format\":\"oceanbay-graphics\",\"version\":1,\"display\":{\"mode\":\"fullscreen\"}}");
                 build(0,full);
                 string modeName = shell.M("panel.display");
                 var modes = ChoicesOf(RowNamed(shell,modeName));

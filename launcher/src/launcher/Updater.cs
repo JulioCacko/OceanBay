@@ -13,7 +13,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class UpdateRecord {
     internal bool Legacy;
     internal SharedUpdateFile SharedPlan, SharedNotice;
@@ -44,7 +44,7 @@ internal static class Updater {
             return Path.Combine(local,"OceanBay","updates");
         }
     }
-    internal static readonly string[] Programs = {"OceanBay.exe","kelvaroq-desktop.exe","kelvaroq-cli.exe","kelvaroq-nvprofile.exe","kelvaroq_simd.dll","kelvaroq_pq.dll","native\\oceanbay-engine.exe","native\\kelvaroq-watch.exe","OceanBaySetup.exe"};
+    internal static readonly string[] Programs = {"OceanBay.exe","oceanbay-desktop.exe","oceanbay-cli.exe","oceanbay-nvprofile.exe","oceanbay_simd.dll","oceanbay_pq.dll","native\\oceanbay-engine.exe","native\\oceanbay-watch.exe","OceanBaySetup.exe"};
 
     internal static string HashFile(string path) { using (var s = File.OpenRead(path)) return Files.Hash(s); }
 
@@ -214,7 +214,7 @@ internal static class Updater {
     internal static void StopFolder(string install) {
         string root = Path.GetFullPath(install).TrimEnd('\\');
         foreach (var engine in Product.EngineNames) ProcessTree.QuitFile(Path.Combine(root,"native",engine),ProcessTree.QuitWait,Say);
-        foreach (var file in new[]{"OceanBay.exe","kelvaroq-desktop.exe","kelvaroq-cli.exe",@"native\oceanbay-engine.exe",@"native\kelvaroq-watch.exe"})
+        foreach (var file in new[]{"OceanBay.exe","oceanbay-desktop.exe","oceanbay-cli.exe",@"native\oceanbay-engine.exe",@"native\oceanbay-watch.exe"})
             ProcessTree.StopFile(Path.Combine(root,file),10000);
     }
 
@@ -310,8 +310,8 @@ internal static class ProcessTree {
         finally { if (tree != null) foreach (var p in tree) CloseHandle(p.Handle); }
     }
     internal const int QuitWait = 30000;
-    internal static string QuitEvent(int engine) { return @"Local\Kelvaroq-Quit-" + engine.ToString(CultureInfo.InvariantCulture); }
-    internal static string SkipShadersEvent(int engine) { return @"Local\Kelvaroq-SkipShaders-" + engine.ToString(CultureInfo.InvariantCulture); }
+    internal static string QuitEvent(int engine) { return @"Local\OceanBay-Quit-" + engine.ToString(CultureInfo.InvariantCulture); }
+    internal static string SkipShadersEvent(int engine) { return @"Local\OceanBay-SkipShaders-" + engine.ToString(CultureInfo.InvariantCulture); }
     internal static int SkipShaders(Process root,string[] names) {
         if (root == null) return 0;
         List<Held> tree = null;

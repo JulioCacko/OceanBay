@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BenchChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("benchmark: " + what); }
     const long Hz = 10000000;
@@ -248,10 +248,10 @@ internal static class BenchChecks {
         File.WriteAllText(Path.Combine(folder("20261201-080000"),"results.json"),"{ broken");
         File.WriteAllText(Path.Combine(folder("20261201-090000"),"results.json"),"{\"format\":\"something-else\",\"status\":\"complete\"}");
         File.WriteAllText(Path.Combine(folder("20261201-100000"),"results.json"),
-            "{\"format\":\"kelvaroq-virage-results\",\"status\":5,\"summary\":\"x\",\"zones\":{},\"settings\":[1],\"timing\":\"y\",\"failure\":3,\"warmup_pass\":\"yes\"}");
+            "{\"format\":\"oceanbay-virage-results\",\"status\":5,\"summary\":\"x\",\"zones\":{},\"settings\":[1],\"timing\":\"y\",\"failure\":3,\"warmup_pass\":\"yes\"}");
         folder("20261201-110000");
         File.WriteAllText(Path.Combine(folder("20261201-120000"),"results.json"),
-            "{\"format\":\"kelvaroq-virage-results\",\"version\":2,\"status\":\"failed\",\"failure\":{\"kind\":\"crashed\",\"detail\":\"exit code 3\"},\"summary\":null,\"zones\":[]}");
+            "{\"format\":\"oceanbay-virage-results\",\"version\":2,\"status\":\"failed\",\"failure\":{\"kind\":\"crashed\",\"detail\":\"exit code 3\"},\"summary\":null,\"zones\":[]}");
         foreach (var name in new[]{ "20261201-130000", "20261201-140000" }) {
             string f = folder(name);
             File.Copy(Path.Combine(a.Folder,"scenario.jsonl"),Path.Combine(f,"scenario.jsonl"));
@@ -260,7 +260,7 @@ internal static class BenchChecks {
         }
         string legacyFile = Path.Combine(old,"20261201-140000","results.json");
         Func<int,string> legacySummary = samples =>
-            "{\"format\":\"kelvaroq-virage-results\",\"version\":1,\"launcher\":\"0.3.1-test.12\",\"status\":\"complete\",\"summary\":{\"samples\":"
+            "{\"format\":\"oceanbay-virage-results\",\"version\":1,\"launcher\":\"0.3.1-test.12\",\"status\":\"complete\",\"summary\":{\"samples\":"
             + samples.ToString(CultureInfo.InvariantCulture)
             + ",\"fps_mean\":40.5,\"frametime_p50_ms\":24,\"frametime_p95_ms\":30,\"frametime_p99_ms\":35},\"fps_mean_of_zones\":40.5,\"zones\":[]}";
         File.WriteAllText(legacyFile,legacySummary(100));
@@ -281,7 +281,7 @@ internal static class BenchChecks {
                 && File.ReadAllText(legacyFile) == below,"history: short summary rewritten below 100 intervals");
         }
         string tester = Path.Combine(root,"history-tester","20261207-133555"); Directory.CreateDirectory(tester);
-        File.WriteAllText(Path.Combine(tester,"results.json"),"{\"format\":\"kelvaroq-virage-results\",\"version\":1,\"frame_source\":\"engine presents (generated frames left out of frame times)\",\"track\":\"virage-reference\",\"virage_commit\":\"07d37b49f180ba9d74bdbab68c2291c10b0c410a\",\"launcher\":\"0.3.1-test.13\",\"status\":\"complete\",\"summary\":{\"samples\":8431,\"fps_mean\":28.973341330694883,\"frametime_p50_ms\":33.8288,\"frametime_p95_ms\":43.256,\"frametime_p99_ms\":46.6492,\"displayed_fps\":28.968785283268357},\"fps_mean_of_zones\":28.831466292917117,\"zones\":[{\"samples\":2095,\"fps_mean\":34.913069805838326,\"frametime_p50_ms\":28.3214,\"frametime_p95_ms\":33.5904,\"frametime_p99_ms\":36.3626,\"displayed_fps\":34.911484329980262},{\"samples\":1501,\"fps_mean\":25.017825784231626,\"frametime_p50_ms\":39.7836,\"frametime_p95_ms\":44.4246,\"frametime_p99_ms\":46.479,\"displayed_fps\":25.013034838677832},{\"samples\":1706,\"fps_mean\":28.450010634734035,\"frametime_p50_ms\":35.1961,\"frametime_p95_ms\":38.9081,\"frametime_p99_ms\":41.0878,\"displayed_fps\":28.441442112275624},{\"samples\":1237,\"fps_mean\":24.250250239743721,\"frametime_p50_ms\":40.4158,\"frametime_p95_ms\":46.7047,\"frametime_p99_ms\":53.3375,\"displayed_fps\":24.250123546838037},{\"samples\":1892,\"fps_mean\":31.526175000037853,\"frametime_p50_ms\":31.5794,\"frametime_p95_ms\":34.9964,\"frametime_p99_ms\":37.2688,\"displayed_fps\":31.52141013354456}]}");
+        File.WriteAllText(Path.Combine(tester,"results.json"),"{\"format\":\"oceanbay-virage-results\",\"version\":1,\"frame_source\":\"engine presents (generated frames left out of frame times)\",\"track\":\"virage-reference\",\"virage_commit\":\"07d37b49f180ba9d74bdbab68c2291c10b0c410a\",\"launcher\":\"0.3.1-test.13\",\"status\":\"complete\",\"summary\":{\"samples\":8431,\"fps_mean\":28.973341330694883,\"frametime_p50_ms\":33.8288,\"frametime_p95_ms\":43.256,\"frametime_p99_ms\":46.6492,\"displayed_fps\":28.968785283268357},\"fps_mean_of_zones\":28.831466292917117,\"zones\":[{\"samples\":2095,\"fps_mean\":34.913069805838326,\"frametime_p50_ms\":28.3214,\"frametime_p95_ms\":33.5904,\"frametime_p99_ms\":36.3626,\"displayed_fps\":34.911484329980262},{\"samples\":1501,\"fps_mean\":25.017825784231626,\"frametime_p50_ms\":39.7836,\"frametime_p95_ms\":44.4246,\"frametime_p99_ms\":46.479,\"displayed_fps\":25.013034838677832},{\"samples\":1706,\"fps_mean\":28.450010634734035,\"frametime_p50_ms\":35.1961,\"frametime_p95_ms\":38.9081,\"frametime_p99_ms\":41.0878,\"displayed_fps\":28.441442112275624},{\"samples\":1237,\"fps_mean\":24.250250239743721,\"frametime_p50_ms\":40.4158,\"frametime_p95_ms\":46.7047,\"frametime_p99_ms\":53.3375,\"displayed_fps\":24.250123546838037},{\"samples\":1892,\"fps_mean\":31.526175000037853,\"frametime_p50_ms\":31.5794,\"frametime_p95_ms\":34.9964,\"frametime_p99_ms\":37.2688,\"displayed_fps\":31.52141013354456}]}");
         var testerRun = BenchHistory.Load(Path.Combine(root,"history-tester"),200,true).Single();
         Need(testerRun.Complete && testerRun.Outcome == "complete" && testerRun.Version == "0.3.1-test.13" && Math.Abs(testerRun.Fps.Value - 28.973341330694883) < 1e-9
             && Math.Abs(testerRun.Zones[3].Value - 24.250250239743721) < 1e-9 && testerRun.Settings == null && !testerRun.Low1.HasValue
@@ -532,7 +532,7 @@ internal static class BenchChecks {
         Benchmark.SavePlan(planned,plan);
         var back = Benchmark.ReadPlan(planned);
         Need(back.Count == 20 && back.Select(p => p.Round).SequenceEqual(plan.Select(p => p.Round)) && back.Take(5).All(p => p.Warmup && p.Round == 0) && Benchmark.IsSeries(planned),"series: plan read back");
-        File.WriteAllText(Path.Combine(planned,Benchmark.PlanFile),"{\"format\":\"kelvaroq-virage-plan\",\"version\":1,\"passes\":[{\"zone\":1,\"warmup\":true},{\"zone\":1,\"warmup\":false},{\"zone\":2,\"warmup\":false}]}");
+        File.WriteAllText(Path.Combine(planned,Benchmark.PlanFile),"{\"format\":\"oceanbay-virage-plan\",\"version\":1,\"passes\":[{\"zone\":1,\"warmup\":true},{\"zone\":1,\"warmup\":false},{\"zone\":2,\"warmup\":false}]}");
         Need(Benchmark.ReadPlan(planned).Select(p => p.Round).SequenceEqual(new[]{0,1,1}) && !Benchmark.IsSeries(planned),"series: a plan of test.17");
 
         string history = Path.Combine(root,"history"), session = Path.Combine(history,"20261207-190000");
@@ -763,11 +763,11 @@ internal static class BenchChecks {
             + "labels virage-cam- and virage- (built in), plan and route read back, 184 s limit for the drive, a whole run computed, " + Benchmark.RouteVariable + ", camera stop codes, seven languages: PASS");
     }
     internal static void CameraDump(string root) {
-        string dump = Environment.GetEnvironmentVariable("KELVAROQ_BENCH_DUMP");
-        if (String.IsNullOrWhiteSpace(dump)) throw new InvalidOperationException("benchCameraDump: set KELVAROQ_BENCH_DUMP to the folder to write");
+        string dump = Environment.GetEnvironmentVariable("OCEANBAY_BENCH_DUMP");
+        if (String.IsNullOrWhiteSpace(dump)) throw new InvalidOperationException("benchCameraDump: set OCEANBAY_BENCH_DUMP to the folder to write");
         dump = Path.GetFullPath(dump.Trim()).TrimEnd('\\','/');
         Directory.CreateDirectory(dump);
-        string given = (Environment.GetEnvironmentVariable("KELVAROQ_BENCH_TRACKS") ?? "").Trim(), installed = Path.Combine(Benchmark.Folder,Benchmark.TracksFile), text, source;
+        string given = (Environment.GetEnvironmentVariable("OCEANBAY_BENCH_TRACKS") ?? "").Trim(), installed = Path.Combine(Benchmark.Folder,Benchmark.TracksFile), text, source;
         if (given.Length > 0) { text = File.ReadAllText(given,Encoding.UTF8); source = given; }
         else if (File.Exists(installed)) { text = File.ReadAllText(installed,Encoding.UTF8); source = installed; }
         else { text = Fixture(CameraFixture); source = "the tests' copy of VIrage 67c564a's tracks"; }

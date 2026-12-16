@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
-    const string RegenerationVariable = "KELVAROQ_FSR_RR";
+    const string RegenerationVariable = "OCEANBAY_FSR_RR";
     const string DenoiserFile = "amd_fidelityfx_denoiser_dx12.dll";
 
     static bool RegenerationOffered(Gpu gpu,Dictionary<string,object> caps,bool stale,bool packaged) {

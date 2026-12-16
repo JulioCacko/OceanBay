@@ -13,7 +13,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static readonly string[] BlindWords = { "blindOpen", "blindTitle", "blindAsk", "blindLeft", "blindRight", "blindNone", "blindLeftPicture", "blindRightPicture",
         "blindChoseLeft", "blindChoseRight", "blindChoseNone", "blindChosen", "blindFigures", "blindStill", "blindAnother", "blindPictureSaid" };
@@ -246,7 +246,7 @@ internal sealed partial class Shell {
     }
 
     internal static void BlindWideChecks(string home) {
-        const string key = "KELVAROQ_BLIND_WIDE";
+        const string key = "OCEANBAY_BLIND_WIDE";
         string saved = Environment.GetEnvironmentVariable(key);
         var render = RenderOptions.ProcessRenderMode;
         bool still = Motion.Still;

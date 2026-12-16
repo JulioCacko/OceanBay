@@ -2,7 +2,7 @@ Plus Jakarta Sans 2.071: Copyright 2020 The Plus Jakarta Sans Project Authors (h
 JetBrains Mono 2.211: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 Silkscreen 1.001: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
 
-The launcher and Kelvaroq Setup embed these typefaces (assets/launcher/fonts), converted from
+The launcher and OceanBay Setup embed these typefaces (assets/launcher/fonts), converted from
 WOFF2 to TrueType, Plus Jakarta Sans instanced at the weights 400, 500, 600 and 700
 (scripts/make_launcher_fonts.py). Their design is unchanged.
 

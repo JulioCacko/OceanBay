@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     DiscordPresence discord;
     string sessionDisplayName;

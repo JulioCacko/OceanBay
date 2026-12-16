@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class StaleSpace {
     internal static string Root(string folder) {
         if (String.IsNullOrEmpty(folder)) return null;

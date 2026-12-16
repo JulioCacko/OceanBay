@@ -4,10 +4,10 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string TextureBudgetShot = "details-settings-texture-budget";
-    const string TextureBudgetVariable = "KELVAROQ_TEXTURE_BUDGET";
+    const string TextureBudgetVariable = "OCEANBAY_TEXTURE_BUDGET";
 
     void TextureBudgetRow(Panel card,GraphicsSettings g,bool edit) {
         var words = GraphicsSettings.TextureBudgets;

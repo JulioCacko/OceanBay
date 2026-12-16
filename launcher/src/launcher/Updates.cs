@@ -9,7 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class ReleaseNumber : IComparable<ReleaseNumber> {
     internal readonly Version Core;
     internal readonly string Pre;
@@ -89,7 +89,7 @@ internal sealed class UpdateManifest {
     public UpdateDownload installer { get; set; }
     public UpdateDownload package { get; set; }
 
-    internal const string FileList = "kelvaroq-files.json";
+    internal const string FileList = "oceanbay-files.json";
     internal string Tag { get { return "v" + version; } }
     static readonly Regex Hex = new Regex(@"\A[0-9a-f]{64}\z");
     static readonly Regex ServicePath = new Regex(@"\A[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*\z");
@@ -130,7 +130,7 @@ internal sealed class UpdateManifest {
         try { m = Files.Json.Deserialize<UpdateManifest>(new UTF8Encoding(false,true).GetString(payload)); }
         catch (Exception e) { if (e is ArgumentException || e is InvalidOperationException || e is DecoderFallbackException) throw Untrusted(); throw; }
         if (m == null || !m.Valid()) throw Untrusted();
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
         if (!hybrid || m.channel != "testers" || (m.mirrors != null && m.mirrors.Count > 0)) throw Untrusted();
 #endif
         if (!hybrid && HybridChannels.Holds(Updater.Root,m.channel)) throw Untrusted();
@@ -140,7 +140,7 @@ internal sealed class UpdateManifest {
     static Problem Untrusted() { return new Problem("updateUntrusted"); }
 
     bool Valid() {
-        if (format != 1 || product != "kelvaroq" || (channel != "stable" && channel != "beta" && channel != "testers")) return false;
+        if (format != 1 || product != "oceanbay" || (channel != "stable" && channel != "beta" && channel != "testers")) return false;
         if (Release.Number("v" + version) != null && Release.Number("v" + version).Pre != null && channel != "testers") return false;
         if (Release.Number("v" + version) == null || sequence <= 0 || rollout < 1 || rollout > 100) return false;
         if (minimum_launcher != null && Release.Number("v" + minimum_launcher) == null) return false;
@@ -154,7 +154,7 @@ internal sealed class UpdateManifest {
             total += f.size;
         }
         if (total > (32L << 30)) return false;
-        foreach (var required in new[]{"OceanBay.exe","kelvaroq-desktop.exe",FileList}) if (!seen.Contains(required)) return false;
+        foreach (var required in new[]{"OceanBay.exe","oceanbay-desktop.exe",FileList}) if (!seen.Contains(required)) return false;
         foreach (var d in new[]{installer,package})
             if (d != null && (d.path == null || d.path.Length > 200 || !ServicePath.IsMatch(d.path) || d.path.Contains("..") ||
                 d.size <= 0 || d.size > (8L << 30) || d.sha256 == null || !Hex.IsMatch(d.sha256))) return false;
@@ -163,7 +163,7 @@ internal sealed class UpdateManifest {
     internal static bool SafePath(string path) {
         if (String.IsNullOrEmpty(path) || path.Length > 240 || path.Contains("\\") || path.Contains(":") || path.StartsWith("/")) return false;
         var parts = path.Split('/');
-        if (parts[0].StartsWith(".kelvaroq-",StringComparison.OrdinalIgnoreCase)) return false;
+        if (parts[0].StartsWith(".ocean-bay-",StringComparison.OrdinalIgnoreCase)) return false;
         try { foreach (var part in parts) { if (part == "." || part == "..") return false; Files.ValidPart(part); } }
         catch (Problem) { return false; }
         return true;

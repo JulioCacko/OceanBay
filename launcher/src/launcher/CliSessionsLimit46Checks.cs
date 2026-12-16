@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliSessionsLimit46Checks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("cliSessionsLimit46: " + what); }
     static Cli.Request Parse(params string[] args) {

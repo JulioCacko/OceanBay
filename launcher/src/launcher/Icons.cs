@@ -9,7 +9,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class Icons {
     static readonly Dictionary<char,string> glyphs = new Dictionary<char,string> {
         {'\uE945',"zap"},

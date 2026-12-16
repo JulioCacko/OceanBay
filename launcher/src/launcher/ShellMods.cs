@@ -14,7 +14,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Rectangle = System.Windows.Shapes.Rectangle;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     GameEntry modsGame;
     bool demoModsEmpty;
@@ -24,7 +24,7 @@ internal sealed partial class Shell {
     string ModsFolder { get { return Mods.Folders()[0]; } }
     string RemovedFolder { get { return Path.Combine(ModsFolder,"removed"); } }
 
-    internal const string ModsEmptyRefreshSwitch = "KELVAROQ_MODS_EMPTY_REFRESH";
+    internal const string ModsEmptyRefreshSwitch = "OCEANBAY_MODS_EMPTY_REFRESH";
     internal static bool ModsEmptyRefreshEnabled {
         get { return Product.Enabled(ModsEmptyRefreshSwitch); }
     }
@@ -116,7 +116,7 @@ internal sealed partial class Shell {
         return b;
     }
     internal static bool ModsGuideIntroEnabled {
-        get { return Product.Enabled("KELVAROQ_MODS_GUIDE_INTRO"); }
+        get { return Product.Enabled("OCEANBAY_MODS_GUIDE_INTRO"); }
     }
     void AttachModsGuideHint(StackPanel bar,Button guide,FrameworkElement pageRoot) {
         string words = T("modsFirstGuideHint");
@@ -155,7 +155,7 @@ internal sealed partial class Shell {
         var actions = Actions(card,10);
         Add(actions,Btn(T("openModsFolder"),OpenModsFolder,"Button","\uE838"));
         Add(actions,RefreshModsButton());
-        var where = Text(T("modsFolder",demo ? @"%LOCALAPPDATA%\Kelvaroq\mods" : Product.Shown(ModsFolder)),12,P("Faint"));
+        var where = Text(T("modsFolder",demo ? @"%LOCALAPPDATA%\OceanBay\mods" : Product.Shown(ModsFolder)),12,P("Faint"));
         where.FontFamily = Mono; where.Margin = new Thickness(2,0,0,6); card.Children.Add(where);
     }
     FrameworkElement ModLine(ModRow mod,List<string> list,Dictionary<string,LoadNote> loads) {
@@ -221,7 +221,7 @@ internal sealed partial class Shell {
     }
 
     List<ModFile> RemovedMods() {
-        if (demo) return new List<ModFile> { new ModFile { Name = "old-hud.dll", Path = @"%LOCALAPPDATA%\Kelvaroq\mods\removed\old-hud.dll" } };
+        if (demo) return new List<ModFile> { new ModFile { Name = "old-hud.dll", Path = @"%LOCALAPPDATA%\OceanBay\mods\removed\old-hud.dll" } };
         return Mods.Scan(new[]{ RemovedFolder });
     }
     void RemovedCard(Panel column,List<ModFile> removed) {
@@ -299,7 +299,7 @@ internal sealed partial class Shell {
         AutomationProperties.SetName(b,T(label) + " " + name);
         return b;
     }
-    const string DragFormat = "Kelvaroq.ModLine";
+    const string DragFormat = "OceanBay.ModLine";
     void Reorderable(Border line,string key,List<string> list) {
         Point start = new Point(); bool armed = false;
         line.AllowDrop = true;

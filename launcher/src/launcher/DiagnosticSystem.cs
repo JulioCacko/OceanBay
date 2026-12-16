@@ -12,7 +12,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class DiagnosticSystem {
     static string Show(object value) {
         return value == null || String.IsNullOrWhiteSpace(value.ToString()) ? "unknown" :
@@ -33,7 +33,7 @@ internal static class DiagnosticSystem {
     static string PublicValue(string key,string value,DiagnosticPrivacy privacy) {
         if (key.EndsWith("_DIR") || key.EndsWith("_PATH") || key.EndsWith("_EXE")) return privacy.Folder(value);
         if (Regex.IsMatch(value,@"^-?[0-9]{1,10}(?:\.[0-9]{1,6})?$") ||
-            (key == "KELVAROQ_LANGUAGE" && Locale.Codes.Contains(value))) return value;
+            (key == "OCEANBAY_LANGUAGE" && Locale.Codes.Contains(value))) return value;
         return "[set; value withheld]";
     }
     static void EnvironmentReport(StringBuilder s,Preferences p,Hardware h,Locale locale,bool dark,DiagnosticPrivacy privacy) {

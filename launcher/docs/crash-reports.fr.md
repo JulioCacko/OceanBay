@@ -4,7 +4,7 @@ Trouver les journaux, lire ce que dit le lanceur après un arrêt, et enregistre
 
 ## Où sont les journaux
 
-Tout est dans `%APPDATA%\Kelvaroq` : Paramètres › Diagnostic › **Dossier des journaux** › **Ouvrir**.
+Tout est dans `%APPDATA%\OceanBay` : Paramètres › Diagnostic › **Dossier des journaux** › **Ouvrir**.
 
 | Fichier | Contenu |
 | --- | --- |
@@ -18,7 +18,7 @@ Tout est dans `%APPDATA%\Kelvaroq` : Paramètres › Diagnostic › **Dossier de
 | `launcher-crash-<date>.txt` | le rapport de plantage du lanceur lui-même |
 | `benchmarks\<date>\` | chaque mesure du benchmark, avec les journaux du benchmark et de ScriptHook |
 
-Les 20 rapports de plantage les plus récents sont gardés, chacun avec son instantané ; les plus anciens sont effacés. Sauvegardes, caches et mods sont dans `%LOCALAPPDATA%\Kelvaroq`.
+Les 20 rapports de plantage les plus récents sont gardés, chacun avec son instantané ; les plus anciens sont effacés. Sauvegardes, caches et mods sont dans `%LOCALAPPDATA%\OceanBay`.
 
 ## Les réglages du diagnostic
 
@@ -30,7 +30,7 @@ Paramètres › **Diagnostic** :
 | **Journal de session** | garde les journaux des deux dernières parties, pour les rapports de plantage. Activé par défaut |
 | **Fenêtre du journal** | ouvre le Journal à chaque partie. Désactivé par défaut ; **Ouvrir** l'affiche tout de suite |
 | **Diagnostic détaillé de la carte** | en cas de pertes de la carte graphique : le rapport dit alors ce qu'elle faisait. Plus lent ; désactivé par défaut |
-| **Dossier des journaux** | **Ouvrir** montre `%APPDATA%\Kelvaroq` |
+| **Dossier des journaux** | **Ouvrir** montre `%APPDATA%\OceanBay` |
 | **Vider les journaux** | efface les journaux et les rapports de plantage ; réglages, sauvegardes et caches restent |
 
 Dans une invite de commandes, `OceanBay.exe --dump-logs [dossier]` enregistre le diagnostic sans ouvrir la fenêtre.
@@ -91,7 +91,7 @@ Que faire selon la cause : [Dépannage](troubleshooting.fr.md).
 ```
 cause: crash|device-removed|hang|out-of-memory|unsupported|other
 code: 0x…
-engine: kelvaroq <version> <commit>
+engine: oceanbay <version> <commit>
 console: series-x|series-s
 time: <date et heure, UTC>
 summary: <une phrase>
@@ -115,13 +115,13 @@ Les mods qui provoquent des arrêts : [Mods](mods.fr.md).
 | **Journaux de préparation des shaders** | résultats de la préparation et messages du moteur |
 | **Journal du lanceur** | démarrages du lanceur, sessions et profil moteur utilisé |
 | **Export du moniteur de performances** | le dernier CSV enregistré depuis le moniteur |
-| **Résumé du système** | GPU, pilote, Windows, mémoire, vérification du PC, réglages de Kelvaroq et du jeu |
+| **Résumé du système** | GPU, pilote, Windows, mémoire, vérification du PC, réglages de OceanBay et du jeu |
 
 Depuis le drapeau ou la page d'un jeu, le journal du moteur, les journaux de préparation des shaders, le journal du lanceur et le résumé du système sont cochés. Après un arrêt, et dans **Créer un rapport de diagnostic** (Paramètres › Diagnostic), tout élément trouvé est coché.
 
 1. Cochez ce que vous avez vu (Zones noires, Saccades, Scintillement, Son, Plantage) et décrivez-le sous **Décrivez le problème (facultatif)**, ou **Que faisiez-vous ? (facultatif)** après un arrêt. N'indiquez rien de personnel.
 2. Choisissez les éléments.
-3. **Enregistrer le rapport…** écrit un seul ZIP dans le dossier choisi ; son `README.txt` liste ce qui a été laissé de côté. **Afficher dans le dossier** le montre ensuite, et **Dossier des journaux** ouvre `%APPDATA%\Kelvaroq`.
+3. **Enregistrer le rapport…** écrit un seul ZIP dans le dossier choisi ; son `README.txt` liste ce qui a été laissé de côté. **Afficher dans le dossier** le montre ensuite, et **Dossier des journaux** ouvre `%APPDATA%\OceanBay`.
 4. Pour demander de l'aide, joignez vous-même le ZIP à votre message dans l'espace des testeurs. Le partager, c'est votre choix : c'est un simple ZIP, que vous pouvez relire avant.
 
 Les rapports qu'une version antérieure gardait pour les envoyer restent sur ce PC et ne partent jamais.

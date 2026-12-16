@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class GpuFamilyChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("rtx series: " + what); }
     static void Is(int got,int want,string what) { Need(got == want,what + ": " + got + ", not " + want); }

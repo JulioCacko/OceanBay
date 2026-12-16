@@ -6,9 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class GameFolder {
-    internal const string Switch = "KELVAROQ_GAME_FOLDER_CHECK";
+    internal const string Switch = "OCEANBAY_GAME_FOLDER_CHECK";
     internal static bool Enabled { get { return Product.Enabled(Switch); } }
     internal const string Manifest = "MicrosoftGame.Config";
     internal const int Depth = 3, MostFolders = 400;

@@ -6,7 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class NextLaunch {
     internal const string Title = "title_settings.", Dlc = "dlc.";
 

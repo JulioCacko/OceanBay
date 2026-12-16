@@ -8,20 +8,20 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class PqNative {
     internal const int Kid = 16;
     const int Small = -2;
     [DefaultDllImportSearchPaths(DllImportSearchPath.ApplicationDirectory | DllImportSearchPath.System32)]
-    [DllImport("kelvaroq_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("oceanbay_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
     static extern int kvpq_identity_new([Out] byte[] output,UIntPtr capacity,out UIntPtr length);
     [DefaultDllImportSearchPaths(DllImportSearchPath.ApplicationDirectory | DllImportSearchPath.System32)]
-    [DllImport("kelvaroq_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("oceanbay_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
     static extern int kvpq_identity_public(byte[] blob,UIntPtr blobLength,[Out] byte[] ed,[Out] byte[] ml,[Out] byte[] kid);
     [DefaultDllImportSearchPaths(DllImportSearchPath.ApplicationDirectory | DllImportSearchPath.System32)]
-    [DllImport("kelvaroq_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("oceanbay_pq.dll",ExactSpelling = true,CallingConvention = CallingConvention.Cdecl)]
     static extern int kvpq_sign(byte[] blob,UIntPtr blobLength,byte[] message,UIntPtr messageLength,[Out] byte[] signature);
-    static void Need(int status,string what) { if (status != Ok) throw new CryptographicException("kelvaroq_pq: " + what + " (" + status + ")"); }
+    static void Need(int status,string what) { if (status != Ok) throw new CryptographicException("oceanbay_pq: " + what + " (" + status + ")"); }
     internal static byte[] NewIdentity() {
         var buffer = new byte[1024];
         UIntPtr length;
@@ -46,7 +46,7 @@ internal static partial class PqNative {
 internal static partial class KvsigChecks {
     static void Need(bool ok,string what) { if (!ok) throw new InvalidOperationException("kvsig1: " + what); }
     internal static void UpdatesHybrid(string root) {
-        Need(PqNative.Available,"kelvaroq_pq.dll beside the launcher, ABI 1");
+        Need(PqNative.Available,"oceanbay_pq.dll beside the launcher, ABI 1");
         var fixture = Files.Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(Convert.FromBase64String(Checks.UpdateFixture)));
         var signed = Files.Json.Deserialize<SignedChannel>((string)fixture["stable"]);
         byte[] payload = Convert.FromBase64String(signed.payload);
@@ -69,13 +69,13 @@ internal static partial class KvsigChecks {
             try { UpdateManifest.OpenKept(text,"9.9.9"); return null; }
             catch (Problem e) { return e.Message; }
         };
-        string keyBefore = Environment.GetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY"), pqBefore = Environment.GetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY_PQ1");
+        string keyBefore = Environment.GetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY"), pqBefore = Environment.GetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY_PQ1");
         string rootBefore = Updater.RootForTests;
         bool testKeysBefore = UpdateKeys.TestKeysForTests;
         try {
             UpdateKeys.TestKeysForTests = true;
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",(string)fixture["key"]);
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY_PQ1",Convert.ToBase64String(ed.Concat(ml).ToArray()));
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",(string)fixture["key"]);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY_PQ1",Convert.ToBase64String(ed.Concat(ml).ToArray()));
             Need(UpdateKeys.Hybrid() != null && UpdateKeys.Hybrid().SequenceEqual(ed.Concat(ml)),"the test pq1 key, during a self-test");
             string a = Path.Combine(root,"hybrid-a");
             Updater.RootForTests = a;
@@ -93,14 +93,14 @@ internal static partial class KvsigChecks {
             Need(HybridChannels.Holds(a,"stable") && refusal(envelope(true,new string[0])) == "updateUntrusted","hybrid: test1 alone refused (no going back)");
             Need(refusal(envelope(false,new[]{ good })) == null,"pq1 alone: taken");
             Need(!HybridChannels.Holds(a,"beta") && !HybridChannels.Holds(a,"testers"),"another channel is not concerned");
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY_PQ1",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY_PQ1",null);
             string b = Path.Combine(root,"hybrid-b");
             Updater.RootForTests = b;
             if (UpdateKeys.Hybrid() != null) {
                 Need(UpdateKeys.Hybrid().Length == 1984,"the published pq1: 32 + 1952 bytes");
                 Need(refusal(envelope(true,new[]{ good })) == "updateUntrusted" && !HybridChannels.Holds(b,"stable"),"a pq1 entry not signed by the published key: refused");
             } else Need(refusal(envelope(true,new[]{ good })) == null && !HybridChannels.Holds(b,"stable"),"no pq1 key published: the entry ignored, as test.29");
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY_PQ1",Convert.ToBase64String(ed.Concat(ml).ToArray()));
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY_PQ1",Convert.ToBase64String(ed.Concat(ml).ToArray()));
             string c = Path.Combine(root,"hybrid-c");
             Directory.CreateDirectory(c);
             File.WriteAllText(Path.Combine(c,HybridChannels.FileName),"{ not a list");
@@ -108,8 +108,8 @@ internal static partial class KvsigChecks {
             Need(refusal(envelope(true,new string[0])) == "updateUntrusted","an unreadable memory: test1 alone refused");
             Need(refusal(envelope(true,new[]{ good })) == null,"a pq1 file taken");
         } finally {
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",keyBefore);
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY_PQ1",pqBefore);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",keyBefore);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY_PQ1",pqBefore);
             UpdateKeys.TestKeysForTests = testKeysBefore; Updater.RootForTests = rootBefore;
             Array.Clear(blob,0,blob.Length); Array.Clear(other,0,other.Length);
         }

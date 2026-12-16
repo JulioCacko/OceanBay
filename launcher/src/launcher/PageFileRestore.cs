@@ -3,12 +3,12 @@
 using System;
 using System.ComponentModel;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal enum PageFileNotice { None, Fixed, Restart }
 internal enum PageFileResult { Unchanged, Refused, Failed, Verified }
 
 internal static class PageFileRestore {
-    internal const string Switch = "KELVAROQ_PAGEFILE_RESTORE";
+    internal const string Switch = "OCEANBAY_PAGEFILE_RESTORE";
     internal static bool Enabled {
         get { return Product.Enabled(Switch) && Product.Enabled(CommitAdvice.Switch); }
     }

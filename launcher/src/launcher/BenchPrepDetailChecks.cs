@@ -7,7 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     void BenchPrepDetailChecks(string root,GameEntry g,Action<bool,string> need) {
         string feature = Environment.GetEnvironmentVariable(BenchPrepDetail.Variable);

@@ -4,7 +4,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     FrameworkElement capFramesRow;
     void CapFramesRow(Panel card,GraphicsSettings g,bool edit) {

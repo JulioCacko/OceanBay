@@ -13,14 +13,14 @@ using System.Text;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Payload {
     public string version { get; set; }
     public string sha256 { get; set; }
     public long size { get; set; }
     public long installed_bytes { get; set; }
     internal string Path;
-    const string ExeName = "Kelvaroq.Payload.exe", JsonName = "Kelvaroq.Payload.json";
+    const string ExeName = "OceanBay.Payload.exe", JsonName = "OceanBay.Payload.json";
 
     internal static Payload Find(string given) {
         var assembly = Assembly.GetExecutingAssembly();
@@ -51,7 +51,7 @@ internal sealed class Payload {
         if (!String.IsNullOrEmpty(sha256) && !String.Equals(Hash(target),sha256,StringComparison.OrdinalIgnoreCase))
             throw new SetupProblem("failPayload");
         string mine = Signer(Assembly.GetExecutingAssembly().Location);
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
         if (mine == null || Signer(target) != mine) throw new SetupProblem("failPayload");
 #else
         if (mine != null && Signer(target) != mine) throw new SetupProblem("failPayload");
@@ -82,7 +82,7 @@ internal sealed partial class Installed {
     [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet = System.Runtime.InteropServices.CharSet.Unicode,SetLastError = true)]
     static extern bool QueryFullProcessImageNameW(IntPtr process,int flags,StringBuilder name,ref int size);
     [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
-    static readonly string[] Programs = {"OceanBay","kelvaroq-desktop","kelvaroq-cli","oceanbay-engine","kelvaroq-watch","kelvaroq-nvprofile"};
+    static readonly string[] Programs = {"OceanBay","oceanbay-desktop","oceanbay-cli","oceanbay-engine","oceanbay-watch","oceanbay-nvprofile"};
     internal List<Process> Running() {
         var found = new List<Process>();
         string prefix = Location + "\\";
@@ -105,10 +105,10 @@ internal sealed partial class Installed {
 
     internal static bool Close(List<Process> running) {
         try {
-            if (Environment.GetEnvironmentVariable("KELVAROQ_SETUP_GRACEFUL") == "0")
+            if (Environment.GetEnvironmentVariable("OCEANBAY_SETUP_GRACEFUL") == "0")
                 return running.Count == 0;
             foreach (var p in running)
-                if (!p.HasExited && String.Equals(p.ProcessName,"kelvaroq-desktop",StringComparison.OrdinalIgnoreCase)) {
+                if (!p.HasExited && String.Equals(p.ProcessName,"oceanbay-desktop",StringComparison.OrdinalIgnoreCase)) {
                     if (!p.CloseMainWindow()) CloseUnlistedWindow(p);
                 }
             var until = DateTime.UtcNow.AddSeconds(20);
@@ -134,7 +134,7 @@ internal sealed partial class Installed {
         if (remaining.Count != 0) throw new SetupProblem("failInUse");
     }
 
-    internal static bool ProfileChecks { get { return Environment.GetEnvironmentVariable("KELVAROQ_SETUP_LEDGER") != "0"; } }
+    internal static bool ProfileChecks { get { return Environment.GetEnvironmentVariable("OCEANBAY_SETUP_LEDGER") != "0"; } }
     internal static string ProfileHome { get { return Path.Combine(SetupPlaces.Roaming,"OceanBay"); } }
 
     internal static string[] LockFolders() {
@@ -148,7 +148,7 @@ internal sealed partial class Installed {
     }
 
     internal static Installed Resolve(string scope,string target,string origin,Installed user,Installed machine) {
-        if (user != null && machine != null && Environment.GetEnvironmentVariable("KELVAROQ_SETUP_SCOPE") == "0")
+        if (user != null && machine != null && Environment.GetEnvironmentVariable("OCEANBAY_SETUP_SCOPE") == "0")
             throw new SetupProblem("failInUse");
         if (scope != null && scope != "machine" && scope != "user") throw new SetupProblem("failInUse");
         if ((scope == null) != (target == null) || (origin == null && target == null))
@@ -183,10 +183,10 @@ internal sealed class InstallCancellation {
     internal bool Open, Requested;
     bool undo;
 
-    static bool AllowUndo { get { return Environment.GetEnvironmentVariable("KELVAROQ_SETUP_UNDO_NEW") == "1"; } }
+    static bool AllowUndo { get { return Environment.GetEnvironmentVariable("OCEANBAY_SETUP_UNDO_NEW") == "1"; } }
 
     internal bool Allowed(BackendRun run,Installed previous) {
-        return Environment.GetEnvironmentVariable("KELVAROQ_SETUP_CANCEL") != "0" &&
+        return Environment.GetEnvironmentVariable("OCEANBAY_SETUP_CANCEL") != "0" &&
             run != null && !run.Finished && !Requested &&
             (run.Phase == "prepare" || (run.Phase == "copy" && previous == null && AllowUndo && run.NewDestination));
     }
@@ -329,7 +329,7 @@ internal static class DriverCacheGiveBack {
         if (SetupPlaces.TestMode || installed == null) return;
         string previous = Previous(SettingsFile);
         if (previous == null) return;
-        string tool = System.IO.Path.Combine(installed.Location,"kelvaroq-nvprofile.exe");
+        string tool = System.IO.Path.Combine(installed.Location,"oceanbay-nvprofile.exe");
         if (!File.Exists(tool)) return;
         try {
             using (var p = Process.Start(new ProcessStartInfo(tool,Arguments(previous,elevate)) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = installed.Location })) {
@@ -340,9 +340,9 @@ internal static class DriverCacheGiveBack {
 }
 
 internal static class SetupPlaces {
-    static string Profile { get { string d = Environment.GetEnvironmentVariable("KELVAROQ_PROFILE_DIR"); return String.IsNullOrWhiteSpace(d) || !System.IO.Path.IsPathRooted(d) ? null : d.Trim(); } }
+    static string Profile { get { string d = Environment.GetEnvironmentVariable("OCEANBAY_PROFILE_DIR"); return String.IsNullOrWhiteSpace(d) || !System.IO.Path.IsPathRooted(d) ? null : d.Trim(); } }
     internal static bool TestMode { get { return Profile != null; } }
-    internal static bool Diagnostics { get { return Environment.GetEnvironmentVariable("KELVAROQ_SETUP_DIAGNOSTICS") != "0"; } }
+    internal static bool Diagnostics { get { return Environment.GetEnvironmentVariable("OCEANBAY_SETUP_DIAGNOSTICS") != "0"; } }
     internal static void Refusal(string reason) {
         if (!Diagnostics || String.IsNullOrEmpty(Roaming)) return;
         try {
@@ -361,11 +361,11 @@ internal static class SetupPlaces {
     internal static string Roaming { get { return Profile != null ? System.IO.Path.Combine(Profile,"Roaming") : Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); } }
     internal static int HandoffStatus(bool silent) {
         const int Pending = 997;
-        return silent && Environment.GetEnvironmentVariable("KELVAROQ_SETUP_QUIET_STATUS") != "0" ? Pending : 0;
+        return silent && Environment.GetEnvironmentVariable("OCEANBAY_SETUP_QUIET_STATUS") != "0" ? Pending : 0;
     }
 
     internal static bool CanRemoveProfile {
-        get { return !Elevated && Environment.GetEnvironmentVariable("KELVAROQ_REMOVE_PROFILE") == "1"; }
+        get { return !Elevated && Environment.GetEnvironmentVariable("OCEANBAY_REMOVE_PROFILE") == "1"; }
     }
     internal static void RemoveProfile() {
         if (!CanRemoveProfile) throw new SetupProblem("failInUse");

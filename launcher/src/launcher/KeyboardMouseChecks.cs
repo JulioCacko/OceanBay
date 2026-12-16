@@ -4,12 +4,12 @@ using System;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void KeyboardMouseChecks(string home) {
         UiContext();
         Motion.Still = true;
-        const string variable = "KELVAROQ_KBM_IGNORE";
+        const string variable = "OCEANBAY_KBM_IGNORE";
         string before = Environment.GetEnvironmentVariable(variable);
         try {
             Environment.SetEnvironmentVariable(variable,null);
@@ -68,7 +68,7 @@ internal sealed partial class Shell {
 
         shell.demoMouse = saved;
         need(build()[1].IsChecked == true,"live reload");
-        const string variable = "KELVAROQ_KBM_IGNORE";
+        const string variable = "OCEANBAY_KBM_IGNORE";
         Environment.SetEnvironmentVariable(variable,"0");
         row = build();
         need(row[0].IsChecked == true && !row[1].IsEnabled && shell.demoMouse == saved,"forced active");

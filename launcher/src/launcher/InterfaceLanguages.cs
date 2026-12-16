@@ -3,9 +3,9 @@
 using System;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class InterfaceLanguages {
-    internal static readonly bool Extended = Environment.GetEnvironmentVariable("KELVAROQ_LANGS_39") != "0";
+    internal static readonly bool Extended = Environment.GetEnvironmentVariable("OCEANBAY_LANGS_39") != "0";
     internal static readonly string[] Bundled = {"en","fr","es","de","it","pt-BR","ru","pl","zh-CN"};
     static readonly string[] Native = {"English","Français","Español","Deutsch","Italiano","Português (Brasil)","Русский","Polski","简体中文"};
     internal static readonly string[] Codes = Extended ? Bundled : Bundled.Take(7).ToArray();

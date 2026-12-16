@@ -9,7 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class AgentStore {
     internal const string Folder = "agent";
     internal const string Profiles = "profiles", Backups = "backups", View = "view", Jobs = "jobs";
@@ -87,7 +87,7 @@ internal static class AgentStore {
         if (String.IsNullOrEmpty(path)) return path;
         string root = (home ?? "").TrimEnd('\\');
         if (root.Length > 0 && path.StartsWith(root,StringComparison.OrdinalIgnoreCase) && (path.Length == root.Length || path[root.Length] == '\\'))
-            return "%KELVAROQ%" + path.Substring(root.Length);
+            return "%OCEANBAY%" + path.Substring(root.Length);
         return Product.Shown(path);
     }
     internal static string Bounded(string text) {
@@ -171,7 +171,7 @@ internal static class AgentStore {
         string identity = Confined.RootIdentity(home);
         if (identity == null) throw new IOException("outside_root");
         string folder = Sub(home,Jobs);
-        using (var admission = new System.Threading.Mutex(false,@"Global\Kelvaroq-CliJobs-" + CliGate.OwnerMark(identity.ToUpperInvariant()))) {
+        using (var admission = new System.Threading.Mutex(false,@"Global\OceanBay-CliJobs-" + CliGate.OwnerMark(identity.ToUpperInvariant()))) {
             bool acquired;
             try { acquired = admission.WaitOne(0); } catch (System.Threading.AbandonedMutexException) { acquired = true; }
             if (!acquired) throw new IOException("job admission is busy");

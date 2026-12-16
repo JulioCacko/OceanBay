@@ -12,7 +12,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class BuiltInPresetsChecks {
     const long G = 1L << 30;
     static Hardware Pc(string name,int vendor,long vram,long ram) {
@@ -261,7 +261,7 @@ internal static class BuiltInPresetsChecks {
             Environment.SetEnvironmentVariable(BuiltInPresets.Switch,null);
             rule("P6",BuiltInPresets.Offered,"on by default");
             Environment.SetEnvironmentVariable(BuiltInPresets.Switch,"0");
-            rule("P6",!BuiltInPresets.Offered,"KELVAROQ_PRESET_PS5PRO=0: away");
+            rule("P6",!BuiltInPresets.Offered,"OCEANBAY_PRESET_PS5PRO=0: away");
         } finally { Environment.SetEnvironmentVariable(BuiltInPresets.Switch,before); }
 
         if (failed.Count > 0) throw new InvalidOperationException("ps5Pro: " + failed.Count + " failed: " + String.Join(" | ",failed));
@@ -328,7 +328,7 @@ internal sealed partial class Shell {
                 need("W3",picked(P) && !picked(X) && game.goal == P,code + ": Performance picked after it");
                 Environment.SetEnvironmentVariable(BuiltInPresets.Switch,"0");
                 shell.RefreshSection();
-                need("W4",cardOf(X) == null && cardOf(Q) != null && cardOf(P) != null && cards().Count == 2,code + ": KELVAROQ_PRESET_PS5PRO=0, the two profiles alone");
+                need("W4",cardOf(X) == null && cardOf(Q) != null && cardOf(P) != null && cards().Count == 2,code + ": OCEANBAY_PRESET_PS5PRO=0, the two profiles alone");
             }
             Environment.SetEnvironmentVariable(BuiltInPresets.Switch,null);
             Func<GraphicsSettings,string,string> titleOf = (s,key) => { object v; return s.TitleSettings.TryGetValue(key,out v) ? v as string : null; };

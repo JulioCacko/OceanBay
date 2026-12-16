@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 def check_shapes(*folders):
-    """design/tokens.json says shape.radius 0: no rounded corner in the code of the launcher and Kelvaroq Setup
+    """design/tokens.json says shape.radius 0: no rounded corner in the code of the launcher and OceanBay Setup
     (a CornerRadius, a Rectangle with RadiusX/RadiusY, a rounded rectangle drawn). Boxes are square or cut (Chamfer)."""
     rounded = re.compile(r"CornerRadius|DrawRoundedRectangle|new\s+Rectangle\s*\{[^}]*Radius[XY]|<Rectangle\b[^>]*Radius[XY]")
     for folder in folders:
@@ -54,8 +54,8 @@ def check_us_english(*files):
 def check_tokens(tokens, *templates):
     """design/tokens.json parses, and every {{path}} (or {{ms:path}}) of the templates names a value in it."""
     data = json.loads(tokens.read_text(encoding="utf-8"))
-    if data.get("format") != "kelvaroq-design-tokens":
-        raise SystemExit(str(tokens) + ": not a kelvaroq-design-tokens file")
+    if data.get("format") != "oceanbay-design-tokens":
+        raise SystemExit(str(tokens) + ": not a oceanbay-design-tokens file")
     for template in templates:
         for path in sorted(set(re.findall(r"\{\{(?:ms:)?([A-Za-z0-9.]+)\}\}", template.read_text(encoding="utf-8")))):
             node = data
@@ -97,12 +97,12 @@ def build(out, version):
     nums = ",".join(numeric.split("."))
     manifest = out / "app.manifest"
     manifest.write_text((src / "app.manifest").read_text().replace("@VERSION@.0", numeric), encoding="utf-8")
-    icon = src.parents[1] / "assets/launcher/kelvaroq.ico"
+    icon = src.parents[1] / "assets/launcher/oceanbay.ico"
     resource = (src / "launcher.rc").read_text().replace("@NUMS@", nums).replace("@VERSION@", version)
     resource = resource.replace("@ICON@", str(icon).replace("\\", "\\\\"))
     (out / "launcher.rc").write_text(resource, encoding="ascii")
     subprocess.run([rc, "/nologo", "/fo", out / "launcher.res", out / "launcher.rc"], check=True)
-    dest = out.parents[2] / "kelvaroq-desktop.exe"
+    dest = out.parents[2] / "oceanbay-desktop.exe"
     assemblies = ["System.Core", "System.Numerics", "System.Xml.Linq", "System.Web.Extensions", "System.IO.Compression",
                   "System.Windows.Forms", "WPF/PresentationCore", "WPF/PresentationFramework", "WPF/WindowsBase", "System.Xaml", "System.Management",
                   "System.Security", "System.Net.Http"]
@@ -119,7 +119,7 @@ def build(out, version):
     locales += [src / "locales" / ("agents-" + code + ".json") for code in codes]
     art = src.parents[1] / "assets/launcher"
     check_texts(locales)
-    resources = locales + [src / "controls.xaml", art / "oceanbay-art.jpg", art / "kelvaroq.ico"]
+    resources = locales + [src / "controls.xaml", art / "oceanbay-art.jpg", art / "oceanbay.ico"]
     resources += sorted((art / "fonts").glob("*.ttf"))
     resources.append(src / "brand-marks.json")
     resources.append(src / "contract" / "graphics-contract.json")
@@ -132,31 +132,31 @@ def build(out, version):
     resources.append(tokens)
     sources = [*src.parent.rglob("*.rs"), *src.glob("*.cs")]
     switches = {key for path in sources for key in re.findall(
-        rb"\bKELVAROQ_[A-Z][A-Z0-9_]+\b", path.read_bytes()
+        rb"\bOCEANBAY_[A-Z][A-Z0-9_]+\b", path.read_bytes()
     ) if not any(word in key for word in (b"TOKEN", b"PASSWORD", b"SECRET", b"TEST_KEY"))}
     catalog = out / "diagnostic-switches.txt"
     catalog.write_bytes(b"\n".join(sorted(switches)))
     resources.append(catalog)
     tester, tester_sources = [], []
-    if os.environ.get("KELVAROQ_TESTER_BUILD") == "1":
-        build_key = os.environ.get("KELVAROQ_BUILD_PUBLIC", "")
+    if os.environ.get("OCEANBAY_TESTER_BUILD") == "1":
+        build_key = os.environ.get("OCEANBAY_BUILD_PUBLIC", "")
         if not re.fullmatch("[0-9a-f]{3968}", build_key) or any(
                 not any(bytes.fromhex(build_key[a:b])) for a, b in ((0, 64), (64, 3968))):
             raise SystemExit("A dedicated tester-build key is required")
         secrets = out / "tester-secrets.cs"
-        secrets.write_text("namespace Kelvaroq { internal static class TesterSecrets { internal const string BuildKey = "
+        secrets.write_text("namespace OceanBay { internal static class TesterSecrets { internal const string BuildKey = "
                            + json.dumps(build_key) + "; } }\n", encoding="ascii")
-        tester, tester_sources = ["/define:TESTER;KELVAROQ_PC_BIND"], [secrets]
-    symbols = os.environ.get("KELVAROQ_RELEASE_PDB") == "1"
+        tester, tester_sources = ["/define:TESTER;OCEANBAY_PC_BIND"], [secrets]
+    symbols = os.environ.get("OCEANBAY_RELEASE_PDB") == "1"
     debug = ["/debug:pdbonly"] if symbols else []
-    csc(framework, out / "kelvaroq-desktop.rsp",
+    csc(framework, out / "oceanbay-desktop.rsp",
         ["/nologo", "/target:winexe", "/platform:x64", "/optimize+", *debug, *tester,
          "/utf8output", "/codepage:65001", "/win32manifest:" + str(manifest), "/win32icon:" + str(icon),
          "/out:" + str(out / dest.name), *["/reference:" + str(framework / (a + ".dll")) for a in assemblies],
          *["/resource:" + str(p) + "," + p.name for p in resources],
          attrs, *tester_sources, *sorted(src.glob("*.cs"))])
-    tool = out / "kelvaroq-nvprofile.exe"
-    csc(framework, out / "kelvaroq-nvprofile.rsp",
+    tool = out / "oceanbay-nvprofile.exe"
+    csc(framework, out / "oceanbay-nvprofile.rsp",
         ["/nologo", "/target:exe", "/platform:x64", "/optimize+", *debug,
          "/utf8output", "/codepage:65001", "/win32icon:" + str(icon), "/out:" + str(tool),
          "/reference:" + str(framework / "System.Core.dll"),

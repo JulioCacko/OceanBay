@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void CheckOpening(bool ok,string detail) {
         if (!ok) throw new InvalidOperationException("primaryLauncher: " + detail);
@@ -96,11 +96,11 @@ internal sealed partial class Shell {
         UiContext();
         bool still = Motion.Still, quiet = ReopenQuiet;
         string previous = Environment.GetEnvironmentVariable(PrimaryLauncherSwitch);
-        string mcp = Environment.GetEnvironmentVariable("KELVAROQ_MCP");
+        string mcp = Environment.GetEnvironmentVariable("OCEANBAY_MCP");
         try {
             Motion.Still = true;
             Environment.SetEnvironmentVariable(PrimaryLauncherSwitch,"1");
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP",null);
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP",null);
             var left = new LauncherMonitor { Work = new Rect(-1920,0,1920,1040), Dpi = 96 };
             var main = new LauncherMonitor { Primary = true, Work = new Rect(60,30,2460,1380), Dpi = 96 };
             var right = new LauncherMonitor { Work = new Rect(2560,-240,1920,1040), Dpi = 144 };
@@ -122,7 +122,7 @@ internal sealed partial class Shell {
             Console.WriteLine("primaryLauncher: default=1 mode=0 CenterScreen fallback restored minimized PASS");
         } finally {
             Environment.SetEnvironmentVariable(PrimaryLauncherSwitch,previous);
-            Environment.SetEnvironmentVariable("KELVAROQ_MCP",mcp);
+            Environment.SetEnvironmentVariable("OCEANBAY_MCP",mcp);
             Motion.Still = still; ReopenQuiet = quiet;
         }
     }

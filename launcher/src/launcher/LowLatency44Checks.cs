@@ -7,10 +7,10 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class LowLatency44Checks {
     static readonly string[] Switches = { LowLatency.OneRowSwitch, LowLatency.AntiLagSwitch, LowLatency.XellSwitch, LowLatency.ProfileSwitch,
-        "KELVAROQ_ANTILAG2_STATUS", "KELVAROQ_REFLEX", "KELVAROQ_OVERLAY_ADAPTER" };
+        "OCEANBAY_ANTILAG2_STATUS", "OCEANBAY_REFLEX", "OCEANBAY_OVERLAY_ADAPTER" };
     const long G = 1L << 30;
     const string AntiLag = LowLatency.AntiLag, Xell = LowLatency.Xell, Reflex = LowLatency.Reflex;
 
@@ -122,8 +122,8 @@ internal static class LowLatency44Checks {
             Need(LowLatency.Lock(maker,Caps(maker,false,(maker == AntiLag ? LowLatency.AntiLagSwitch : LowLatency.XellSwitch) + "=0",false,null,null),true,Env(),en) == null,
                 maker + ": a switch at 0 at the last game only: free, the next start follows the launcher's");
         }
-        Need(LowLatency.Lock(AntiLag,null,true,Env(LowLatency.AntiLagSwitch,"0"),en) == forcedBy("KELVAROQ_ANTILAG2=0")
-            && LowLatency.Lock(Xell,null,true,Env(LowLatency.XellSwitch," OFF "),en) == forcedBy("KELVAROQ_XELL=0"),"its own switch at 0: locked, the switch named");
+        Need(LowLatency.Lock(AntiLag,null,true,Env(LowLatency.AntiLagSwitch,"0"),en) == forcedBy("OCEANBAY_ANTILAG2=0")
+            && LowLatency.Lock(Xell,null,true,Env(LowLatency.XellSwitch," OFF "),en) == forcedBy("OCEANBAY_XELL=0"),"its own switch at 0: locked, the switch named");
         Need(LowLatency.Lock(AntiLag,null,true,Env(LowLatency.AntiLagSwitch,"1"),en) == null && LowLatency.Lock(Xell,null,true,Env(LowLatency.XellSwitch,"1"),en) == null,"its switch at 1: free");
         var amdOn = Caps(AntiLag,true,null,null,null,"on");
         Need(LowLatency.Lock(AntiLag,amdOn,true,Env(),en) == null && LowLatency.Sample(AntiLag,amdOn,true,en) == "Last SDK status · On",
@@ -131,14 +131,14 @@ internal static class LowLatency44Checks {
         Need(LowLatency.Lock(AntiLag,Caps(AntiLag,true,null,null,null,"failed"),true,Env(),en) == "Last SDK status · SDK error"
             && LowLatency.Lock(AntiLag,Caps(AntiLag,true,null,null,null,"unavailable"),true,Env(),en) == "Last SDK status · Unavailable","AMD: the SDK failed or unavailable");
         Need(LowLatency.Lock(AntiLag,Caps(AntiLag,true,null,null,null,"failed"),false,Env(),en) == null
-            && LowLatency.Sample(AntiLag,amdOn,false,en) == null,"KELVAROQ_ANTILAG2_STATUS=0: no sample");
+            && LowLatency.Sample(AntiLag,amdOn,false,en) == null,"OCEANBAY_ANTILAG2_STATUS=0: no sample");
         Need(LowLatency.Lock(Xell,Caps(Xell,true,null,null," no runtime ",null),true,Env(),en) == "no runtime"
             && LowLatency.Lock(Xell,Caps(AntiLag,true,null,null,"no runtime",null),true,Env(),en) == null,"Intel after a game that refused XeLL: the engine's reason, its own row's only");
         Need(LowLatency.Lock(Reflex,NotAsked(AntiLag),true,Env(LowLatency.AntiLagSwitch,"0"),en) == null && LowLatency.Sample(Xell,amdOn,true,en) == null,"no maker's lock on Reflex's row");
         Need(LowLatency.WaitNote(AntiLag,NotAsked(AntiLag),false,en) == "Next launch" && LowLatency.WaitNote(Xell,NotAsked(Xell),true,en) == "Changed · next launch",
             "a game without the mode: the next launch, changed once the file asks for it");
         Need(LowLatency.WaitNote(AntiLag,amdOn,true,en) == null && LowLatency.WaitNote(AntiLag,null,true,en) == null && LowLatency.WaitNote(Xell,NotAsked(AntiLag),true,en) == null
-            && LowLatency.WaitNote(Xell,Caps(Xell,false,"KELVAROQ_XELL=0",false,null,null),true,en) == null,"no note where the mode runs, without a word, another row's, or a switch at 0");
+            && LowLatency.WaitNote(Xell,Caps(Xell,false,"OCEANBAY_XELL=0",false,null,null),true,en) == null,"no note where the mode runs, without a word, another row's, or a switch at 0");
 
         Need(LowLatency.Shown(AntiLag,"on",true,false,Env()) == 0 && LowLatency.Shown(AntiLag,"on",true,true,Env()) == 1 && LowLatency.Shown(AntiLag,"boost",true,true,Env()) == 1
             && LowLatency.Shown(AntiLag,"on",false,true,Env()) == 0 && LowLatency.Shown(AntiLag,"off",true,true,Env()) == 0,"AMD: Off until asked and while anti_lag is false, Boost as On");
@@ -165,7 +165,7 @@ internal static class LowLatency44Checks {
         Need(g.Reflex == "boost" && g.VendorLatency && !g.AntiLag,"Intel, Boost picked: reflex boost, vendor_latency true, anti_lag left alone");
 
         Need(LowLatency.LaunchSwitch(0x1002,true,Env()) == LowLatency.AntiLagSwitch && LowLatency.LaunchSwitch(0x8086,true,Env()) == LowLatency.XellSwitch,
-            "a level asked on its row: KELVAROQ_ANTILAG2 on an AMD card, KELVAROQ_XELL on an Intel card, at the engine's start");
+            "a level asked on its row: OCEANBAY_ANTILAG2 on an AMD card, OCEANBAY_XELL on an Intel card, at the engine's start");
         Need(LowLatency.LaunchSwitch(0x1002,false,Env()) == null && LowLatency.LaunchSwitch(0x8086,false,Env()) == null,"Off: nothing set");
         Need(LowLatency.LaunchSwitch(0x10de,true,Env()) == null && LowLatency.LaunchSwitch(0x1414,true,Env()) == null,"NVIDIA or another maker: nothing set");
         Need(LowLatency.LaunchSwitch(0x1002,true,Env(LowLatency.AntiLagSwitch,"0")) == null && LowLatency.LaunchSwitch(0x8086,true,Env(LowLatency.XellSwitch,"1")) == null,
@@ -173,10 +173,10 @@ internal static class LowLatency44Checks {
         Need(LowLatency.LaunchSwitch(0x8086,true,Env(LowLatency.OneRowSwitch,"0")) == null,LowLatency.OneRowSwitch + "=0: nothing set");
         var vars = new StringDictionary();
         LowLatency.ApplyLaunch(vars,amd,true);
-        Need(vars[LowLatency.AntiLagSwitch] == "1" && !vars.ContainsKey(LowLatency.XellSwitch),"AMD asked: KELVAROQ_ANTILAG2=1 in the engine's environment");
+        Need(vars[LowLatency.AntiLagSwitch] == "1" && !vars.ContainsKey(LowLatency.XellSwitch),"AMD asked: OCEANBAY_ANTILAG2=1 in the engine's environment");
         vars = new StringDictionary(); vars[LowLatency.XellSwitch] = "0";
         LowLatency.ApplyLaunch(vars,intel,true);
-        Need(vars[LowLatency.XellSwitch] == "0","Intel asked, KELVAROQ_XELL=0 there: kept");
+        Need(vars[LowLatency.XellSwitch] == "0","Intel asked, OCEANBAY_XELL=0 there: kept");
         vars = new StringDictionary();
         LowLatency.ApplyLaunch(vars,intel,false); LowLatency.ApplyLaunch(vars,nvidia,true); LowLatency.ApplyLaunch(vars,null,true);
         Need(vars.Count == 0,"Off, NVIDIA, no card: nothing in the engine's environment");
@@ -188,16 +188,16 @@ internal static class LowLatency44Checks {
         var fresh = GraphicsSettings.Defaults(); fresh.Recommend(tuning(intel));
         Need(!fresh.VendorLatency && fresh.Field("vendor_latency") == null,"the recommendation never asks for the mode");
         Environment.SetEnvironmentVariable(LowLatency.AntiLagSwitch,"1");
-        Need(tuned(amd) == "on" && tuned(intel) == "off","KELVAROQ_ANTILAG2=1: Anti-Lag 2 on (" + cards() + ")");
+        Need(tuned(amd) == "on" && tuned(intel) == "off","OCEANBAY_ANTILAG2=1: Anti-Lag 2 on (" + cards() + ")");
         Environment.SetEnvironmentVariable(LowLatency.AntiLagSwitch,null);
         Environment.SetEnvironmentVariable(LowLatency.XellSwitch,"1");
-        Need(tuned(intel) == "on" && tuned(amd) == "off","KELVAROQ_XELL=1: XeLL on (" + cards() + ")");
+        Need(tuned(intel) == "on" && tuned(amd) == "off","OCEANBAY_XELL=1: XeLL on (" + cards() + ")");
         var armedArc = tuning(intel);
         Environment.SetEnvironmentVariable(LowLatency.XellSwitch,null);
         Environment.SetEnvironmentVariable(LowLatency.ProfileSwitch,"1");
         Need(tuned(amd) == "on" && tuned(intel) == "on","the lever at 1: both on (" + cards() + ")");
         Environment.SetEnvironmentVariable(LowLatency.XellSwitch,"0");
-        Need(tuned(intel) == "off" && tuned(amd) == "on","the lever at 1, KELVAROQ_XELL=0: its own switch first (" + cards() + ")");
+        Need(tuned(intel) == "off" && tuned(amd) == "on","the lever at 1, OCEANBAY_XELL=0: its own switch first (" + cards() + ")");
         Environment.SetEnvironmentVariable(LowLatency.XellSwitch,null);
         Environment.SetEnvironmentVariable(LowLatency.ProfileSwitch,"0");
         Need(tuned(amd) == "off" && tuned(intel) == "off" && tuned(nvidia) == "on","the lever at 0: both off, Reflex on (" + cards() + ")");
@@ -211,7 +211,7 @@ internal static class LowLatency44Checks {
             && !Optimizer.Diff(rx,file,new GameEntry { console = rx.Console },new Preferences { console = rx.Console },false).Any(c => c.Key == "reflex"),
             "on request: never counted by the recommendation");
         Need(Optimizer.Diff(armedArc,file,new GameEntry { console = armedArc.Console },new Preferences { console = armedArc.Console },false)
-            .Any(c => c.Key == "reflex" && (string)c.Picked == "on"),"Intel with KELVAROQ_XELL=1: XeLL off is a difference from the recommendation");
+            .Any(c => c.Key == "reflex" && (string)c.Picked == "on"),"Intel with OCEANBAY_XELL=1: XeLL off is a difference from the recommendation");
 
         Func<Gpu,string,string> cli = (gpu,value) => CliPlanner.StaticLock(Pc(gpu),"series-x")("reflex",value);
         Need(LowLatency.NoBoostRefusal == "AMD Anti-Lag 2 has no Boost" && cli(amd,"on") == null && cli(amd,"off") == null && cli(amd,"boost") == LowLatency.NoBoostRefusal,
@@ -224,7 +224,7 @@ internal static class LowLatency44Checks {
             "the switch at 0: no maker's row");
         Need(tuned(nvidia) == "on" && tuned(amd) == "off" && tuned(intel) == "off" && !LowLatency.ArmedByDefault(intel),"the switch at 0: test.43's table (" + cards() + ")");
         Environment.SetEnvironmentVariable(LowLatency.XellSwitch,"1");
-        Need(tuned(intel) == "off" && !LowLatency.ArmedByDefault(intel),"the switch at 0, KELVAROQ_XELL=1: no XeLL alone, as test.43 (" + cards() + ")");
+        Need(tuned(intel) == "off" && !LowLatency.ArmedByDefault(intel),"the switch at 0, OCEANBAY_XELL=1: no XeLL alone, as test.43 (" + cards() + ")");
         Environment.SetEnvironmentVariable(LowLatency.XellSwitch,null);
         Need(cli(amd,"on") == LowLatency.NvidiaRefusal && cli(intel,"boost") == LowLatency.NvidiaRefusal && cli(amd,"off") == null && LowLatency.NvidiaRefusal == "NVIDIA Reflex needs an NVIDIA card",
             "the switch at 0: test.43's CLI");
@@ -274,11 +274,11 @@ internal sealed partial class Shell {
                 Environment.SetEnvironmentVariable(LowLatency.AntiLagSwitch,"1");
                 BuildUpscaling(shell,"lowLatency44",amd,0x1002,16,null,settings("on",true));
                 row = RowNamed(shell,amdName);
-                need(row != null && RowOpen(row,amdName) && picked(row) == 1,code + ": AMD, KELVAROQ_ANTILAG2=1: the file's On");
+                need(row != null && RowOpen(row,amdName) && picked(row) == 1,code + ": AMD, OCEANBAY_ANTILAG2=1: the file's On");
                 Environment.SetEnvironmentVariable(LowLatency.AntiLagSwitch,"0");
                 BuildUpscaling(shell,"lowLatency44",amd,0x1002,16,null,settings("on",true));
                 row = RowNamed(shell,amdName);
-                need(row != null && !RowOpen(row,amdName) && RowSays(row,GameMenu.Format(shell.M("menu.status.forced"),"KELVAROQ_ANTILAG2=0")),code + ": AMD, KELVAROQ_ANTILAG2=0: locked");
+                need(row != null && !RowOpen(row,amdName) && RowSays(row,GameMenu.Format(shell.M("menu.status.forced"),"OCEANBAY_ANTILAG2=0")),code + ": AMD, OCEANBAY_ANTILAG2=0: locked");
                 Environment.SetEnvironmentVariable(LowLatency.AntiLagSwitch,null);
                 BuildUpscaling(shell,"lowLatency44",amd,0x1002,16,LowLatency44Checks.Caps(LowLatency.AntiLag,true,null,null,null,"failed"),settings("on",true));
                 row = RowNamed(shell,amdName);
@@ -318,7 +318,7 @@ internal sealed partial class Shell {
                 Environment.SetEnvironmentVariable(LowLatency.XellSwitch,"0");
                 BuildUpscaling(shell,"lowLatency44",intel,0x8086,12,null,settings("on",true));
                 row = RowNamed(shell,intelName);
-                need(row != null && !RowOpen(row,intelName) && RowSays(row,GameMenu.Format(shell.M("menu.status.forced"),"KELVAROQ_XELL=0")),code + ": Intel, KELVAROQ_XELL=0: locked");
+                need(row != null && !RowOpen(row,intelName) && RowSays(row,GameMenu.Format(shell.M("menu.status.forced"),"OCEANBAY_XELL=0")),code + ": Intel, OCEANBAY_XELL=0: locked");
                 Environment.SetEnvironmentVariable(LowLatency.XellSwitch,null);
 
                 var dlss = settings("on",true); dlss.Upscaler = "dlss";
@@ -342,8 +342,8 @@ internal sealed partial class Shell {
             }
         });
         Console.WriteLine("lowLatency44 (window): AMD Anti-Lag 2's row on an AMD card (free, Off until asked, On writing reflex, vendor_latency and anti_lag, Off both off,"
-            + " Boost greyed, KELVAROQ_ANTILAG2 at 1 and 0, the SDK's failure and sample, the next launch during a game without it), Intel XeLL's on an Intel card (free,"
-            + " Boost written, a game's refusal and KELVAROQ_XELL=0), Reflex's on NVIDIA; the recommendation and the CLI; " + LowLatency.OneRowSwitch + "=0 test.43's rows;"
+            + " Boost greyed, OCEANBAY_ANTILAG2 at 1 and 0, the SDK's failure and sample, the next launch during a game without it), Intel XeLL's on an Intel card (free,"
+            + " Boost written, a game's refusal and OCEANBAY_XELL=0), Reflex's on NVIDIA; the recommendation and the CLI; " + LowLatency.OneRowSwitch + "=0 test.43's rows;"
             + " English, French, Polish and Chinese");
     }
 }

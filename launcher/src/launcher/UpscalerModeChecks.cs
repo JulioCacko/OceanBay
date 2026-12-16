@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void UltraQualityChecks(string root,string home) {
         UiContext();
@@ -56,9 +56,9 @@ internal sealed partial class Shell {
             }
         }
 
-        string previous = Environment.GetEnvironmentVariable("KELVAROQ_SCALE_ULTRAQ");
+        string previous = Environment.GetEnvironmentVariable("OCEANBAY_SCALE_ULTRAQ");
         try {
-            Environment.SetEnvironmentVariable("KELVAROQ_SCALE_ULTRAQ","0");
+            Environment.SetEnvironmentVariable("OCEANBAY_SCALE_ULTRAQ","0");
             var old = new GraphicsSettings { Upscaler = "dlss", DlssMode = "custom", RenderScale = 77 };
             need(UpscalerModes.Choices(old).SequenceEqual(GraphicsSettings.DlssModes) && UpscalerModes.Selected(old) == "custom","switch");
             UpscalerModes.Choose(old,"custom");
@@ -66,7 +66,7 @@ internal sealed partial class Shell {
             old.DlssMode = "quality";
             UpscalerModes.Choose(old,UpscalerModes.Ultra);
             need(old.DlssMode == "quality","hidden choice");
-        } finally { Environment.SetEnvironmentVariable("KELVAROQ_SCALE_ULTRAQ",previous); }
+        } finally { Environment.SetEnvironmentVariable("OCEANBAY_SCALE_ULTRAQ",previous); }
 
         foreach (string code in Locale.Codes) {
             var p = new Preferences { onboarded = true, language = code };

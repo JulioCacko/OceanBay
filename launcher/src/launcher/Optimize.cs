@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class TuneChange {
     internal string Key;
     internal object Now, Picked;
@@ -23,7 +23,7 @@ internal static class Optimizer {
     internal static List<string> Same(Tuning t,GraphicsSettings g,GameEntry game,Preferences p,bool wide) {
         return Keys.Where(k => { var c = Change(k,t,g,game,p,wide); return c != null && Equals(c.Now,c.Picked); }).ToList();
     }
-    internal const string ProposalsSwitch = "KELVAROQ_SMALL_CARD_PROPOSALS";
+    internal const string ProposalsSwitch = "OCEANBAY_SMALL_CARD_PROPOSALS";
     internal const int ProposalLeastLines = 540;
     static readonly string[] LighterModes = {"balanced","performance"};
     internal static List<TuneChange> Proposals(Tuning t,GraphicsSettings g) {

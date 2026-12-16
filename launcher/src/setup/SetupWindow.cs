@@ -21,7 +21,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class SetupWindow : Window {
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd,int attr,ref int value,int size);
     static readonly FontFamily Display = Theme.Display;
@@ -64,7 +64,7 @@ internal sealed partial class SetupWindow : Window {
         Width = 880; Height = 640; ResizeMode = ResizeMode.CanMinimize; WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = pal.Brush("Base"); FontFamily = Theme.Text;
         UseLayoutRounding = true; TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
-        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("kelvaroq.ico"))
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("oceanbay.ico"))
             if (stream != null) { var icon = BitmapFrame.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad); icon.Freeze(); Icon = icon; }
         SourceInitialized += delegate { Chrome(); };
         Closing += (s,e) => { if (run != null && !run.Finished && !Capturing) { e.Cancel = true; AskCancel(); } };
@@ -178,7 +178,7 @@ internal sealed partial class SetupWindow : Window {
         Show(page,false);
     }
     void Show(string next,bool animate = true) {
-        if (next == "failed" && ExitStatus == 0 && Environment.GetEnvironmentVariable("KELVAROQ_SETUP_STATUS") != "0")
+        if (next == "failed" && ExitStatus == 0 && Environment.GetEnvironmentVariable("OCEANBAY_SETUP_STATUS") != "0")
             ExitStatus = 1;
         page = next; tabbed = false;
         var content = new StackPanel();
@@ -242,7 +242,7 @@ internal sealed partial class SetupWindow : Window {
         bool solid = SetupK3D.Available;
         SetupK3D k3d = solid ? new SetupK3D(300) : null;
         var markHost = new Grid { Width = solid ? 300 : 150, Height = solid ? 230 : 150 };
-        var mark = Picture(Image("kelvaroq.ico"),150,150);
+        var mark = Picture(Image("oceanbay.ico"),150,150);
         if (solid) { k3d.View.Margin = new Thickness(0,-35,0,-35); markHost.Children.Add(k3d.View); mark.Visibility = Visibility.Collapsed; }
         var scale = new ScaleTransform(0.72,0.72,75,75); mark.RenderTransform = scale; mark.Opacity = 0;
         markHost.Children.Add(mark);
@@ -250,7 +250,7 @@ internal sealed partial class SetupWindow : Window {
         var band = new LinearGradientBrush { StartPoint = new Point(0,0), EndPoint = new Point(1,1) };
         band.GradientStops.Add(new GradientStop(Colors.Transparent,0.35)); band.GradientStops.Add(new GradientStop(Color.FromArgb(200,255,255,255),0.5)); band.GradientStops.Add(new GradientStop(Colors.Transparent,0.65));
         var sweep = new TranslateTransform(-160,0); band.RelativeTransform = new TranslateTransform(-1,0);
-        shine.Fill = band; shine.OpacityMask = new ImageBrush(Image("kelvaroq.ico"));
+        shine.Fill = band; shine.OpacityMask = new ImageBrush(Image("oceanbay.ico"));
         if (solid) shine.Visibility = Visibility.Collapsed;
         markHost.Children.Add(shine);
         stack.Children.Add(markHost);
@@ -314,7 +314,7 @@ internal sealed partial class SetupWindow : Window {
         halo.GradientStops.Add(new GradientStop(Color.FromArgb(90,0x8F,0xF5,0x9D),0)); halo.GradientStops.Add(new GradientStop(Colors.Transparent,1));
         intro.Children.Add(new Ellipse { Width = 520, Height = 520, Fill = halo });
         var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(Picture(Image("kelvaroq.ico"),150,150));
+        stack.Children.Add(Picture(Image("oceanbay.ico"),150,150));
         stack.Children.Add(new TextBlock { Text = "OceanBay", FontFamily = Display, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0,22,0,0) });
         intro.Children.Add(stack);
         return intro;
@@ -350,7 +350,7 @@ internal sealed partial class SetupWindow : Window {
                 string options = confirmed.DirectoryArgument +
                     " /LANG=" + text.Backend + " /MERGETASKS=" + BackendRun.Quote("desktopicon") + " /PROGRESS=" + BackendRun.Quote(run.ProgressFile) +
                     " /CANCEL=" + BackendRun.Quote(run.CancelFile) + " /LOG=" + BackendRun.Quote(run.LogFile);
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
                 var elevated = confirmed.Elevation(SetupPlaces.Elevated,options);
                 if (elevated != null) {
                     confirmed.Recheck();
@@ -363,7 +363,7 @@ internal sealed partial class SetupWindow : Window {
                 confirmed.Recheck();
                 profile.BeforeCopy();
                 string args = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART " + (allUsers ? "/ALLUSERS " : "/CURRENTUSER ") + options;
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
                 run.Start(SetupScope.Staged(exe,args,TesterField.Read(System.Reflection.Assembly.GetExecutingAssembly().Location)),false);
 #else
                 run.Start(exe,args,false);
@@ -433,7 +433,7 @@ internal sealed partial class SetupWindow : Window {
             else { failure = T("uninstallFailed",code); Show("failed"); }
             return;
         }
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
         if (code == SetupScope.PersonalizationFailed) { SetupPlaces.Refusal("personalization"); failure = T("failPersonalization"); Show("failed"); return; }
 #endif
         if (code == 0) {
@@ -441,7 +441,7 @@ internal sealed partial class SetupWindow : Window {
                 var choice = new SetupTarget { AllUsers = allUsers, Folder = folder };
                 var actual = Installed.Find(allUsers);
                 choice.Verify(actual);
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
                 SetupScope.Personalize(folder,true);
 #endif
                 profile.Retire(actual,Version);
@@ -451,7 +451,7 @@ internal sealed partial class SetupWindow : Window {
                 ExitStatus = 1;
                 SetupPlaces.Refusal(ex is SetupProblem ? "failPayload" : ex.GetType().Name);
                 var problem = ex as SetupProblem;
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
                 failure = T(problem != null && (problem.Message == "failTarget" || problem.Message == "failInUse") ? problem.Message : "failPersonalization");
 #else
                 failure = problem != null && (problem.Message == "failTarget" || problem.Message == "failInUse") ? T(problem.Message) : T("failError",1);
@@ -645,7 +645,7 @@ internal sealed partial class SetupWindow : Window {
         head.Children.Add(Heading(T(uninstall ? "uninstallFailedTitle" : "failedTitle"),26));
         content.Children.Add(head);
         var why = Text(failure ?? "",14,P("Ink")); why.Margin = new Thickness(0,12,0,0); content.Children.Add(why);
-        var tail = run != null ? run.LogTail(8).ToList() : (Capturing ? new List<string>{ "2026-12-06 14:02:11.410   RestartManager found an application using one of our files: Kelvaroq", "2026-12-06 14:02:11.412   Can use RestartManager to avoid reboot? No (0: Not shut down)", "2026-12-06 14:02:11.420   Setup cannot continue." } : new List<string>());
+        var tail = run != null ? run.LogTail(8).ToList() : (Capturing ? new List<string>{ "2026-12-06 14:02:11.410   RestartManager found an application using one of our files: OceanBay", "2026-12-06 14:02:11.412   Can use RestartManager to avoid reboot? No (0: Not shut down)", "2026-12-06 14:02:11.420   Setup cannot continue." } : new List<string>());
         if (tail.Count > 0) {
             var details = new DockPanel { Margin = new Thickness(0,18,0,0) };
             var copy = Btn(T("copy"),delegate { Clipboard.SetText(String.Join("\r\n",tail)); },"Ghost",0xE8C8);

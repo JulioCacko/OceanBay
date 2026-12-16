@@ -1,4 +1,4 @@
-# Fichiers de réglages de Kelvaroq
+# Fichiers de réglages de OceanBay
 
 Pour les joueurs. Version anglaise : `settings.md`.
 
@@ -6,18 +6,18 @@ Pour les joueurs. Version anglaise : `settings.md`.
 
 - Chaque jeu garde ses réglages dans son propre dossier ; les pages **Paramètres du jeu** du lanceur et le menu en jeu (F10) lisent et écrivent les mêmes fichiers : un changement fait de l'un apparaît dans l'autre.
 - Pour comparer deux configurations, ou en porter une sur un autre PC, exportez un préréglage et importez-le là-bas.
-- Kelvaroq ne modifie jamais les fichiers du jeu.
+- OceanBay ne modifie jamais les fichiers du jeu.
 
 ## Où sont les fichiers
 
 | Quoi | Où |
 | --- | --- |
-| Image, son et langue d'un jeu | `%APPDATA%\Kelvaroq\games\<clé>\graphics.json` |
-| Panneau de performances et touches d'un jeu | `%APPDATA%\Kelvaroq\games\<clé>\overlay.toml` |
-| Préréglages enregistrés | `%APPDATA%\Kelvaroq\presets\<nom>.json` |
-| Fichiers du lanceur, point de départ d'un nouveau jeu | `%APPDATA%\Kelvaroq\graphics.json`, `%APPDATA%\Kelvaroq\overlay.toml` |
+| Image, son et langue d'un jeu | `%APPDATA%\OceanBay\games\<clé>\graphics.json` |
+| Panneau de performances et touches d'un jeu | `%APPDATA%\OceanBay\games\<clé>\overlay.toml` |
+| Préréglages enregistrés | `%APPDATA%\OceanBay\presets\<nom>.json` |
+| Fichiers du lanceur, point de départ d'un nouveau jeu | `%APPDATA%\OceanBay\graphics.json`, `%APPDATA%\OceanBay\overlay.toml` |
 
-`<clé>` est un court code tiré du nom de l'exécutable du jeu ; cherchez le dossier modifié en dernier dans `%APPDATA%\Kelvaroq\games`. Les deux fichiers sont du texte : n'importe quel éditeur les ouvre, mais fermez d'abord le jeu et les réglages du lanceur, sinon votre modification peut être écrasée.
+`<clé>` est un court code tiré du nom de l'exécutable du jeu ; cherchez le dossier modifié en dernier dans `%APPDATA%\OceanBay\games`. Les deux fichiers sont du texte : n'importe quel éditeur les ouvre, mais fermez d'abord le jeu et les réglages du lanceur, sinon votre modification peut être écrasée.
 
 ## Un seul fichier pour le lanceur et F10
 

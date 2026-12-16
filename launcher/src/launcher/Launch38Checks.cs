@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void Launch38Checks(string root) {
         UiContext();
@@ -95,7 +95,7 @@ internal sealed partial class Shell {
             try {
                 string h = Path.Combine(home,"markers"); Directory.CreateDirectory(h);
                 need(UnfinishedSession(h) == null,"no mark: clean");
-                File.WriteAllText(Path.Combine(h,RunningMark),"unix time 1796851200, process 12345, kelvaroq 0.3.8\n");
+                File.WriteAllText(Path.Combine(h,RunningMark),"unix time 1796851200, process 12345, oceanbay 0.3.8\n");
                 need(UnfinishedSession(h) != null,"the mark: unfinished");
             } finally { GpuMarkers.EngineProbe = null; }
         });

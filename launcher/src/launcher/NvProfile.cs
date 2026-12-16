@@ -7,7 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class NvSetting {
     internal readonly string Key, Name, Why;
     internal readonly uint Id;

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliSend {
     internal static int DryRun(Cli.Request r,string home,string[] args) {
         var prefs = Preferences.LoadForReport(home);

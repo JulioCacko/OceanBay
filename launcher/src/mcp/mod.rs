@@ -37,7 +37,7 @@ fn reply(id: &Value, result: Value) -> Value {
 
 impl<'a> Server<'a> {
     pub fn new(launcher: Box<dyn Launcher + 'a>, out: Box<dyn Write + 'a>) -> Server<'a> {
-        let start_error = std::env::var("KELVAROQ_MCP_START_ERROR").as_deref() != Ok("0");
+        let start_error = std::env::var("OCEANBAY_MCP_START_ERROR").as_deref() != Ok("0");
         Server { launcher, masks: sandbox::Masks::new(), version: VERSIONS[0], owner: new_owner(), start_error, out }
     }
     pub(crate) fn agent(&self, mut args: Vec<String>) -> Vec<String> {
@@ -88,8 +88,8 @@ impl<'a> Server<'a> {
         json!({
             "protocolVersion": self.version,
             "capabilities": {"tools": {"listChanged": false}, "resources": {"subscribe": false, "listChanged": false}, "prompts": {"listChanged": false}, "logging": {}},
-            "serverInfo": {"name": "kelvaroq", "title": "Kelvaroq", "version": env!("CARGO_PKG_VERSION")},
-            "instructions": "Kelvaroq's benchmarks on this PC. Read get_status before a job: a benchmark needs the game prepared and past its welcome screens. Plan with bench_plan, start with bench_start (the player is asked in Kelvaroq), follow with job_wait. Respect the noise: a verdict comes only beyond the references' spread, and never call a setting without effect before looking at the captures (compare_shots)."
+            "serverInfo": {"name": "oceanbay", "title": "OceanBay", "version": env!("CARGO_PKG_VERSION")},
+            "instructions": "OceanBay's benchmarks on this PC. Read get_status before a job: a benchmark needs the game prepared and past its welcome screens. Plan with bench_plan, start with bench_start (the player is asked in OceanBay), follow with job_wait. Respect the noise: a verdict comes only beyond the references' spread, and never call a setting without effect before looking at the captures (compare_shots)."
         })
     }
     fn result(&self, v: Value, is_error: bool) -> Value {
@@ -236,7 +236,7 @@ impl<'a> Server<'a> {
             said["result"] = r.clone();
         }
         if state == "asking" {
-            said["message"] = json!("The player is asked in Kelvaroq (refused after 120 s without an answer): follow with job_wait.");
+            said["message"] = json!("The player is asked in OceanBay (refused after 120 s without an answer): follow with job_wait.");
         }
         Ok(self.result(said, false))
     }
@@ -381,13 +381,13 @@ pub fn serve() -> std::io::Result<()> {
     let launcher: Box<dyn Launcher> = match launcher::Real::beside() {
         Ok(l) => Box::new(l),
         Err(e) => {
-            eprintln!("kelvaroq mcp: {e}");
+            eprintln!("oceanbay mcp: {e}");
             return Ok(());
         }
     };
     let mut server = Server::new(launcher, Box::new(std::io::stdout()));
     eprintln!(
-        "kelvaroq mcp: ready (stdio only; {}) KELVAROQ_MCP_START_ERROR={}",
+        "oceanbay mcp: ready (stdio only; {}) OCEANBAY_MCP_START_ERROR={}",
         VERSIONS.join(", "),
         u8::from(server.start_error)
     );
@@ -444,9 +444,9 @@ pub fn print_config(kind: &str) -> Result<String, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let exe = exe.to_string_lossy().to_string();
     Ok(match kind {
-        "claude-desktop" => serde_json::to_string_pretty(&json!({"mcpServers": {"kelvaroq": {"command": exe, "args": ["mcp"]}}})).unwrap_or_default(),
-        "claude-code" => format!("claude mcp add kelvaroq -- \"{exe}\" mcp"),
-        "generic" => serde_json::to_string_pretty(&json!({"name": "kelvaroq", "transport": "stdio", "command": exe, "args": ["mcp"]})).unwrap_or_default(),
+        "claude-desktop" => serde_json::to_string_pretty(&json!({"mcpServers": {"oceanbay": {"command": exe, "args": ["mcp"]}}})).unwrap_or_default(),
+        "claude-code" => format!("claude mcp add oceanbay -- \"{exe}\" mcp"),
+        "generic" => serde_json::to_string_pretty(&json!({"name": "oceanbay", "transport": "stdio", "command": exe, "args": ["mcp"]})).unwrap_or_default(),
         other => return Err(format!("--print-config: claude-desktop, claude-code or generic, not {other}")),
     })
 }

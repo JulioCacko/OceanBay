@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     void JobBegin() {
         jobStarted = JobNow;
@@ -57,7 +57,7 @@ internal sealed partial class Shell {
         string file = GraphicsSettings.PathIn(titleHome);
         string backups = Path.Combine(AgentStore.Sub(home,AgentStore.Backups),TitleKey(g));
         string reason;
-        if (Confined.Check(home,backups,out reason) == null) return Cli.Fail(Cli.Refused,reason,"agent\\backups is outside the Kelvaroq folder");
+        if (Confined.Check(home,backups,out reason) == null) return Cli.Fail(Cli.Refused,reason,"agent\\backups is outside the OceanBay folder");
         var now = DateTime.UtcNow;
         string id = now.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture);
         for (int n = 2; Confined.FileExists(home,Path.Combine(backups,id + ".json")); n++) id = now.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture) + "-" + n.ToString(CultureInfo.InvariantCulture);
@@ -114,9 +114,9 @@ internal sealed partial class Shell {
             return Cli.Ok;
         }
     }
-    const string Absent = "{\"format\":\"kelvaroq-settings-absent\"}";
+    const string Absent = "{\"format\":\"oceanbay-settings-absent\"}";
     int SettingsUnreadable(Exception e) {
-        return Cli.Fail(Cli.Refused,e != null && e.Message.StartsWith("too_large",StringComparison.Ordinal) ? "too_large" : "outside_root","the game's settings are not a plain file of the Kelvaroq folder");
+        return Cli.Fail(Cli.Refused,e != null && e.Message.StartsWith("too_large",StringComparison.Ordinal) ? "too_large" : "outside_root","the game's settings are not a plain file of the OceanBay folder");
     }
     bool KeepSettings(string file,string backups,string id) {
         string reason;

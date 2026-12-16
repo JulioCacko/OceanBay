@@ -10,7 +10,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class TestSigner {
     static readonly BigInteger P = BigInteger.Pow(2,255) - 19;
     static readonly BigInteger L = BigInteger.Pow(2,252) + BigInteger.Parse("27742317777372353535851937790883648493");
@@ -107,7 +107,7 @@ internal static class KeptVersionChecks {
             return memory.ToArray();
         }
     }
-    internal static readonly byte[] Seed = SHA256.Create().ComputeHash(Encoding.ASCII.GetBytes("kelvaroq kept version self-test key"));
+    internal static readonly byte[] Seed = SHA256.Create().ComputeHash(Encoding.ASCII.GetBytes("oceanbay kept version self-test key"));
     internal static string Sign(Package p,string expires,byte[] seed,string key) {
         var files = new List<object>();
         foreach (var pair in p.Files) {
@@ -116,18 +116,18 @@ internal static class KeptVersionChecks {
             p.Blobs[sha] = blob;
             files.Add(new Dictionary<string,object> { {"path",pair.Key}, {"size",(long)Encoding.UTF8.GetByteCount(pair.Value)}, {"sha256",sha}, {"blob_size",(long)blob.Length} });
         }
-        var manifest = new Dictionary<string,object> { {"format",1}, {"product","kelvaroq"}, {"channel","testers"}, {"version",p.Version},
+        var manifest = new Dictionary<string,object> { {"format",1}, {"product","oceanbay"}, {"channel","testers"}, {"version",p.Version},
             {"sequence",1L}, {"published","2026-12-15T00:00:00Z"}, {"expires",expires}, {"rollout",100},
             {"notes",new Dictionary<string,string> { {"en","Kept version self-test"} }}, {"files",files} };
-        byte[] payload = Encoding.UTF8.GetBytes(Kelvaroq.Files.Json.Serialize(manifest));
-        return Kelvaroq.Files.Json.Serialize(new SignedChannel { payload = Convert.ToBase64String(payload),
+        byte[] payload = Encoding.UTF8.GetBytes(OceanBay.Files.Json.Serialize(manifest));
+        return OceanBay.Files.Json.Serialize(new SignedChannel { payload = Convert.ToBase64String(payload),
             signatures = new List<ChannelSignature> { new ChannelSignature { key = key, sig = Convert.ToBase64String(TestSigner.Sign(seed,payload)) } } });
     }
     static Package Make(string version,bool newer) {
         var p = new Package { Version = version };
         string side = newer ? "new" : "old";
         p.Files["OceanBay.exe"] = side + " main " + version;
-        p.Files["kelvaroq-desktop.exe"] = side + " desktop " + version;
+        p.Files["oceanbay-desktop.exe"] = side + " desktop " + version;
         p.Files["native/oceanbay-engine.exe"] = side + " engine " + version;
         p.Files["native/build.json"] = "{\"cache_digest\":\"key-" + side + "\"}";
         p.Files["shared.dll"] = "the same in both releases";
@@ -146,7 +146,7 @@ internal static class KeptVersionChecks {
         internal readonly DateTime Made = new DateTime(2001,2,3,4,5,6,DateTimeKind.Utc);
         internal void Restore() {
             UpdateKeys.TestKeysForTests = SavedTestKeys; Updater.RootForTests = SavedRoot;
-            Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY",SavedKey);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",SavedKey);
         }
         internal bool Holds(Package p) {
             foreach (var pair in p.Files)
@@ -162,12 +162,12 @@ internal static class KeptVersionChecks {
     }
     internal static Fixture Prepare(string root,string suite,bool update = true) {
         var f = new Fixture { Root = root, Current = Product.Version };
-        f.SavedTestKeys = UpdateKeys.TestKeysForTests; f.SavedRoot = Updater.RootForTests; f.SavedKey = Environment.GetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY");
+        f.SavedTestKeys = UpdateKeys.TestKeysForTests; f.SavedRoot = Updater.RootForTests; f.SavedKey = Environment.GetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY");
         f.Updates = Path.Combine(root,"updates");
         f.Install = Directory.CreateDirectory(Path.Combine(root,"install")).FullName;
         Updater.RootForTests = f.Updates;
         UpdateKeys.TestKeysForTests = true;
-        Environment.SetEnvironmentVariable("KELVAROQ_UPDATE_TEST_KEY","kept1:" + Convert.ToBase64String(TestSigner.Public(Seed)));
+        Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY","kept1:" + Convert.ToBase64String(TestSigner.Public(Seed)));
         Need(suite,UpdateKeys.Trusted().ContainsKey("kept1"),"the tests' key trusted during a self-test");
         f.Store = new UpdateStore(f.Updates,f.Install);
         f.Old = Make(f.Current,false); f.New = Make(Newer,true);
@@ -198,7 +198,7 @@ internal static class KeptVersionChecks {
         }
         var keep = new HashSet<string>(f.New.Files.Keys.Select(k => UpdateManifest.Local(k)),Files.Names);
         var record = new UpdateRecord { tag = tag, from = f.Current, install = f.Store.Install, staged = staged,
-            backup = Path.Combine(f.Store.Install,".kelvaroq-backup-" + f.Current), state = "staged",
+            backup = Path.Combine(f.Store.Install,".ocean-bay-backup-" + f.Current), state = "staged",
             removed = Updater.Shipped(f.Store.Install).Where(x => !keep.Contains(x) && File.Exists(Path.Combine(f.Store.Install,x))).ToList() };
         f.Store.Publish(record);
         return record;
@@ -226,11 +226,11 @@ internal static class KeptVersionChecks {
         Need(suite,Hex(TestSigner.Public(rfcSeed)) == "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a" &&
             Hex(TestSigner.Sign(rfcSeed,new byte[0])) == "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
             "the tests' signer");
-#if KELVAROQ_PC_BIND
+#if OCEANBAY_PC_BIND
         string program = Path.Combine(root,"tester-desktop.exe");
         var head = new byte[(1 << 20) - 100];
         new Random(43).NextBytes(head);
-        byte[] open = Encoding.ASCII.GetBytes("KELVAROQ-BUILD-PQ1["), close = Encoding.ASCII.GetBytes("]KV-END"), tail = Encoding.ASCII.GetBytes("end of the program");
+        byte[] open = Encoding.ASCII.GetBytes("OCEANBAY-BUILD-PQ1["), close = Encoding.ASCII.GetBytes("]KV-END"), tail = Encoding.ASCII.GetBytes("end of the program");
         using (var file = File.Create(program)) {
             file.Write(head,0,head.Length - open.Length); file.Write(open,0,open.Length);
             var blank = Encoding.ASCII.GetBytes(new string(' ',TesterField.Size)); file.Write(blank,0,blank.Length);
@@ -292,7 +292,7 @@ internal static class KeptVersionChecks {
             Need(suite,off.Holds(off.New) && !Directory.Exists(offBackup) && KeptVersion.Folders(off.Install).Count == 0 &&
                 !File.Exists(KeptVersion.InstalledPath(off.Store)),"the switch off: something kept");
             Need(suite,off.Store.Load().state == "done" && off.Holds(off.New),"the switch off: the update changed");
-            Console.WriteLine("keptVersion: one version only, the clean and the shader cache leave it, KELVAROQ_KEEP_PREVIOUS=0 keeps nothing");
+            Console.WriteLine("keptVersion: one version only, the clean and the shader cache leave it, OCEANBAY_KEEP_PREVIOUS=0 keeps nothing");
         } finally { Environment.SetEnvironmentVariable(KeptVersion.Switch,saved); f.Restore(); }
     }
 

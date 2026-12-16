@@ -8,7 +8,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     bool WideDisplay { get { var primary = Monitors().FirstOrDefault(m => m.Primary); return primary != null && primary.Wide; } }
     string Count(string key,int n) { return n == 1 ? T(key + "One") : T(key,n); }

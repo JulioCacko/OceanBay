@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ReflexOffer {
-    internal const string Variable = "KELVAROQ_REFLEX_OFFER_EARLY";
+    internal const string Variable = "OCEANBAY_REFLEX_OFFER_EARLY";
     internal static bool Early { get { return Product.Enabled(Variable); } }
     internal const string Xell = "xell", Refused = "refused";
 
@@ -15,7 +15,7 @@ internal static class ReflexOffer {
         return Object.Equals(xess.Get("available"),true);
     }
     internal static bool XessNext(string generator) {
-        string forced = Environment.GetEnvironmentVariable("KELVAROQ_FRAME_GENERATOR");
+        string forced = Environment.GetEnvironmentVariable("OCEANBAY_FRAME_GENERATOR");
         if (!String.IsNullOrEmpty(forced)) return String.Equals(forced.Trim(),"xess",StringComparison.OrdinalIgnoreCase);
         return generator == "xess";
     }

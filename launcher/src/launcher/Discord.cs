@@ -9,12 +9,12 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class PresenceConfig {
     internal const string DiscordAppId = "1579170873955319888";
-    internal const string LogoAsset = "kelvaroq_logo", SeriesXAsset = "series_x", SeriesSAsset = "series_s";
+    internal const string LogoAsset = "oceanbay_logo", SeriesXAsset = "series_x", SeriesSAsset = "series_s";
     internal static bool Configured { get { return DiscordAppId.Length > 0; } }
-    internal static bool GameEnabled { get { return Product.Enabled("KELVAROQ_DISCORD_GAME"); } }
+    internal static bool GameEnabled { get { return Product.Enabled("OCEANBAY_DISCORD_GAME"); } }
 }
 
 internal sealed class DiscordPresence {

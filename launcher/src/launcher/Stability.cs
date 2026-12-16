@@ -5,15 +5,15 @@ using System.IO;
 using System.Text.RegularExpressions;
 using Doc = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Stability {
-    internal static bool Enabled { get { return Product.Enabled("KELVAROQ_STABILITY_REPORT"); } }
+    internal static bool Enabled { get { return Product.Enabled("OCEANBAY_STABILITY_REPORT"); } }
 
     static readonly Regex Header = new Regex(@"\Av=1 unix=([0-9]{1,12}) pid=([0-9]{1,10}) phase=before origin=unknown\z");
     static readonly Regex End = new Regex(@"\Aorigin=(start_up|thread_error|title_return|title_quit|other_quit) code=([0-9]{1,10})\z");
     static readonly string[] Origins = { "unknown","start_up","thread_error","title_return","title_quit","other_quit" };
     static readonly Regex Ansi = new Regex(@"\x1b\[[0-?]*[ -/]*[@-~]");
-    static readonly Regex Stall = new Regex(@"\A(?:\S+\s+)?WARN\s+kelvaroq_gpu::diag::stall: stability; profile=(series-s|series-x|unknown) frame_stall_ms=([0-9]{1,9}) pipelines=([0-9]{1,9}) resumed=(true|false)(?: last_pipeline_ms=([0-9]{1,9}))?\z");
+    static readonly Regex Stall = new Regex(@"\A(?:\S+\s+)?WARN\s+oceanbay_gpu::diag::stall: stability; profile=(series-s|series-x|unknown) frame_stall_ms=([0-9]{1,9}) pipelines=([0-9]{1,9}) resumed=(true|false)(?: last_pipeline_ms=([0-9]{1,9}))?\z");
 
     static void Exit(Doc d,string raw,int pid,DateTime started) {
         if (String.IsNullOrEmpty(raw) || raw.Length > 320 || !raw.EndsWith("\n",StringComparison.Ordinal)) return;

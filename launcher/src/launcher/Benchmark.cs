@@ -9,7 +9,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class BenchZone {
     internal string Start, End, Part, Motion = "actor", PathCsv;
     internal int Seconds;
@@ -31,8 +31,8 @@ internal sealed class BenchPass {
 internal static class Benchmark {
     internal const string BuiltinRoute = "virage-reference-1";
     internal const string DefaultRoute = "virage-reference";
-    internal const string RouteVariable = "KELVAROQ_BENCH_ROUTE";
-    internal const string TracksFile = "tracks.json", TracksFormat = "kelvaroq-virage-tracks";
+    internal const string RouteVariable = "OCEANBAY_BENCH_ROUTE";
+    internal const string TracksFile = "tracks.json", TracksFormat = "oceanbay-virage-tracks";
     internal const int MostZones = 16, MostPasses = 64;
     internal static readonly BenchRoute Builtin = new BenchRoute { Name = BuiltinRoute, Track = "virage-reference", Builtin = true, NudgeSeconds = 25, Zones = new[] {
         new BenchZone { Part = "island-road", Start = "-6322.322 -6898.066 17.42", End = "-6031.066 -6969.968 17.01", Seconds = 60 },
@@ -41,7 +41,7 @@ internal static class Benchmark {
         new BenchZone { Part = "port-road", Start = "-6638.154 4243.032 35.35", End = "-6567.779 4000.799 22.43", Seconds = 51 },
         new BenchZone { Part = "hillside", Start = "-3886.399 2448.029 31.18", End = "-4052.852 2198.443 22.29", Seconds = 60 },
     } };
-    internal static bool RoutePicker { get { return Product.Enabled("KELVAROQ_BENCH_ROUTES"); } }
+    internal static bool RoutePicker { get { return Product.Enabled("OCEANBAY_BENCH_ROUTES"); } }
     internal const string WeatherRouteName = "varied-weather-1";
     static readonly long[] WeatherOfZone = { 0xD61BDE01L, 0x7C1C4A13L, 0xBB898D2DL, 0xD61BDE01L, 0x7C1C4A13L };
     internal static readonly BenchRoute Weather = MakeWeather();
@@ -265,7 +265,7 @@ internal static class Benchmark {
         return plan;
     }
     internal static bool ZonePicker {
-        get { return Product.Enabled("KELVAROQ_BENCH_ZONE_PICKER"); }
+        get { return Product.Enabled("OCEANBAY_BENCH_ZONE_PICKER"); }
     }
     internal static List<BenchPass> WindowPlan(bool warm,int runs,BenchRoute route,int zone) {
         if (!ZonePicker || zone == 0) return Plan(warm,runs,route);
@@ -279,7 +279,7 @@ internal static class Benchmark {
     internal static int RoundOf(List<BenchPass> plan,int pass) { var p = PassOf(plan,pass); return p == null || p.Warmup ? 0 : Math.Max(1,p.Round); }
     internal static void SavePlan(string run,List<BenchPass> plan,int config = 0,int configs = 0,BenchRoute route = null) {
         route = route ?? Current;
-        var doc = new Dictionary<string,object> { {"format","kelvaroq-virage-plan"}, {"version",1}, {"rounds",Rounds(plan)} };
+        var doc = new Dictionary<string,object> { {"format","oceanbay-virage-plan"}, {"version",1}, {"rounds",Rounds(plan)} };
         if (configs >= BenchConfigs.Least && config >= 1 && config <= configs) { doc["config"] = config; doc["configs"] = configs; }
         doc["passes"] = plan.Select(p => (object)new Dictionary<string,object> { {"zone",p.Zone}, {"warmup",p.Warmup}, {"round",p.Warmup ? 0 : Math.Max(1,p.Round)} }).ToList();
         var said = new Dictionary<string,object> { {"name",route.Name} };
@@ -366,7 +366,7 @@ internal static class Benchmark {
     }
     internal const string TimeFile = "bench-time.json";
     internal static void SaveTime(string run,long startNs,Timing t,long endNs = 0) {
-        var doc = new Dictionary<string,object> { {"format","kelvaroq-virage-time"}, {"version",1}, {"start_qpc_ns",startNs}, {"load_seconds",t.Load},
+        var doc = new Dictionary<string,object> { {"format","oceanbay-virage-time"}, {"version",1}, {"start_qpc_ns",startNs}, {"load_seconds",t.Load},
             {"pass_seconds",t.Pass}, {"exit_seconds",t.Exit}, {"end_qpc_ns",endNs > 0 ? (object)endNs : null} };
         Files.WriteAtomic(Path.Combine(run,TimeFile),Files.Json.Serialize(doc));
     }
@@ -480,10 +480,10 @@ internal static class Benchmark {
     }
 
     internal static int[] HookOnly(System.Collections.Specialized.StringDictionary env,string hook) {
-        string hooks = env["KELVAROQ_LOAD_DLLS"], mods = env[Mods.Variable];
+        string hooks = env["OCEANBAY_LOAD_DLLS"], mods = env[Mods.Variable];
         Func<string,int> count = list => String.IsNullOrEmpty(list) ? 0 : list.Split(';').Count(s => s.Trim().Length > 0);
         env.Remove(Mods.Variable);
-        env["KELVAROQ_LOAD_DLLS"] = hook;
+        env["OCEANBAY_LOAD_DLLS"] = hook;
         return new[]{ count(hooks), count(mods) };
     }
     internal const int HookReadySeconds = 180;
@@ -1032,7 +1032,7 @@ internal static class Benchmark {
             virage = before != null && before.ContainsKey("virage_commit") ? before["virage_commit"] as string : null;
         }
         string source = r.FrameSource == "hook" ? "ScriptHook's present probe (frame generation's pictures not told apart)" : "engine presents (generated frames left out of frame times)";
-        var doc = new Dictionary<string,object> { {"format","kelvaroq-virage-results"}, {"version",2}, {"frame_source",source},
+        var doc = new Dictionary<string,object> { {"format","oceanbay-virage-results"}, {"version",2}, {"frame_source",source},
             {"frame_file",r.FrameSource == "hook" ? "presents-hook.csv" : r.FrameSource == "engine" ? "presents.csv" : null}, {"track",route.Track},
             {"route",route.Name}, {"track_sha256",route.Sha256}, {"virage_commit",virage}, {"launcher",launcher ?? Product.Version}, {"status",r.Status}, {"failure",failure},
             {"warmup_pass",r.Warm}, {"quiet",Quiet(r.Overall)}, {"settings",ReadJson(Path.Combine(run,SettingsFile))},
@@ -1072,7 +1072,7 @@ internal static class Benchmark {
         return at.AddSeconds(Math.Max(0,(r.RoundStartNs - startNs) / 1e9)).ToString("o",CultureInfo.InvariantCulture);
     }
 
-    internal const string SeriesFormat = "kelvaroq-virage-series";
+    internal const string SeriesFormat = "oceanbay-virage-series";
     internal sealed class Series {
         internal string Folder;
         internal int Rounds;

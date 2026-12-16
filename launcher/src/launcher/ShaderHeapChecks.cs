@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void ShaderHeapChecks(string root,string home) {
         const string S = "shaderHeap";
@@ -112,7 +112,7 @@ internal sealed partial class Shell {
             Environment.SetEnvironmentVariable(NvHeap.Switch,saved);
             if (earlier == null) { try { File.Delete(switches); } catch (IOException) {} } else File.WriteAllText(switches,earlier);
         }
-        Console.WriteLine("shaderHeap: the NVIDIA profile's shader heap, 2 GiB from 16 GiB of card memory and 1 GiB below, chosen Automatic, 1 or 2 GiB, written through the usual application, off with KELVAROQ_NV_SHADER_HEAP=0, nine languages");
+        Console.WriteLine("shaderHeap: the NVIDIA profile's shader heap, 2 GiB from 16 GiB of card memory and 1 GiB below, chosen Automatic, 1 or 2 GiB, written through the usual application, off with OCEANBAY_NV_SHADER_HEAP=0, nine languages");
     }
 }
 }

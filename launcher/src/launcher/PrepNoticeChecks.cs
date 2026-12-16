@@ -7,7 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void PrepNoticeChecks(string root,string home) {
         const string S = "prepNotice";
@@ -20,10 +20,10 @@ internal sealed partial class Shell {
                 "<Game><ExecutableList><Executable Name='title.exe' TargetDeviceFamily='Scarlett'/></ExecutableList></Game>");
             File.WriteAllText(Path.Combine(t,"title.exe"),"a stand-in, not a title");
         }
-        string saved = Environment.GetEnvironmentVariable("KELVAROQ_PREP_UPDATE_NOTICE");
+        string saved = Environment.GetEnvironmentVariable("OCEANBAY_PREP_UPDATE_NOTICE");
         string switches = EngineSwitches.PathIn(Engine.Folder);
         string earlier = File.Exists(switches) ? File.ReadAllText(switches) : null;
-        Environment.SetEnvironmentVariable("KELVAROQ_PREP_UPDATE_NOTICE",null);
+        Environment.SetEnvironmentVariable("OCEANBAY_PREP_UPDATE_NOTICE",null);
         try {
             string key = Product.Build().cache_digest;
             need(key == "cache-key-2","the stand-in package's key: " + (key ?? "none"));
@@ -62,22 +62,22 @@ internal sealed partial class Shell {
                 g.shaders = "needed"; g.staleBy = "engine";
                 var on = PageLines(shell);
                 need(on.Count == 1 && on[0] == shell.T("shadersStaleEngine"),"the page shows the line (" + String.Join(" | ",on) + ")");
-                Environment.SetEnvironmentVariable("KELVAROQ_PREP_UPDATE_NOTICE","0");
+                Environment.SetEnvironmentVariable("OCEANBAY_PREP_UPDATE_NOTICE","0");
                 need(!PrepUpdateNotice && PageLines(shell).Count == 0 && g.staleBy == "engine","the environment's 0: no line, the mark kept");
-                Environment.SetEnvironmentVariable("KELVAROQ_PREP_UPDATE_NOTICE","1");
+                Environment.SetEnvironmentVariable("OCEANBAY_PREP_UPDATE_NOTICE","1");
                 need(PrepUpdateNotice && PageLines(shell).Count == 1,"1: the line again");
-                Environment.SetEnvironmentVariable("KELVAROQ_PREP_UPDATE_NOTICE",null);
+                Environment.SetEnvironmentVariable("OCEANBAY_PREP_UPDATE_NOTICE",null);
                 Directory.CreateDirectory(Engine.Folder);
-                File.WriteAllText(switches,"KELVAROQ_PREP_UPDATE_NOTICE=0\n");
+                File.WriteAllText(switches,"OCEANBAY_PREP_UPDATE_NOTICE=0\n");
                 need(!PrepUpdateNotice && PageLines(shell).Count == 0,"the package's file: no line");
-                Environment.SetEnvironmentVariable("KELVAROQ_PREP_UPDATE_NOTICE","1");
+                Environment.SetEnvironmentVariable("OCEANBAY_PREP_UPDATE_NOTICE","1");
                 need(PrepUpdateNotice && PageLines(shell).Count == 1,"the environment first");
             }
         } finally {
-            Environment.SetEnvironmentVariable("KELVAROQ_PREP_UPDATE_NOTICE",saved);
+            Environment.SetEnvironmentVariable("OCEANBAY_PREP_UPDATE_NOTICE",saved);
             if (earlier == null) { try { File.Delete(switches); } catch (IOException) {} } else File.WriteAllText(switches,earlier);
         }
-        Console.WriteLine("prepNotice: the Warm-up page says a new engine key or a new driver started the preparation again, one line each, gone with the preparation, off with KELVAROQ_PREP_UPDATE_NOTICE=0, nine languages");
+        Console.WriteLine("prepNotice: the Warm-up page says a new engine key or a new driver started the preparation again, one line each, gone with the preparation, off with OCEANBAY_PREP_UPDATE_NOTICE=0, nine languages");
     }
     static List<string> PageLines(Shell shell) {
         shell.page = "warmup";

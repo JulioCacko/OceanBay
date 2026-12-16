@@ -3,7 +3,7 @@
 using System;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class ProblemNotes {
     internal const string EmailMask = "[e-mail]", LinkMask = "[link]";
     static readonly Regex Email = new Regex(@"(?<![\w.+-])(?:mailto:)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

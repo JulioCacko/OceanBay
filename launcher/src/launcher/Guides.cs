@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Guides {
     internal static readonly string[] Topics = {"overview","script-hooks","benchmark","troubleshooting","crash-reports","f10-menu","f10-picture",
         "f10-upscaling","f10-raytracing","f10-quality","f10-panel","f10-controls","f10-sound","recommendations","nvidia-profile"};

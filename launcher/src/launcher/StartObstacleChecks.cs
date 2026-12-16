@@ -8,16 +8,16 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void StartObstacleChecks() {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("startObstacle: " + what); };
         const long G = 1L << 30;
         var en = new Locale("en","en");
         Func<long,string> size = n => (n / (double)G).ToString("0.#",CultureInfo.InvariantCulture) + " GiB";
-        string cache = @"D:\Kelvaroq\cache";
+        string cache = @"D:\OceanBay\cache";
         Func<long?,List<HardwareCheck>> pc = bytes => Requirements.Checks(Hardware.Sample(),en,new DateTime(2026,12,10,0,0,0,DateTimeKind.Utc),bytes,cache,size,
-            @"C:\Program Files\Kelvaroq\native\oceanbay-engine.exe");
+            @"C:\Program Files\OceanBay\native\oceanbay-engine.exe");
         Func<string,CheckState,HardwareCheck> row = (id,state) => new HardwareCheck { Key = id, Label = id, Value = id + " value", State = state, Advice = id + " advice" };
         var refused = new HardwareCheck { Key = "preflight", Label = en.T("checkPreflight"), Value = en.T("preflightRefused"), State = CheckState.Fail,
             Advice = "Windows 10 build 19042.746 is below 19042.789, the first update the engine runs on: install the latest Windows updates." };
@@ -112,7 +112,7 @@ internal sealed partial class Shell {
         try {
             foreach (string code in Locale.Codes) {
                 var shell = ShellIn(home,new Preferences { onboarded = true, language = code });
-                File.WriteAllText(caps,"{\"format\":\"kelvaroq-capabilities\",\"os\":{\"build\":26100,\"windows11\":true,\"supported\":true}}");
+                File.WriteAllText(caps,"{\"format\":\"oceanbay-capabilities\",\"os\":{\"build\":26100,\"windows11\":true,\"supported\":true}}");
                 File.SetLastWriteTimeUtc(caps,checkedAt);
                 string cache = shell.prefs.ActiveCache, drive = StaleSpace.Root(cache);
                 Func<long?,List<HardwareCheck>> pc = bytes => Requirements.Checks(Hardware.Sample(),shell.locale,DateTime.UtcNow,bytes,cache,shell.Size,"oceanbay-engine.exe");

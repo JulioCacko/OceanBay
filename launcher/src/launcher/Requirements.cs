@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal enum CheckState { Ok, Warn, Fail, Unknown }
 
 internal sealed class HardwareCheck {
@@ -25,7 +25,7 @@ internal static class Requirements {
     internal const int UploadHeapBuild = 26100;
     internal const int DriverAgeDays = 365;
     internal const string MfgMinimum = "572.16";
-    internal const string MfgDriverSwitch = "KELVAROQ_MFG_DRIVER";
+    internal const string MfgDriverSwitch = "OCEANBAY_MFG_DRIVER";
 
     static bool NeedsMfgDriver(Gpu gpu,string version) {
         return Product.Enabled(MfgDriverSwitch) && gpu.RtxSeries == 50
@@ -136,7 +136,7 @@ internal static class Requirements {
             else if (h.Multiple && h.OneDiscrete) card = Row(list,"gpu","\uE7F4",l.T("checkGpu"),value,CheckState.Ok,l.T("gpuEngineUses",value));
             else if (h.Multiple) { card = Row(list,"gpu","\uE7F4",l.T("checkGpu"),value,CheckState.Ok,l.T("gpuEnginePicks",value)); card.Copy = engine; }
             else card = Row(list,"gpu","\uE7F4",l.T("checkGpu"),l.T("gpuFeatures"),CheckState.Ok);
-            if (h.Multiple && Product.Enabled("KELVAROQ_DEDICATED_GPU")
+            if (h.Multiple && Product.Enabled("OCEANBAY_DEDICATED_GPU")
                 && (g.uma != false || !g.fl12 || (h.OneDiscrete && GpuPreference.Dedicated(h) == null))) {
                 if (card.State == CheckState.Ok) {
                     card.State = CheckState.Warn;

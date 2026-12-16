@@ -4,9 +4,9 @@ Savoir ce que le profil du pilote NVIDIA règle pour le moteur, comment il reste
 
 ## Le profil
 
-Avec une carte NVIDIA, le lanceur donne au moteur son propre profil dans les réglages du pilote NVIDIA, nommé **Kelvaroq**. C'est la carte **Profil NVIDIA recommandé** de Paramètres › Matériel. L'outil qui l'écrit, `kelvaroq-nvprofile.exe`, est à côté du lanceur.
+Avec une carte NVIDIA, le lanceur donne au moteur son propre profil dans les réglages du pilote NVIDIA, nommé **OceanBay**. C'est la carte **Profil NVIDIA recommandé** de Paramètres › Matériel. L'outil qui l'écrit, `oceanbay-nvprofile.exe`, est à côté du lanceur.
 
-Le profil contient `kelvaroq-engine.exe` et les exécutables des jeux de votre bibliothèque, et seulement les réglages mesurés pour le moteur :
+Le profil contient `oceanbay-engine.exe` et les exécutables des jeux de votre bibliothèque, et seulement les réglages mesurés pour le moteur :
 
 | Réglage | Valeur | Pourquoi |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Changer les réglages du pilote demande les droits d'administrateur : Windows pe
 | --- | --- | --- |
 | **Tenir le profil à jour** | Activé : le profil est appliqué, et vérifié avant chaque partie. Désactivé : il est retiré du pilote, dont les propres réglages s'appliquent. | Activé |
 | **Appliquer maintenant** | Applique le profil tout de suite. | — |
-| **Retirer le profil** | Supprime le profil Kelvaroq du pilote, et rien d'autre. | — |
+| **Retirer le profil** | Supprime le profil OceanBay du pilote, et rien d'autre. | — |
 | **Réparer** | Voir [Réparer](#réparer) plus bas. Grisé pendant une partie. | — |
 
 La ligne sous l'interrupteur donne l'état :
@@ -29,23 +29,23 @@ La ligne sous l'interrupteur donne l'état :
 - **Absent ou modifié dans le pilote.**
 - **Windows n'a pas donné les droits administrateur : le profil n'est pas appliqué. Appliquez-le d'ici quand vous voulez.**
 - **Désactivé : les réglages du pilote lui-même s'appliquent.**
-- **Le moteur est dans le profil NVIDIA « … » : les réglages de Kelvaroq ne s'y appliquent pas.**
+- **Le moteur est dans le profil NVIDIA « … » : les réglages de OceanBay ne s'y appliquent pas.**
 
 ## Avant chaque partie
 
 Le pilote peut perdre le profil sans que le lanceur le voie : une installation propre du pilote, des réglages NVIDIA remis à zéro ou importés. Tant que **Tenir le profil à jour** est activé, le lanceur relit donc le pilote avant chaque partie (en lecture seule) et vérifie trois choses : le profil est là, le moteur y est, chaque réglage a sa valeur.
 
 - Quelque chose d'absent ou de modifié, ou les jeux de la bibliothèque changés depuis la dernière fois : le profil est réappliqué avant la partie.
-- Droits d'administrateur refusés auparavant : le lanceur ne redemande pas, et le dit en une ligne : **Profil NVIDIA de Kelvaroq absent ou modifié : Paramètres › Matériel › Réparer.**
+- Droits d'administrateur refusés auparavant : le lanceur ne redemande pas, et le dit en une ligne : **Profil NVIDIA de OceanBay absent ou modifié : Paramètres › Matériel › Réparer.**
 - Aucun pilote NVIDIA ne répond : rien n'est vérifié.
 
 La partie démarre dans tous les cas. Ce que la vérification a trouvé va dans `launcher.log`, et les rapports de plantage portent l'état du profil.
 
 ## Le moteur dans un autre profil
 
-Un autre outil peut ranger `kelvaroq-engine.exe` dans un profil à lui. Les réglages de Kelvaroq n'atteignent alors plus le moteur. Avant une partie, une fois par démarrage du lanceur, celui-ci demande **Reprendre le moteur ?** : *Il est rangé dans le profil NVIDIA « … », où les réglages de Kelvaroq ne s'appliquent pas.*
+Un autre outil peut ranger `oceanbay-engine.exe` dans un profil à lui. Les réglages de OceanBay n'atteignent alors plus le moteur. Avant une partie, une fois par démarrage du lanceur, celui-ci demande **Reprendre le moteur ?** : *Il est rangé dans le profil NVIDIA « … », où les réglages de OceanBay ne s'appliquent pas.*
 
-- **Reprendre** range le moteur dans le profil Kelvaroq, puis la partie démarre.
+- **Reprendre** range le moteur dans le profil OceanBay, puis la partie démarre.
 - **Laisser** ne change rien, et la partie démarre.
 
 Le moteur n'est jamais déplacé sans votre accord. Les rapports de plantage ne portent jamais le nom de l'autre profil.
@@ -63,7 +63,7 @@ Le résumé tient en une notification : **Profil NVIDIA réappliqué.** ou **Pro
 
 > Réparer ne touche jamais une sauvegarde. Chaque dossier `saves` et `storage`, et chaque copie des sauvegardes faite avant un déplacement de dossier, reste en place, avec les dossiers qui le contiennent.
 
-Jamais pris pour une ancienne installation : les dossiers actuels de Kelvaroq, les dossiers choisis dans Paramètres › Stockage, le dossier du lanceur, ceux des jeux et le dossier temporaire de Windows. Rien n'est retiré pendant qu'un moteur tourne (**Anciennes installations non retirées : un moteur tourne.**). Chaque dossier est revérifié juste avant son retrait, et un fichier occupé reste (**Retrait incomplet, fichiers occupés : 1.**).
+Jamais pris pour une ancienne installation : les dossiers actuels de OceanBay, les dossiers choisis dans Paramètres › Stockage, le dossier du lanceur, ceux des jeux et le dossier temporaire de Windows. Rien n'est retiré pendant qu'un moteur tourne (**Anciennes installations non retirées : un moteur tourne.**). Chaque dossier est revérifié juste avant son retrait, et un fichier occupé reste (**Retrait incomplet, fichiers occupés : 1.**).
 
 ## Le fichier du cache de shaders du pilote
 

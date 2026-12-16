@@ -5,9 +5,9 @@ using System.Globalization;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class AdapterSettings {
-    internal static bool Enabled { get { return Environment.GetEnvironmentVariable("KELVAROQ_OVERLAY_ADAPTER") != "0"; } }
+    internal static bool Enabled { get { return Environment.GetEnvironmentVariable("OCEANBAY_OVERLAY_ADAPTER") != "0"; } }
 
     internal static bool Matches(Gpu gpu,Dictionary<string,object> caps) {
         var card = caps.Get("card") as Dictionary<string,object>;

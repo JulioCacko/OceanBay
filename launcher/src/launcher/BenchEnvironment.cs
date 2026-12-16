@@ -9,7 +9,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class BenchEnv {
     internal int? IdleCore, IdleMemory;
     internal int? CoreMin, CoreMedian, CoreMax, MemoryMin, MemoryMedian, MemoryMax;
@@ -167,7 +167,7 @@ internal sealed class NvmlClocks : GpuClocks {
 }
 
 internal static class BenchEnvironment {
-    internal const string FileName = "bench-env.json", Format = "kelvaroq-bench-env", ClocksFile = "gpu-clocks.csv";
+    internal const string FileName = "bench-env.json", Format = "oceanbay-bench-env", ClocksFile = "gpu-clocks.csv";
     internal const int SnapshotMs = 1500;
     internal const int Highest = 100000;
     internal static Func<Gpu,GpuClocks> ClocksForTests;

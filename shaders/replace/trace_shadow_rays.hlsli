@@ -46,12 +46,12 @@ float4 table_cbv(uint e, uint row)
     return asfloat(b.Load4((placed ? (e << 4u) : 0u) + (row << 4u)));
 }
 // The bytes (0, 4, 8 or 12) by which the raw view at each host view heap slot begins before the
-// console's view (kelvaroq_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
+// console's view (ocean_bay_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
 // view from the heap, except where the sum passes 2^32, as the translation does.
 ByteAddressBuffer view_shifts : register(t253, space1);
 uint shifted(uint slot, uint off) { uint s = view_shifts.Load<uint>(min(slot, 2097151u) * 4); uint b = off + s; return b < s ? off : b; }
 // Bit 31 of a slot's word in view_shifts: the host slot shows a host top level, made from a structure view the
-// title wrote there (kelvaroq-gpu's submission::descriptor::host::STRUCTURE_SHOWN). The host takes it off before
+// title wrote there (ocean-bay-gpu's submission::descriptor::host::STRUCTURE_SHOWN). The host takes it off before
 // any other view lands in the slot and puts it on only once a structure's view has, so a slot without it holds a
 // texture, a buffer or a null view, whose descriptor a ray query must not read as a structure.
 static const uint STRUCTURE_SHOWN = 0x80000000u;

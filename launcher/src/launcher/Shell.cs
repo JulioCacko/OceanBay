@@ -22,7 +22,7 @@ using Rectangle = System.Windows.Shapes.Rectangle;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell : Window {
     readonly string home;
     readonly bool demo;
@@ -64,8 +64,8 @@ internal sealed partial class Shell : Window {
         home = folder; prefs = preferences;
         demo = preview; build = Product.Build(); locale = new Locale(prefs.language);
         if (!demo) SettingsWriteLock.Said = line => { if (Diagnostics.Enabled) Diagnostics.LauncherLog(home,line); };
-        StreamLog("KELVAROQ_SAVE_LIST_THEME=" + (saveListTheme ? "1" : "0"));
-        if (CliRun == null) StreamLog("KELVAROQ_BLIND_WIDE=" + (blindWide ? "1" : "0"));
+        StreamLog("OCEANBAY_SAVE_LIST_THEME=" + (saveListTheme ? "1" : "0"));
+        if (CliRun == null) StreamLog("OCEANBAY_BLIND_WIDE=" + (blindWide ? "1" : "0"));
         if (Hardware.Enabled) hardware = demo ? Hardware.Sample() : Hardware.Cached(home);
         NvProfile.RamBytes = hardware != null ? hardware.ram : (long?)null;
         NvHeapSettle();
@@ -108,10 +108,10 @@ internal sealed partial class Shell : Window {
         using (var reader = new StreamReader(stream))
             Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(Theme.Xaml(reader.ReadToEnd(),assembly.GetName().Name)));
         foreach (var image in new[]{mark,fibres})
-            using (var stream = assembly.GetManifestResourceStream(image == mark ? "kelvaroq.ico" : "oceanbay-art.jpg")) {
+            using (var stream = assembly.GetManifestResourceStream(image == mark ? "oceanbay.ico" : "oceanbay-art.jpg")) {
                 image.BeginInit(); image.CacheOption = BitmapCacheOption.OnLoad; image.StreamSource = stream; image.EndInit(); image.Freeze();
             }
-        using (var stream = assembly.GetManifestResourceStream("kelvaroq.ico")) {
+        using (var stream = assembly.GetManifestResourceStream("oceanbay.ico")) {
             if (stream != null) { var icon = BitmapFrame.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad); icon.Freeze(); Icon = icon; }
             else Icon = mark;
         }
@@ -125,7 +125,7 @@ internal sealed partial class Shell : Window {
         dark = ThemeDark();
         if (prefs.startPage == "recent" && Library.Recent(prefs.library) != null) { current = Library.Recent(prefs.library); page = "details"; }
         if (!demo && FirstRun) page = "setup";
-        AllowDrop = !demo && Product.Enabled("KELVAROQ_LAUNCHER_DROP");
+        AllowDrop = !demo && Product.Enabled("OCEANBAY_LAUNCHER_DROP");
         DragEnter += (s,e) => { if (!working && e.Data.GetDataPresent(DataFormats.FileDrop)) DropOverlay(true); };
         DragLeave += (s,e) => DropOverlay(false);
         DragOver += (s,e) => { e.Effects = !working && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
@@ -1169,9 +1169,9 @@ internal sealed partial class Shell : Window {
         var latencyCard = CurrentHardware() == null ? null : CurrentHardware().Preferred;
         LowLatency.ApplyLaunch(command.EnvironmentVariables,latencyCard,graphics.VendorLatency && run == null && cliGraphics == null);
         if (cliGraphics != null && run == null) {
-            command.EnvironmentVariables["KELVAROQ_GRAPHICS_FILE"] = cliGraphics;
+            command.EnvironmentVariables["OCEANBAY_GRAPHICS_FILE"] = cliGraphics;
             try { GraphicsSettings.FillDefaults(cliGraphics); } catch (Exception e) { if (!Diagnostics.Unavailable(e)) throw; }
-            if (String.IsNullOrEmpty(command.EnvironmentVariables["KELVAROQ_SETTINGS"])) command.EnvironmentVariables["KELVAROQ_SETTINGS"] = Path.Combine(titleHome,OverlayKey.FileName);
+            if (String.IsNullOrEmpty(command.EnvironmentVariables["OCEANBAY_SETTINGS"])) command.EnvironmentVariables["OCEANBAY_SETTINGS"] = Path.Combine(titleHome,OverlayKey.FileName);
         }
         bool mfgOn = MfgUnlocker.On(graphics), mfgForced = MfgUnlocker.Forced(command.EnvironmentVariables[MfgUnlocker.Env]) != null;
         try { MfgUnlocker.Prepare(command,titleHome,graphics); }
@@ -1184,7 +1184,7 @@ internal sealed partial class Shell : Window {
         if (Diagnostics.Enabled && DlssFgRtx2030.ThirdParty(null,Engine.Folder))
             Diagnostics.LauncherLog(home,"A " + DlssFgRtx2030.ThirdPartyFile + " beside the engine (a third-party package) takes NGX: DLSS frame generation on an RTX 20 or 30 is not taken with it");
         bench = run;
-        command.EnvironmentVariables["KELVAROQ_PIPELINE_SHARE"] = "0";
+        command.EnvironmentVariables["OCEANBAY_PIPELINE_SHARE"] = "0";
         ApplyBench(command);
         command.EnvironmentVariables[SessionEnd.RelaunchEnv] = "1";
         sessionFolder = null;
@@ -1217,7 +1217,7 @@ internal sealed partial class Shell : Window {
         if (bench != null) { bench.Journal = journal; bench.Started = DateTime.UtcNow; }
         Work(() => Task.Run(delegate {
             if (nvDue) nvResult = NvBeforeLaunch();
-            bool snapshots = Product.Enabled("KELVAROQ_SAVE_HISTORY") && Product.Enabled("KELVAROQ_SAVE_SNAPSHOTS");
+            bool snapshots = Product.Enabled("OCEANBAY_SAVE_HISTORY") && Product.Enabled("OCEANBAY_SAVE_SNAPSHOTS");
             string error = "";
             ExitStatus = Session.Run(prefs,history,BuildId,snapshots,delegate {
                 Product.HandForeground();
@@ -1345,7 +1345,7 @@ internal sealed partial class Shell : Window {
         }
         if (!changed) return;
         Persist();
-        if (Diagnostics.Enabled) Diagnostics.LauncherLog(home,"Engine profile Custom set back to Recommended: development variables (KELVAROQ_CARD_BUFFERS_MB, KELVAROQ_WIDE_THREADS, KELVAROQ_WAVE64_PAIRED) are no longer passed to the engine");
+        if (Diagnostics.Enabled) Diagnostics.LauncherLog(home,"Engine profile Custom set back to Recommended: development variables (OCEANBAY_CARD_BUFFERS_MB, OCEANBAY_WIDE_THREADS, OCEANBAY_WAVE64_PAIRED) are no longer passed to the engine");
     }
     DispatcherTimer sessionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
     void ShowSession(GameEntry g,DateTime started) {

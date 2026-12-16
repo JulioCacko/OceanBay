@@ -2,13 +2,13 @@
 using System;
 using System.Collections.Generic;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class WarmRetry {
     public bool essentialPending { get; set; }
     public bool completePending { get; set; }
     public bool retried { get; set; }
 
-    internal const string Switch = "KELVAROQ_WARMUP_RECOVERY";
+    internal const string Switch = "OCEANBAY_WARMUP_RECOVERY";
     internal static bool Enabled {
         get { return (Environment.GetEnvironmentVariable(Switch) ?? "1") == "1"; }
     }

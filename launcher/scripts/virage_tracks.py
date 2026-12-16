@@ -13,7 +13,7 @@ it for the plugin (camera_path_csv), so that the launcher only copies them. Noth
 files are read as data. A route that needs what the launcher does not do (a [start_state] check of where the save
 loads, port [environment] variables) is refused.
 
-{"format":"kelvaroq-virage-tracks","version":1,"virage_commit":SHA|null,"routes":[{"name":"virage-reference",
+{"format":"oceanbay-virage-tracks","version":1,"virage_commit":SHA|null,"routes":[{"name":"virage-reference",
  "track_sha256":..., "camera_nudge_s":25, "zones":[{"part":"island-road","pass":"day-night","motion":"camera",
  "seconds":60,"settings":{"SCENARIO_SECONDS":"60",...},"path":null|CSV,"path_sha256":null|SHA}]}]}
 """
@@ -28,7 +28,7 @@ import tomllib
 from itertools import pairwise
 from pathlib import Path, PurePosixPath
 
-FORMAT = "kelvaroq-virage-tracks"
+FORMAT = "oceanbay-virage-tracks"
 VERSION = 1
 DEFAULT_ROUTES = ("virage-reference",)
 WEATHER = {"sunny": 0x614A1F91, "overcast": 0xBB898D2D, "fog": 0xD61BDE01}

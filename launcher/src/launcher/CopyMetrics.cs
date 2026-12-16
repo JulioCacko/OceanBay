@@ -10,7 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Hints {
     internal static readonly DependencyProperty IsHintProperty = DependencyProperty.RegisterAttached("IsHint",typeof(bool),typeof(Hints),new FrameworkPropertyMetadata(false));
     internal static T Mark<T>(T e) where T : DependencyObject { if (e != null) e.SetValue(IsHintProperty,true); return e; }

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class OceanBaySettings {
     internal static Dictionary<string,string> Read(string path) {
         Files.NoLinks(path);

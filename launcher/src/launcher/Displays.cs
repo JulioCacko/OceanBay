@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class Display {
     internal string Device, Name;
     internal int Width, Height, Refresh, Dpi;

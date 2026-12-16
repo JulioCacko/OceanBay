@@ -4,10 +4,10 @@ using System;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string DlssSharpenerShot = "details-settings-dlss-sharpener";
-    internal const string SharpenModeVariable = "KELVAROQ_SHARPEN_MODE";
+    internal const string SharpenModeVariable = "OCEANBAY_SHARPEN_MODE";
 
     internal static string DlssSharpenerForced(string value) {
         if (value == null) return null;

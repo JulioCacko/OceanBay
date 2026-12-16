@@ -271,14 +271,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq"
+name = "oceanbay"
 version = "0.3.1-test.46"
 dependencies = [
  "anyhow",
  "clap",
  "dunce",
  "goblin",
- "kelvaroq-render",
+ "oceanbay-render",
  "roxmltree",
  "serde",
  "serde_json",
@@ -289,14 +289,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelvaroq-pq"
+name = "oceanbay-pq"
 version = "0.1.0"
 dependencies = [
  "aws-lc-rs",
 ]
 
 [[package]]
-name = "kelvaroq-render"
+name = "oceanbay-render"
 version = "0.2.0"
 
 [[package]]

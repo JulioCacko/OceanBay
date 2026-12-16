@@ -16,7 +16,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     readonly HashSet<string> pendingNext = new HashSet<string>();
     readonly HashSet<string> fileNext = new HashSet<string>();

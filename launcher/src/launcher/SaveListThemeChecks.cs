@@ -8,14 +8,14 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static void SaveListCheck(bool ok,string detail) {
         if (!ok) throw new InvalidOperationException("saveListTheme: " + detail);
     }
 
     internal static void SaveListThemeChecks(string home) {
-        const string key = "KELVAROQ_SAVE_LIST_THEME";
+        const string key = "OCEANBAY_SAVE_LIST_THEME";
         string previous = Environment.GetEnvironmentVariable(key);
         bool still = Motion.Still;
         var rendering = RenderOptions.ProcessRenderMode;

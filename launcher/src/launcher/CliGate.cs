@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliGate {
     internal enum Access { Public, Read, Captures, Change, Job, Stop }
     internal static Access Of(Cli.Request r) {
@@ -65,16 +65,16 @@ internal static class CliGate {
             AgentGate.Owner = OwnerMark(r.Owner);
             if (r.Command == "launch") return Refused(r,home,Cli.Fail(Cli.Usage,null,"launch is not offered to agents: bench measures a game"));
         }
-        if (access == Access.Change && (r.Command == "profile" || r.Command == "settings") && !Product.Enabled("KELVAROQ_CLI_PROFILE_CHANGES"))
+        if (access == Access.Change && (r.Command == "profile" || r.Command == "settings") && !Product.Enabled("OCEANBAY_CLI_PROFILE_CHANGES"))
             return Cli.Fail(Cli.Refused,"profile_changes_disabled","command-line profile changes are disabled");
-        if (access == Access.Job && (r.Command == "bench" || (r.Command == "launch" && r.Profile != null)) && !Product.Enabled("KELVAROQ_CLI_BENCH_OUTPUT"))
+        if (access == Access.Job && (r.Command == "bench" || (r.Command == "launch" && r.Profile != null)) && !Product.Enabled("OCEANBAY_CLI_BENCH_OUTPUT"))
             return Cli.Fail(Cli.Refused,"output_disabled","command-line benchmark and profile-launch output is disabled");
         switch (access) {
             case Access.Read:
                 if (r.Command == "status" && r.Job != null && !Owns(r,home,r.Job)) return Refused(r,home,Cli.Fail(Cli.NoGame,"not_found","no job " + r.Job + " of this session"));
                 return Cli.Ok;
             case Access.Captures:
-                if (!CliShots.Allowed(prefs)) return Refused(r,home,Cli.Fail(Cli.Consent,"consent_refused","the player has not allowed the captures to be seen (Kelvaroq, Settings › AI agents)"));
+                if (!CliShots.Allowed(prefs)) return Refused(r,home,Cli.Fail(Cli.Consent,"consent_refused","the player has not allowed the captures to be seen (OceanBay, Settings › AI agents)"));
                 return Cli.Ok;
             case Access.Stop:
                 if (!r.Agent) return Cli.Ok;

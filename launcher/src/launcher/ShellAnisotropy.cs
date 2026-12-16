@@ -4,10 +4,10 @@ using System;
 using System.Linq;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     const string AnisotropyShot = "details-settings-anisotropy";
-    internal const string AnisotropyVariable = "KELVAROQ_ANISOTROPY";
+    internal const string AnisotropyVariable = "OCEANBAY_ANISOTROPY";
 
     internal static string AnisotropyForced(string value) {
         if (value == null) return null;

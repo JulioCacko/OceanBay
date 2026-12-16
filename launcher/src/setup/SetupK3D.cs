@@ -9,7 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class SetupK3D {
     static readonly Point[] Outline = {
         new Point(941,179), new Point(684,179), new Point(425,405), new Point(496,179), new Point(292,179), new Point(82,842), new Point(274,842),

@@ -16,14 +16,14 @@ use windows::{
 };
 
 pub(crate) fn journal() -> bool {
-    std::env::var_os("KELVAROQ_LAUNCHER_UI").is_some_and(|v| v == "1")
-        && std::env::var_os("KELVAROQ_LAUNCHER_JOURNAL").is_some_and(|v| v == "1")
+    std::env::var_os("OCEANBAY_LAUNCHER_UI").is_some_and(|v| v == "1")
+        && std::env::var_os("OCEANBAY_LAUNCHER_JOURNAL").is_some_and(|v| v == "1")
 }
 
 pub(crate) fn journal_state(words: &str) {
     if journal() {
         let mut out = std::io::stdout().lock();
-        let _ = writeln!(out, "kelvaroq-state {words}");
+        let _ = writeln!(out, "oceanbay-state {words}");
         let _ = out.flush();
     }
 }
@@ -104,7 +104,7 @@ fn dll_folders(
     folder: &Path,
     set: impl Fn(&str) -> bool,
 ) -> Vec<(&'static str, std::path::PathBuf)> {
-    [("KELVAROQ_DLSS_PATH", "streamline"), ("KELVAROQ_FSR_PATH", "fsr")]
+    [("OCEANBAY_DLSS_PATH", "streamline"), ("OCEANBAY_FSR_PATH", "fsr")]
         .into_iter()
         .map(|(var, name)| (var, folder.join(name)))
         .filter(|(var, dir)| dir.is_dir() && !set(var))
@@ -142,19 +142,19 @@ pub(crate) fn run(
     console: &str,
 ) -> Result<ExitCode> {
     let image = dunce::canonicalize(image).context(t("cliOpenGameExe"))?;
-    let desktop = std::env::var_os("KELVAROQ_LAUNCHER_UI").is_some_and(|v| v == "1");
+    let desktop = std::env::var_os("OCEANBAY_LAUNCHER_UI").is_some_and(|v| v == "1");
     let folder = engine.parent().context(t("cliEngineFolder"))?;
     check_folder(folder)?;
     let configure = || -> Result<Command> {
         let mut game = Command::new(engine);
         let game_dir = if desktop {
-            std::env::var_os("KELVAROQ_GAME_DIR")
+            std::env::var_os("OCEANBAY_GAME_DIR")
         } else {
             None
         }
         .unwrap_or_else(|| image.parent().unwrap_or(&image).as_os_str().to_owned());
         game.current_dir(folder)
-            .env("KELVAROQ_GAME_DIR", &game_dir)
+            .env("OCEANBAY_GAME_DIR", &game_dir)
             .envs(dll_folders(folder, |var| std::env::var_os(var).is_some()));
         Ok(game)
     };
@@ -164,7 +164,7 @@ pub(crate) fn run(
     if let Some(path) = &manifest {
         extra.extend(["--manifest", path.as_str()]);
     }
-    if std::env::var_os("KELVAROQ_DESKTOP_LOG").is_some()
+    if std::env::var_os("OCEANBAY_DESKTOP_LOG").is_some()
         && let Err(error) = crate::preload_process::before_play(&configure, &extra)
     {
         eprintln!("{}", tf("cliPreloadStopped", &[&format!("{error:#}")]));
@@ -177,8 +177,8 @@ pub(crate) fn run(
             .filter(|&mb| mb > 0)
     };
     let budgets: Vec<(&str, u64)> = [
-        ("--stream-budget", "KELVAROQ_STREAM_BUDGET_MB"),
-        ("--card-budget", "KELVAROQ_CARD_BUDGET_MB"),
+        ("--stream-budget", "OCEANBAY_STREAM_BUDGET_MB"),
+        ("--card-budget", "OCEANBAY_CARD_BUDGET_MB"),
     ]
     .into_iter()
     .filter_map(|(flag, var)| budget(var).map(|mb| (flag, mb)))
@@ -186,7 +186,7 @@ pub(crate) fn run(
     game.args(engine_args(&image, console, &budgets));
     let mut copy = None;
     let mut redirect: Option<Box<dyn AsRawHandle>> = None;
-    if std::env::var_os("KELVAROQ_DESKTOP_LOG").is_some() {
+    if std::env::var_os("OCEANBAY_DESKTOP_LOG").is_some() {
         let journal = journal();
         let log: Box<dyn Write + Send> = if journal {
             Box::new(Journal)
@@ -195,25 +195,25 @@ pub(crate) fn run(
                 let _ = FreeConsole();
                 AllocConsole().context(t("cliOpenLog"))?;
                 if desktop {
-                    let caption = format!("Kelvaroq | {}", crate::preload::visual::t("journal"));
+                    let caption = format!("OceanBay | {}", crate::preload::visual::t("journal"));
                     SetConsoleTitleW(&windows::core::HSTRING::from(caption))?;
                 } else {
-                    SetConsoleTitleW(w!("Kelvaroq | Journal du jeu"))?;
+                    SetConsoleTitleW(w!("OceanBay | Journal du jeu"))?;
                 }
             }
             Box::new(File::options().write(true).open("CONOUT$")?)
         };
         if desktop
             && [
-                "KELVAROQ_LAUNCHER_DIAGNOSTICS",
-                "KELVAROQ_LAUNCHER_SESSION_LOG",
+                "OCEANBAY_LAUNCHER_DIAGNOSTICS",
+                "OCEANBAY_LAUNCHER_SESSION_LOG",
             ]
             .iter()
             .all(|key| std::env::var_os(key).is_none_or(|v| v != "0"))
             && let Some(folder) = std::env::var_os("APPDATA")
             && let Ok((reader, writer)) = std::io::pipe()
         {
-            let path = Path::new(&folder).join("Kelvaroq/session.log");
+            let path = Path::new(&folder).join("OceanBay/session.log");
             redirect = Some(Box::new(writer));
             copy = Some(std::thread::spawn(move || {
                 copy_session(reader, log, &path, 4 << 20)

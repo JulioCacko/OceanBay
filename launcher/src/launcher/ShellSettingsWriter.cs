@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     readonly object settingsOrder = new object();
     Task settingsTail = Task.FromResult(0);
@@ -18,7 +18,7 @@ internal sealed partial class Shell {
             Files.Json.Deserialize<Preferences>(snapshot).Write(home);
         };
         lock (settingsOrder) {
-            if (!Product.Enabled("KELVAROQ_SETTINGS_ASYNC") && settingsTail.IsCompleted) {
+            if (!Product.Enabled("OCEANBAY_SETTINGS_ASYNC") && settingsTail.IsCompleted) {
                 write();
                 return settingsTail = Task.FromResult(0);
             }

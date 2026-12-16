@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed class StartPoint {
     internal string Id, Origin, Name, Situation, Title;
     internal string Folder;
@@ -18,7 +18,7 @@ internal sealed class StartPoint {
 
 internal static class StartPoints {
     internal const string OriginBenchmark = "benchmark", OriginTeam = "team", OriginOwn = "own";
-    internal const string OwnFormat = "kelvaroq-start-point";
+    internal const string OwnFormat = "oceanbay-start-point";
     internal const int MostSituation = 160, MostOwn = 50;
     static readonly Regex IdShape = new Regex(@"\A(?:benchmark|team-[a-z0-9][a-z0-9-]{0,39}|own-[0-9a-f]{12})\z");
     internal static bool ValidId(string id) { return id != null && IdShape.IsMatch(id); }

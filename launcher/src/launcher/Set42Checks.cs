@@ -9,7 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Set42Checks {
     static void Need(bool ok,string suite,string what) { if (!ok) throw new InvalidOperationException(suite + ": " + what); }
     static Dictionary<string,object> Disk(string path) { return Files.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path)); }
@@ -157,7 +157,7 @@ internal static class Set42Checks {
         var before = SettingsWriteLock.Said;
         SettingsWriteLock.Said = line => { lock (said) said.Add(line); };
         try {
-            Need(SettingsWriteLock.Name == @"Local\KelvaroqSettingsWrite" && SettingsWriteLock.Wait == TimeSpan.FromSeconds(2),S,"the mutex's name and wait");
+            Need(SettingsWriteLock.Name == @"Local\OceanBaySettingsWrite" && SettingsWriteLock.Wait == TimeSpan.FromSeconds(2),S,"the mutex's name and wait");
             int late = SettingsWriteLock.Late;
             var quick = Stopwatch.StartNew();
             SettingsWriteLock.Run(() => GraphicsSettings.SaveLanguage(home,"fr"));

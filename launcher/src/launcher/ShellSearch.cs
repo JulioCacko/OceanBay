@@ -13,7 +13,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     sealed class SearchRow {
         internal FrameworkElement Row; internal Panel Card; internal string Caption; internal List<string> Texts;

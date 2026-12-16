@@ -10,7 +10,7 @@ using System.Text;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void NoLicensePlay46Checks(string root,string home) {
         Action<bool,string> need = (ok,what) => { if (!ok) throw new InvalidOperationException("noLicensePlay46: " + what); };
@@ -37,12 +37,12 @@ internal sealed partial class Shell {
             play("Play",null);
             string error;
             var launch = Cli.Parse(new[]{ "launch","1" },out error);
-            need(launch != null,"kelvaroq-cli launch 1: " + error);
-            play("kelvaroq-cli launch",launch);
+            need(launch != null,"oceanbay-cli launch 1: " + error);
+            play("oceanbay-cli launch",launch);
         } finally {
             LaunchProbe = null; EngineRunningProbe = null; CliRun = null;
         }
-        Console.WriteLine("noLicensePlay46: never activated, Play and kelvaroq-cli launch start the game");
+        Console.WriteLine("noLicensePlay46: never activated, Play and oceanbay-cli launch start the game");
     }
 }
 }

@@ -12,7 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     sealed class BenchRun {
         internal string Folder;
@@ -364,9 +364,9 @@ internal sealed partial class Shell {
         bench.Started = DateTime.UtcNow;
         var env = command.EnvironmentVariables;
         var variables = BenchVariables(bench.Folder,bench.Plan,bench.Route,bench.Pure,bench.Graphics);
-        foreach (var pair in variables) if (pair.Key != "KELVAROQ_LOAD_DLLS") env[pair.Key] = pair.Value;
-        if (bench.Graphics != null && String.IsNullOrEmpty(env["KELVAROQ_SETTINGS"]) && bench.Overlay != null) env["KELVAROQ_SETTINGS"] = bench.Overlay;
-        var aside = Benchmark.HookOnly(env,variables["KELVAROQ_LOAD_DLLS"]);
+        foreach (var pair in variables) if (pair.Key != "OCEANBAY_LOAD_DLLS") env[pair.Key] = pair.Value;
+        if (bench.Graphics != null && String.IsNullOrEmpty(env["OCEANBAY_SETTINGS"]) && bench.Overlay != null) env["OCEANBAY_SETTINGS"] = bench.Overlay;
+        var aside = Benchmark.HookOnly(env,variables["OCEANBAY_LOAD_DLLS"]);
         if (Diagnostics.Enabled && (aside[0] > 0 || aside[1] > 0))
             Diagnostics.LauncherLog(home,"Benchmark run: " + aside[0] + " script hook(s) and " + aside[1] + " mod(s) set aside for this run (the settings are kept)");
         bench.Timing = BenchHistory.Timing(BenchHistory.Load(Benchmark.Runs(home)));
@@ -377,16 +377,16 @@ internal sealed partial class Shell {
     internal static Dictionary<string,string> BenchVariables(string folder,List<BenchPass> plan,BenchRoute route,bool pure,string graphics) {
         var env = Benchmark.PassEnvironment(plan,route,folder);
         env["BENCHMARK_RUN_DIR"] = folder;
-        if (graphics != null) env["KELVAROQ_GRAPHICS_FILE"] = graphics;
+        if (graphics != null) env["OCEANBAY_GRAPHICS_FILE"] = graphics;
         env["BENCHMARK_SHVI_ROOT"] = folder;
         env["BENCHMARK_METRICS_DIR"] = Path.Combine(folder,"metrics");
-        env["KELVAROQ_FRAME_FILE"] = Path.Combine(folder,"presents.csv");
+        env["OCEANBAY_FRAME_FILE"] = Path.Combine(folder,"presents.csv");
         if (pure) env["BENCHMARK_FRAME_FILE"] = Path.Combine(folder,"presents-hook.csv");
-        env["KELVAROQ_LOAD_DLLS"] = Path.Combine(folder,"shvi","shvi_core.dll");
-        if (Directory.Exists(Path.Combine(folder,"data"))) env["KELVAROQ_DATA_DIR"] = Path.Combine(folder,"data");
-        env["KELVAROQ_KEYS"] = "10:Enter";
-        env["KELVAROQ_KEYS_FILE"] = Path.Combine(folder,"flight-input.txt");
-        env["KELVAROQ_PERF_OVERLAY"] = pure ? "0" : "1";
+        env["OCEANBAY_LOAD_DLLS"] = Path.Combine(folder,"shvi","shvi_core.dll");
+        if (Directory.Exists(Path.Combine(folder,"data"))) env["OCEANBAY_DATA_DIR"] = Path.Combine(folder,"data");
+        env["OCEANBAY_KEYS"] = "10:Enter";
+        env["OCEANBAY_KEYS_FILE"] = Path.Combine(folder,"flight-input.txt");
+        env["OCEANBAY_PERF_OVERLAY"] = pure ? "0" : "1";
         return env;
     }
     void WatchBench() {
@@ -968,7 +968,7 @@ internal sealed partial class Shell {
     }
     string BenchSummaryHead(bool warm,BenchRecord current) {
         Func<string,string> s = key => current != null ? current.Setting(key) : null;
-        var parts = new List<string> { "Kelvaroq " + Product.Version };
+        var parts = new List<string> { "OceanBay " + Product.Version };
         if (s("engine") != null) parts[0] += " (" + s("engine") + ")";
         parts.Add("Benchmark");
         if (RunMetrics.Enabled && current != null) parts.Add(T("benchHistorySettings"));

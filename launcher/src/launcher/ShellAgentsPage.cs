@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static readonly int[] AgentGames = {6,12,18,24}, AgentMinutes = {30,45,60,90};
     bool AgentsOffered { get { return AgentPolicy.Available || (demo && AgentPolicy.McpEnabled); } }
@@ -25,8 +25,8 @@ internal sealed partial class Shell {
         Row(card,T("agentsShots"),T("agentsShotsHint"),Switch(T("agentsShots"),prefs.agentShots,prefs.agentOn,on => { prefs.agentShots = on; Persist(); }));
 
         var connect = Card(panel,T("agentsConnect"),T("agentsConnectHint"));
-        string cli = Path.Combine(Product.Base,"kelvaroq-cli.exe");
-        var command = Value("kelvaroq-cli.exe mcp");
+        string cli = Path.Combine(Product.Base,"oceanbay-cli.exe");
+        var command = Value("oceanbay-cli.exe mcp");
         connect.Children.Add(command);
         var copy = Actions(connect,10);
         foreach (var kind in new[]{"claude-desktop","claude-code","generic"}) {
@@ -62,9 +62,9 @@ internal sealed partial class Shell {
     }
     internal static string McpConfig(string kind,string cli) {
         string quoted = Files.Json.Serialize(cli);
-        if (kind == "claude-code") return "claude mcp add kelvaroq -- \"" + cli + "\" mcp";
-        if (kind == "claude-desktop") return "{\n  \"mcpServers\": {\n    \"kelvaroq\": {\n      \"command\": " + quoted + ",\n      \"args\": [\"mcp\"]\n    }\n  }\n}";
-        return "{\n  \"name\": \"kelvaroq\",\n  \"transport\": \"stdio\",\n  \"command\": " + quoted + ",\n  \"args\": [\"mcp\"]\n}";
+        if (kind == "claude-code") return "claude mcp add oceanbay -- \"" + cli + "\" mcp";
+        if (kind == "claude-desktop") return "{\n  \"mcpServers\": {\n    \"oceanbay\": {\n      \"command\": " + quoted + ",\n      \"args\": [\"mcp\"]\n    }\n  }\n}";
+        return "{\n  \"name\": \"oceanbay\",\n  \"transport\": \"stdio\",\n  \"command\": " + quoted + ",\n  \"args\": [\"mcp\"]\n}";
     }
 
     DispatcherTimer holderTimer;

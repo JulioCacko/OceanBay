@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static partial class Cli {
     internal static void Utf8Console() {
         try {

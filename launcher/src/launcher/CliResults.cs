@@ -7,7 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class CliResults {
     internal static readonly string[] RunKeys = {"id","kind","parent","at","status","fps","low1","over100","worst","zones","route","marks","game","folder"};
     internal static readonly string[] ZoneKeys = {"zone","fps","low1","over100","worst"};
@@ -194,7 +194,7 @@ internal static class CliResults {
     }
     static int Refuse(string reason,string id) {
         if (reason == "not_found") return Cli.Fail(Cli.NoGame,"not_found","no such run: " + id + " (see \"results list\")");
-        if (reason == "outside_root") return Cli.Fail(Cli.Refused,"outside_root",id + ": outside the Kelvaroq folder");
+        if (reason == "outside_root") return Cli.Fail(Cli.Refused,"outside_root",id + ": outside the OceanBay folder");
         return Cli.Fail(Cli.Usage,"bad_id","not a run's id: " + id + " (run:<folder>, sweep:<folder>, sweep:<folder>/step-<n>)");
     }
 

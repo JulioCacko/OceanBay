@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     internal static void WarmProgressChecks(string home) {
         UiContext();
@@ -32,9 +32,9 @@ internal sealed partial class Shell {
         need(shell.WarmFraction() == 0.5 && shell.WarmCount() == shell.T("pipelines",shell.Grouped(5000),shell.Grouped(10000)),
             "counter did not resume");
         need(shell.WarmEta() == shell.T("elapsed","00:07:00"),"unstable rate shown");
-        Environment.SetEnvironmentVariable("KELVAROQ_WARMUP_PROGRESS","0");
+        Environment.SetEnvironmentVariable("OCEANBAY_WARMUP_PROGRESS","0");
         try { need(shell.WarmEta().Contains(shell.T("timeLeft",shell.Duration(2))),"legacy estimate"); }
-        finally { Environment.SetEnvironmentVariable("KELVAROQ_WARMUP_PROGRESS",null); }
+        finally { Environment.SetEnvironmentVariable("OCEANBAY_WARMUP_PROGRESS",null); }
 
         int calls = 0, latest = 0;
         var feed = new WarmFeed<int>(n => { calls++; latest = n; });

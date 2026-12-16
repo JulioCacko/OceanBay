@@ -3,7 +3,7 @@
 using System;
 using System.Windows.Controls;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal sealed partial class Shell {
     static bool? KeyboardMouseOverride(string value) {
         switch ((value ?? "").Trim().ToLowerInvariant()) {
@@ -14,7 +14,7 @@ internal sealed partial class Shell {
     }
 
     void KeyboardMouseRow(Panel card) {
-        const string variable = "KELVAROQ_KBM_IGNORE";
+        const string variable = "OCEANBAY_KBM_IGNORE";
         bool? forced = KeyboardMouseOverride(Environment.GetEnvironmentVariable(variable));
         bool ignore = forced ?? GameMenu.Truthy(GameMenu.SectionField(OverlayText(),"pad","ignore_kbm"),false);
         string label = M("menu.kbm");

@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Security.Cryptography;
 
-namespace Kelvaroq {
+namespace OceanBay {
 internal static class Ed25519 {
     static readonly BigInteger P = BigInteger.Pow(2,255) - 19;
     static readonly BigInteger L = BigInteger.Pow(2,252) + BigInteger.Parse("27742317777372353535851937790883648493");
