@@ -13,7 +13,8 @@ transparent holes. Original SVG geometry is the source of truth.
 - [Exports](kit/): black, white, pink and purple symbols; black, white and pink
   lockups; PNG previews; app icon; favicon; 180/192/512 px web icons and manifest.
 - [Windows ICO](oceanbay.ico): 16, 24, 32, 48, 64, 128 and 256 px entries.
-- [Presentation board](presentation.html): software use cases and approved rationale.
+- [Presentation board](presentation.html) and [mockup preview](presentation.png):
+  software use cases and approved rationale.
 - [Source and asset hashes](../../docs/rewrite/design-sources.json).
 
 ## Usage
