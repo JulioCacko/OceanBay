@@ -65,7 +65,7 @@ internal sealed partial class SetupWindow : Window {
         Background = pal.Brush("Base"); FontFamily = Theme.Text;
         UseLayoutRounding = true; TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("oceanbay.ico"))
-            if (stream != null) { var icon = BitmapFrame.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad); icon.Freeze(); Icon = icon; }
+            if (stream != null) { var icon = BitmapDecoder.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad).Frames.OrderByDescending(frame => frame.PixelWidth).First(); icon.Freeze(); Icon = icon; }
         SourceInitialized += delegate { Chrome(); };
         Closing += (s,e) => { if (run != null && !run.Finished && !Capturing) { e.Cancel = true; AskCancel(); } };
         Content = root;
@@ -132,6 +132,7 @@ internal sealed partial class SetupWindow : Window {
         }
     }
     static ImageSource Image(string name) {
+        if (name == "oceanbay.ico") return Theme.LogoImage(new SolidColorBrush(Color.FromRgb(255,119,184)));
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)) {
             if (stream == null) return null;
             var image = new BitmapImage(); image.BeginInit(); image.CacheOption = BitmapCacheOption.OnLoad; image.StreamSource = stream; image.EndInit(); image.Freeze();

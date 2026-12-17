@@ -27,7 +27,8 @@ internal sealed partial class Shell : Window {
     readonly string home;
     readonly bool demo;
     readonly Product.Receipt build;
-    readonly BitmapImage mark = new BitmapImage(), fibres = new BitmapImage();
+    readonly ImageSource mark = Theme.LogoImage(new SolidColorBrush(Color.FromRgb(255,119,184)));
+    readonly BitmapImage fibres = new BitmapImage();
     Preferences prefs;
     Hardware hardware;
     Locale locale;
@@ -107,12 +108,12 @@ internal sealed partial class Shell : Window {
         using (var stream = assembly.GetManifestResourceStream("controls.xaml"))
         using (var reader = new StreamReader(stream))
             Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(Theme.Xaml(reader.ReadToEnd(),assembly.GetName().Name)));
-        foreach (var image in new[]{mark,fibres})
-            using (var stream = assembly.GetManifestResourceStream(image == mark ? "oceanbay.ico" : "oceanbay-art.jpg")) {
+        foreach (var image in new[]{fibres})
+            using (var stream = assembly.GetManifestResourceStream("oceanbay-art.jpg")) {
                 image.BeginInit(); image.CacheOption = BitmapCacheOption.OnLoad; image.StreamSource = stream; image.EndInit(); image.Freeze();
             }
         using (var stream = assembly.GetManifestResourceStream("oceanbay.ico")) {
-            if (stream != null) { var icon = BitmapFrame.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad); icon.Freeze(); Icon = icon; }
+            if (stream != null) { var icon = BitmapDecoder.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad).Frames.OrderByDescending(frame => frame.PixelWidth).First(); icon.Freeze(); Icon = icon; }
             else Icon = mark;
         }
         if (!demo) ShareLanguage();

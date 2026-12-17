@@ -136,16 +136,22 @@ internal static class Theme {
         fe.RenderTransform = device <= 0 ? Transform.Identity : new TranslateTransform(0,-device / scale);
     }
 
-    internal static FrameworkElement Logo(double height,Brush fill) {
+    internal static ImageSource LogoImage(Brush fill) {
         var document = new System.Xml.XmlDocument { XmlResolver = null };
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("oceanbay-symbol.svg")) {
             document.Load(stream);
         }
         var geometry = Geometry.Parse("F0 " + document.GetElementsByTagName("path")[0].Attributes["d"].Value);
         geometry.Freeze();
-        var canvas = new Canvas { Width = 256, Height = 256 };
-        canvas.Children.Add(new Path { Data = geometry, Fill = fill });
-        return new Viewbox { Child = canvas, Height = height, Width = height, Stretch = Stretch.Uniform,
+        var drawing = new DrawingGroup();
+        drawing.Children.Add(new GeometryDrawing(Brushes.Transparent,null,new RectangleGeometry(new Rect(0,0,256,256))));
+        drawing.Children.Add(new GeometryDrawing(fill.CloneCurrentValue(),null,geometry));
+        drawing.Freeze();
+        var image = new DrawingImage(drawing); image.Freeze();
+        return image;
+    }
+    internal static FrameworkElement Logo(double height,Brush fill) {
+        return new Image { Source = LogoImage(fill), Height = height, Width = height, Stretch = Stretch.Uniform,
             VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true };
     }
     internal static FrameworkElement Slant(Brush fill,double width = 0,double height = 0) {
