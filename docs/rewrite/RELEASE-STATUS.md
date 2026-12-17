@@ -1,5 +1,15 @@
 # Rewrite release status
 
+[OceanBay 0.3.1](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.1)
+was published on 17 December 2026 as the latest non-prerelease release.
+The release tag points to commit
+`9b473545674f277150b98a9ccba4cf9d9052b87e`.
+Windows installer, portable Windows ZIP, experimental Proton ZIP, source,
+SHA-256 hashes, detached package signatures and the signed stable manifest
+are available. All nine original uploaded asset hashes matched local files.
+The packaged CLI fetched the exact published stable manifest after publication.
+The installer does not have an Authenticode certificate.
+
 On 17 December 2026 the owner authorized shipping the current implementation
 as stable OceanBay 0.3.1. That instruction supersedes the earlier publication
 hold below. The performance, stability and platform gaps remain open and are
@@ -34,9 +44,9 @@ Outstanding validation from the original release plan:
   and Linux/Proton distribution. Each needs three complete benchmark runs,
   a clean one-hour session, migration, achievements, overlay, updates and
   both rollback paths. Verify ZIP relocation preserves local player data.
-  Hold all publication until a trusted tester passes the private Proton build
-  on Linux and both Windows packages pass. Publish the stable v0.3.1 tag only
-  after checking the packages, licenses and signed update manifest.
+  The original hold pending a trusted Linux tester and both Windows packages
+  was superseded by the owner's instruction to publish the current build.
+  Platform and gameplay verification remain outstanding.
 
 The desktop launches the Rust CLI to fetch stable.json from GitHub Releases.
 The launcher embeds OceanBay's hybrid public key. The release script stores
@@ -48,7 +58,7 @@ rejected versions, failed startup and manual rollback, before publication.
 Publication status is recorded on the GitHub release.
 
 The [untouched baseline](BASELINE-031.md) missed the city performance target.
-The private development build still needs a matched three-run comparison.
+The published build still needs a matched three-run comparison.
 
 ## Known verification gaps
 

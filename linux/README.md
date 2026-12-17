@@ -1,17 +1,33 @@
-# Proton launcher (experimental)
+# OceanBay 0.3.1 on Linux / Proton
 
-The Windows launcher and engine have Wine compatibility code. Their operation
-under Proton has not yet been verified. The launcher targets .NET Framework
-4.8 and WPF, so a working Windows desktop runtime in the prefix is required.
+Download OceanBay-0.3.1-linux-proton.zip from the
+[v0.3.1 release](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.1).
 
-Place `linux/` beside the packaged launcher. Install umu-launcher and choose a
-Proton installation and a dedicated prefix:
+This package contains the Windows launcher and engine with a Proton wrapper.
+Linux launcher and gameplay validation remain outstanding. The stable GitHub
+release label does not establish Proton compatibility.
 
-```sh
+## Requirements
+
+Install umu-launcher, choose a Proton installation and create a dedicated Wine
+prefix. The launcher uses WPF and .NET Framework 4.8, which must work inside
+that prefix. The wrapper does not install these components.
+
+## Launch
+
+Extract the complete package. From the OceanBay directory, run:
+
+~~~sh
 PROTONPATH=/path/to/Proton WINEPREFIX=/path/to/oceanbay-prefix bash linux/run-launcher.sh
-```
+~~~
 
-The wrapper defaults to `OceanBay.exe` beside `linux/`; set
-`OCEANBAY_LAUNCHER` to override the path. It does not install components,
-change graphics settings, or claim compatibility. Test actual launcher and
-gameplay behavior on Linux before distributing a Linux release.
+Keep linux/ beside OceanBay.exe. Set OCEANBAY_LAUNCHER to override the executable
+path. The wrapper validates its inputs and invokes umu-run with the selected
+Proton and prefix. It does not configure graphics or modify other prefixes.
+
+Back up player data before testing. Report the distribution, Proton build, GPU,
+driver and relevant logs with any failure. Review logs for private paths before
+posting them to [Issues](https://github.com/JulioCacko/OceanBay/issues).
+
+Package hashes and detached signatures accompany the release. Known performance
+and GPU stability gaps are described in the [main README](../README.md).
