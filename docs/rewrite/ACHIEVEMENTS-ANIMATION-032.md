@@ -62,9 +62,11 @@ six reported issues were intentionally left standing.
 
 ## Release status
 
-0.3.2 remains a draft while requested verification and new audio packaging are
-completed. Gameplay performance, full achievement presentation, one-hour stability
-and Linux/Proton validation remain open; see RELEASE-STATUS.md and release notes.
+[OceanBay 0.3.2](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.2)
+was published as the current identity and local-sound update after the implemented
+paths and packages passed their checks. Gameplay performance, full achievement
+presentation, one-hour stability and Linux/Proton validation remain open; see
+RELEASE-STATUS.md and release notes.
 
 [Motion overview](../images/0.3.2/verification/motion-overview.png) · [Installer frame samples](../images/0.3.2/verification/installer-frames.png) · [Sound setting](../images/0.3.2/verification/achievement-sound-setting.png)
 

@@ -2,6 +2,19 @@
 
 ## OceanBay 0.3.2
 
+[OceanBay 0.3.2](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.2)
+was published on 17 December 2026 as the latest non-prerelease release.
+The tag points to `1dd98805eefe6abd3d596a1fab6fad97f0d42ec2`.
+All 21 uploaded asset digests matched the local artifacts. The signed stable
+manifest uses OceanBay-owned keys and sequence 2. Both released 0.3.1 and
+0.3.2 CLIs fetched the exact published manifest; both desktop verifiers
+accepted it and rejected a tampered copy. The final engine SHA-256 is
+`b1570677aa350f993d790547ee9f24606df6352c93e42020c495b1646bbeb6a8`.
+The supplied achievement sound is embedded in that engine. Extracted portable
+storage, sound preference, credits, update policy and motion checks pass.
+23 Python tests and five achievement-progress tests pass. This does not close
+the gameplay, full achievement-presentation or Linux gates below.
+
 The owner approved publishing the design correction as 0.3.2 after verification.
 This update combines the earlier OceanBay game-focused layout with the newer
 runtime, graphics controls, preparation, migration, diagnostics and updater.
