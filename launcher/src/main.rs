@@ -15,6 +15,7 @@ mod monitor;
 #[cfg(windows)]
 mod native;
 mod package;
+mod release_fetch;
 #[cfg(windows)]
 mod preload;
 #[cfg(windows)]
@@ -360,6 +361,15 @@ fn run(mut matches: clap::ArgMatches) -> Result<ExitCode> {
 }
 
 fn main() -> ExitCode {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("release-fetch")) {
+        return match release_fetch::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("OceanBay update: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     #[cfg(windows)]
     if let Some(result) = monitor::command() {
         return match result {

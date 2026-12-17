@@ -65,9 +65,11 @@ internal static class Product {
     internal static readonly bool Tester = false;
 #endif
     internal static readonly string Base = AppDomain.CurrentDomain.BaseDirectory;
+    internal static readonly bool Portable = File.Exists(Path.Combine(Base,"OceanBay.portable"));
     internal static bool Enabled(string key) { return Environment.GetEnvironmentVariable(key) != "0"; }
     internal static string ProfileDir {
         get {
+            if (Portable) return Path.GetFullPath(Path.Combine(Base,"..","PlayerData"));
             string dir = Environment.GetEnvironmentVariable("OCEANBAY_PROFILE_DIR");
             if (String.IsNullOrWhiteSpace(dir)) return null;
             dir = dir.Trim();
@@ -226,6 +228,7 @@ internal static class Product {
     }
     internal static void Configure(ProcessStartInfo start,Installation game,Preferences p,Locale locale,bool dark,Hardware hardware = null,string console = null) {
         ProfileRule.Apply(start,hardware,p);
+        EngineSwitches.PreserveTextureDetail(start,console);
         if (!AslrPolicy.Force) start.EnvironmentVariables[AslrPolicy.Switch] = "0";
         GpuPreference.Configure(start,hardware);
         Isolate(start);
@@ -405,7 +408,7 @@ internal static class App {
                 StoreClean.Automatic = false;
                 Shell.JoinCheckWrites(() => Checks.Run(args[1],home)); return 0; }
             if (cliRun != null && cliRun.Command == "bench" && cliRun.DryRun) return CliSend.DryRun(cliRun,home,cliArgs);
-            bool isolatedProcess = demo || Product.TestHeadless;
+            bool isolatedProcess = demo || Product.TestHeadless || Product.Portable;
             string lockHome = home;
             FileStream session = isolatedProcess ? Lock(home) : StartLock(LockFolders,out lockHome);
             Func<FileStream> takeLock = () => isolatedProcess ? Lock(lockHome) : Lock(lockHome,LockFolders);
@@ -614,6 +617,8 @@ internal static class App {
     }
     internal static string Home(string wanted,out string refused) {
         refused = null;
+        // A read-only portable folder must never redirect writes to the installed profile.
+        if (Product.Portable) return ProbeHome(wanted);
         if (Path.IsPathRooted(wanted)) {
             try { return ProbeHome(wanted); }
             catch (Problem p) { refused = (string)p.Args[1]; }

@@ -49,7 +49,11 @@ internal static partial class KvsigChecks {
         Need(PqNative.Available,"oceanbay_pq.dll beside the launcher, ABI 1");
         var fixture = Files.Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(Convert.FromBase64String(Checks.UpdateFixture)));
         var signed = Files.Json.Deserialize<SignedChannel>((string)fixture["stable"]);
-        byte[] payload = Convert.FromBase64String(signed.payload);
+        string original = Encoding.UTF8.GetString(Convert.FromBase64String(signed.payload));
+        byte[] payload = Encoding.UTF8.GetBytes(original.Replace("kelvaroq","oceanbay").Replace("Kelvaroq.exe","OceanBay.exe"));
+        var key = new ChangelogChecks.ThrowawayKey();
+        signed.payload = Convert.ToBase64String(payload);
+        signed.signatures = new List<ChannelSignature> { new ChannelSignature { key = "test1", sig = Convert.ToBase64String(key.Sign(payload)) } };
         byte[] blob = PqNative.NewIdentity(), other = PqNative.NewIdentity();
         byte[] ed, ml, kid;
         PqNative.Public(blob,out ed,out ml,out kid);
@@ -74,7 +78,7 @@ internal static partial class KvsigChecks {
         bool testKeysBefore = UpdateKeys.TestKeysForTests;
         try {
             UpdateKeys.TestKeysForTests = true;
-            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY",(string)fixture["key"]);
+            Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY","test1:" + Convert.ToBase64String(key.Public));
             Environment.SetEnvironmentVariable("OCEANBAY_UPDATE_TEST_KEY_PQ1",Convert.ToBase64String(ed.Concat(ml).ToArray()));
             Need(UpdateKeys.Hybrid() != null && UpdateKeys.Hybrid().SequenceEqual(ed.Concat(ml)),"the test pq1 key, during a self-test");
             string a = Path.Combine(root,"hybrid-a");

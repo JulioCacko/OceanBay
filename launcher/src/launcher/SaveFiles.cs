@@ -26,8 +26,12 @@ internal sealed class SaveImport {
     internal readonly List<KeyValuePair<string,string>> Storage = new List<KeyValuePair<string,string>>();
     internal readonly List<string> Replaced = new List<string>();
     internal int Same;
+    internal bool BadAchievements;
+    internal Dictionary<string,string> Settings;
+    internal string ProgressPath;
+    internal byte[] Progress;
     internal string Stage;
-    internal int Count { get { return Slots.Count + Storage.Count; } }
+    internal int Count { get { return Slots.Count + Storage.Count + (Progress == null ? 0 : 1); } }
     internal void Discard() {
         string stage = Stage; Stage = null;
         if (stage == null) return;
@@ -444,6 +448,50 @@ internal static class SaveFiles {
         }
         return found.OrderByDescending(f => f.Key).Select(f => f.Value).ToList();
     }
+    static void ProgressOf(SaveImport plan,SaveSlot title,string data) {
+        string source = Path.Combine(title.TitleFolder,"achievements.txt");
+        try {
+            FileAttributes attrs;
+            try { attrs = File.GetAttributes(source); }
+            catch (FileNotFoundException) { return; }
+            if ((attrs & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                throw new InvalidDataException();
+            Files.NoLinks(source);
+            byte[] raw;
+            using (var file = File.OpenRead(source)) {
+                if (file.Length > 65536) throw new InvalidDataException();
+                raw = new BinaryReader(file).ReadBytes((int)file.Length);
+                if (raw.Length != file.Length) throw new InvalidDataException();
+            }
+            string text = new UTF8Encoding(false,true).GetString(raw).TrimStart('\uFEFF');
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            using (var reader = new StringReader(text)) {
+                string line;
+                while ((line = reader.ReadLine()) != null) {
+                    string[] fields = line.Split('\t');
+                    int percent; long stamp;
+                    if (fields.Length != 3 || fields[0].Length == 0 || fields[0].Length > 64 ||
+                        fields[0].Any(c => c > 127 || !Char.IsLetterOrDigit(c)) || !seen.Add(fields[0]) ||
+                        !Int32.TryParse(fields[1],NumberStyles.None,CultureInfo.InvariantCulture,out percent) || percent > 100 ||
+                        !Int64.TryParse(fields[2],NumberStyles.None,CultureInfo.InvariantCulture,out stamp) ||
+                        stamp > 253402300799L || (percent < 100 && stamp != 0)) throw new InvalidDataException();
+                }
+            }
+            if (seen.Count == 0) throw new InvalidDataException();
+            string dest = Path.Combine(data,title.Title,"achievements.txt");
+            if (File.Exists(dest)) {
+                Files.NoLinks(dest);
+                if (new FileInfo(dest).Length == raw.Length && raw.SequenceEqual(File.ReadAllBytes(dest))) return;
+                plan.Replaced.Add("achievements.txt");
+            }
+            plan.ProgressPath = dest;
+            plan.Progress = raw;
+        } catch (Exception ex) {
+            if (!(ex is IOException || ex is InvalidDataException || ex is DecoderFallbackException ||
+                  ex is UnauthorizedAccessException)) throw;
+            plan.BadAchievements = true;
+        }
+    }
     static void Target(SaveImport plan,List<SaveSlot> slots,string data) {
         string provider = null;
         var targets = new Dictionary<string,SaveSlot>(Files.Names);
@@ -465,7 +513,9 @@ internal static class SaveFiles {
         }
         long total = 0;
         var titles = slots.Where(s => s.TitleFolder != null).GroupBy(s => s.TitleFolder,Files.Names).Select(g => g.First());
+        if (titles.Skip(1).Any()) throw new Problem("saveChooseProfile");
         foreach (var title in titles) {
+            ProgressOf(plan,title,data);
             string storage = Path.Combine(title.TitleFolder,"storage");
             if (!Directory.Exists(storage)) continue;
             foreach (var file in Files.Tree(storage).Where(File.Exists)) {
@@ -482,9 +532,11 @@ internal static class SaveFiles {
         }
     }
     internal static void Apply(SaveImport plan,string data,string history,string build,Preferences prefs,Func<bool> held) {
+        if (plan.BadAchievements) throw new Problem("saveBadAchievements");
         if (held()) throw new Problem("savesHeld");
         Files.SafeRoot(data);
         string active = Files.Full(data);
+        if (plan.Progress != null && !Files.Within(Files.Full(plan.ProgressPath),active)) throw new Problem("unsafePath");
         foreach (var target in plan.Slots.Select(s => s.Value).Concat(plan.Storage.Select(s => s.Value)))
             if (!Files.Within(Files.Full(target),active) || Files.Names.Equals(Files.Full(target),active)) throw new Problem("unsafePath");
         if (Directory.Exists(data) && Directory.EnumerateFileSystemEntries(data).Any()) Archives.Write(data,history,build,"beforeImport",null);
@@ -529,6 +581,15 @@ internal static class SaveFiles {
                 Directory.CreateDirectory(folder); Files.NoLinks(folder,true);
                 string temp = Files.Unique(folder);
                 try { Copy(file.Key,temp,ImportLimit); Files.Publish(temp,file.Value); }
+                finally { if (File.Exists(temp)) File.Delete(temp); }
+            }
+            if (plan.Progress != null) {
+                string folder = Path.GetDirectoryName(plan.ProgressPath);
+                Files.NoLinks(folder,true);
+                Directory.CreateDirectory(folder);
+                Files.NoLinks(folder,true);
+                string temp = Files.Unique(folder);
+                try { File.WriteAllBytes(temp,plan.Progress); Files.Publish(temp,plan.ProgressPath); }
                 finally { if (File.Exists(temp)) File.Delete(temp); }
             }
         } finally {

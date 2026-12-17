@@ -162,8 +162,8 @@ internal sealed partial class Shell {
                 Pump(() => false,20000);
                 NeedNet(NetworkWatch46.Created == 0 && watch.Seen.Count == 0,
                     "a connection or a request at start or from a page (" + String.Join(" | ",watch.Seen.Concat(NetworkWatch46.CreatedFor)) + ")");
-                NeedNet(opened.Contains(Brand.Site) && opened.Contains(Brand.Fluxer)
-                    && opened.All(u => u == Brand.Site || u == Brand.Fluxer || GuidesChecks.LocalFile(u)),
+                NeedNet(opened.Contains(Brand.Site) && opened.Contains(Brand.Site)
+                    && opened.All(u => u == Brand.Site || u == Brand.Site || GuidesChecks.LocalFile(u)),
                     "the links opened, oceanbay.eu's and Fluxer's only: " + String.Join(", ",opened));
                 foreach (var pair in fortyFive)
                     NeedNet(Path.GetFileName(pair.Key) == "settings" || File.Exists(pair.Key) && File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value),

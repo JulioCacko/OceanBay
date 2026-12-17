@@ -88,6 +88,7 @@ internal sealed class UpdateManifest {
     public List<UpdateFile> files { get; set; }
     public UpdateDownload installer { get; set; }
     public UpdateDownload package { get; set; }
+    public UpdateDownload proton { get; set; }
 
     internal const string FileList = "oceanbay-files.json";
     internal string Tag { get { return "v" + version; } }
@@ -97,6 +98,14 @@ internal sealed class UpdateManifest {
     internal static UpdateManifest OpenKept(string text,string version) {
         if (ReleaseNumber.Parse(version) == null) throw Untrusted();
         return Read(text,version);
+    }
+    internal static UpdateManifest OpenStable(string text) {
+        var manifest = Read(text,null);
+        if (manifest.channel != "stable" || manifest.package == null || manifest.installer == null ||
+            manifest.proton == null || Release.Number(manifest.Tag).Pre != null ||
+            (manifest.minimum_launcher != null && ReleaseNumber.Parse(manifest.minimum_launcher) > ReleaseNumber.Current))
+            throw Untrusted();
+        return manifest;
     }
     static UpdateManifest Read(string text,string kept) {
         if (text == null || text.Length > 4 * 1024 * 1024) throw Untrusted();
@@ -122,7 +131,7 @@ internal sealed class UpdateManifest {
                 if (trusted || !keys.TryGetValue(s.key,out key)) continue;
                 if (Ed25519.Verify(key,payload,Convert.FromBase64String(s.sig))) trusted = true;
             }
-            if (!trusted && !hybrid) throw Untrusted();
+            if (!hybrid && (!trusted || kept == null)) throw Untrusted();
         } catch (FormatException) { throw Untrusted(); }
         catch (ArgumentException) { throw Untrusted(); }
         catch (InvalidOperationException) { throw Untrusted(); }
@@ -134,7 +143,7 @@ internal sealed class UpdateManifest {
         if (!hybrid || m.channel != "testers" || (m.mirrors != null && m.mirrors.Count > 0)) throw Untrusted();
 #endif
         if (!hybrid && HybridChannels.Holds(Updater.Root,m.channel)) throw Untrusted();
-        if (m.version != kept) throw Untrusted();
+        if (kept != null && m.version != kept) throw Untrusted();
         return m;
     }
     static Problem Untrusted() { return new Problem("updateUntrusted"); }
@@ -155,7 +164,7 @@ internal sealed class UpdateManifest {
         }
         if (total > (32L << 30)) return false;
         foreach (var required in new[]{"OceanBay.exe","oceanbay-desktop.exe",FileList}) if (!seen.Contains(required)) return false;
-        foreach (var d in new[]{installer,package})
+        foreach (var d in new[]{installer,package,proton})
             if (d != null && (d.path == null || d.path.Length > 200 || !ServicePath.IsMatch(d.path) || d.path.Contains("..") ||
                 d.size <= 0 || d.size > (8L << 30) || d.sha256 == null || !Hex.IsMatch(d.sha256))) return false;
         return true;

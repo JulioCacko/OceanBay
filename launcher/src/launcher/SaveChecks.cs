@@ -135,6 +135,16 @@ internal static class SaveChecks {
         Directory.CreateDirectory(Path.GetDirectoryName(mine)); File.WriteAllText(mine,"<mine/>");
         string other = Path.Combine(root,"other","data"), title = Path.Combine(other,TitleId), provider = Provider(other);
         string sourceSave = Save(provider,"SARC0000","Theirs",7,6000,4);
+        var roots = new List<string> { other, other, p.ActiveData };
+        Need(ProfileDiscovery.Find(roots,p.ActiveData,TitleId).Single().Folder == title,
+             "one profile after excluding the active folder and duplicate locations");
+        foreach (var name in new[]{"OceanBay-previous","Clancy-previous","larp-more-better","renamed"}) {
+            var candidate = Path.Combine(root,"installs",name,"data");
+            Save(Provider(candidate),"SARC0000",name,1,4096,1);
+        }
+        var found = ProfileDiscovery.Find(ProfileDiscovery.Roots(Path.Combine(root,"installs"),null,null),p.ActiveData,TitleId);
+        Need(found.Count == 4 && found.All(x => x.Latest != default(DateTime)),"all compatible installations with dates");
+        Need(ProfileDiscovery.Find(roots,p.ActiveData,"00000000").Count == 0,"different title refused");
         Older(provider,"SARC0005","Old ferry",1500,5);
         Save(Path.Combine(title,"saves.backup-20261206",SaveFiles.User,Config),"SARC0009","Backup",1,1000,6);
         Directory.CreateDirectory(Path.Combine(title,"storage","settings"));
@@ -164,6 +174,22 @@ internal static class SaveChecks {
         Need(!Directory.GetDirectories(Path.GetDirectoryName(Files.Full(p.ActiveData))).Any(d => d.EndsWith(".import")),"no stage left");
         Need(Refused(() => SaveFiles.Plan(new[]{p.ActiveData},true,p.ActiveData)) == "saveSameFolder" &&
             Refused(() => SaveFiles.Plan(new[]{Path.Combine(p.ActiveData,TitleId)},true,p.ActiveData)) == "saveSameFolder","the active folder refused");
+        string progress = Path.Combine(title,"achievements.txt");
+        string copied = Path.Combine(p.ActiveData,TitleId,"achievements.txt");
+        foreach (string corrupt in new[]{"1\t100\t123\nbroken", "1\t101\t0", "1\t10\t0\n1\t20\t0", "1\t35\t77"}) {
+            File.WriteAllText(progress,corrupt);
+            var invalid = SaveFiles.Plan(new[]{title},true,p.ActiveData);
+            Need(invalid.BadAchievements && invalid.Progress == null,"reject invalid progress as a whole");
+            Need(Refused(() => SaveFiles.Apply(invalid,p.ActiveData,history,"abc",p,Free)) == "saveBadAchievements","require approval");
+            invalid.Discard();
+            Need(!File.Exists(copied) && File.ReadAllText(progress) == corrupt,"cancel preserves both profiles");
+        }
+        const string valid = "1\t100\t1712345678\n2\t53\t0\n";
+        File.WriteAllText(progress,valid);
+        var selected = SaveFiles.Plan(new[]{title},true,p.ActiveData);
+        Need(!selected.BadAchievements && selected.Progress != null,"selected profile progress");
+        SaveFiles.Apply(selected,p.ActiveData,history,"abc",p,Free);
+        Need(File.ReadAllText(copied) == valid && File.ReadAllText(progress) == valid,"preserve percentages and timestamps");
         Console.WriteLine("saveImportFolder: a data folder (versioned and older saves, storage; no settings, copies or temporary files) from 4 levels, what it replaces said, held refused, snapshot first, the active folder refused");
     }
     static void Delete(string root,Preferences p,string history,string active) {

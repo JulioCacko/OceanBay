@@ -1,7 +1,8 @@
 # The translated shader cache hashes these sources verbatim.
 # Keep cache keys stable across Git checkout settings.
-crates/ocean-bay-shader/src/**/*.rs text eol=lf
-crates/ocean-bay-gpu/src/shader_cache.rs text eol=lf
+engine/crates/ocean-bay-shader/src/**/*.rs text eol=lf
+engine/crates/ocean-bay-gpu/src/shader_cache.rs text eol=lf
+engine/scripts/*.sh text eol=lf
 # Shell scripts must never ship with CRLF (env: 'bash\r': No such file or directory).
 linux/*.sh text eol=lf
 linux/tests/*.sh text eol=lf

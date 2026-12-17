@@ -1,4 +1,6 @@
 target/
+__pycache__/
+*.pyc
 /microsoft.direct3d.d3d12.*
 launcher/launcher.ini
 

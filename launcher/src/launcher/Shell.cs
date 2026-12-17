@@ -659,6 +659,8 @@ internal sealed partial class Shell : Window {
     string ConsoleName(string console) { return T(console == "series-s" ? "seriesS" : "seriesX"); }
 
     void Draw() {
+        if (!demo && CliRun == null && !prefs.migrationChecked && prefs.library.Count > 0)
+            Dispatcher.BeginInvoke(new Action(delegate { Guard(DiscoverSaves); }),DispatcherPriority.ApplicationIdle);
         CloseTour(false);
         navigation.Clear();
         pal = new Palette(dark); pal.Publish(Resources); Resources["MonoFace"] = Mono; FontFamily = TextFace;
@@ -796,7 +798,7 @@ internal sealed partial class Shell : Window {
         if (problem != null) { engine.ToolTip = FirstLine(problem); AutomationProperties.SetHelpText(engine,FirstLine(problem)); }
         Border badge = demo ? Badge(T("demo"),P("AccentSoft"),P("AccentLine")) : null;
         var launcher = StatusLine(Dot(P("Never")),T("launcherShort",ShortVersion(Product.Version)),badge);
-        string full = Product.Version + "  ·  " + T("updatesUnavailableShort");
+        string full = Product.Version + "  ·  " + T("updates");
         launcher.ToolTip = full; AutomationProperties.SetHelpText(launcher,full);
     }
     internal static string ShortVersion(string version) {
@@ -1472,6 +1474,8 @@ internal sealed partial class Shell : Window {
     }
     void UpdateOnStart() {
         if (demo) return;
+        if (Product.Enabled("OCEANBAY_LAUNCHER_UPDATES") && File.Exists(Path.Combine(Product.Base,"oceanbay-cli.exe")))
+            CheckStable(false);
         UpdateRecord r = null;
         try { r = UpdateStore.Current.Load(); } catch (Exception e) { if (!Diagnostics.Unavailable(e)) throw; }
         if (r == null) return;

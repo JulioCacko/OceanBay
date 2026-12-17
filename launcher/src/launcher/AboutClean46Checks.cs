@@ -11,7 +11,7 @@ using System.Windows.Controls.Primitives;
 
 namespace OceanBay {
 internal sealed partial class Shell {
-    internal const string TrademarkNoticeEn = "Use of the OceanBay name, logo or visual identity is not permitted. The GPL-3.0 grants no trademark rights to them (section 7(e)).";
+    internal const string TrademarkNoticeEn = "Use of the Kelvaroq name, logo or visual identity is not permitted. The GPL-3.0 grants no trademark rights to them (section 7(e)).";
     internal static readonly string[] FormerNames = new[] { "fgryynee", "zbba nv", "ernyzbba", "zbba-znex", "zbba-ybtb", "k.pbz" }.Select(n => Rot13(n)).ToArray();
     static string Rot13(string text) {
         var result = new System.Text.StringBuilder(text.Length);
@@ -34,7 +34,7 @@ internal sealed partial class Shell {
     internal static bool AllowedAddress(string url) {
         Uri uri;
         if (String.IsNullOrEmpty(url) || !Uri.TryCreate(url,UriKind.Absolute,out uri) || uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length > 0) return false;
-        return uri.IsDefaultPort && (url == Brand.Site || url == Brand.Fluxer);
+        return uri.IsDefaultPort && url == Brand.Site;
     }
     static string FormerNameIn(string text) {
         if (text == null) return null;
@@ -49,9 +49,9 @@ internal sealed partial class Shell {
             var l = new Locale(code,code);
             need(l.Code == code,code + ": loaded as " + l.Code);
             string notice = l.Strings.ContainsKey("trademarkNotice") ? l.Strings["trademarkNotice"] : "";
-            need(notice.Contains("OceanBay") && notice.Contains("GPL-3.0") && notice.Contains("7(e)") && (code == "en" || notice != en),code + ": the notice " + notice);
+            need(notice.Contains("Kelvaroq") && notice.Contains("GPL-3.0") && notice.Contains("7(e)") && (code == "en" || notice != en),code + ": the notice " + notice);
             string statement = l.T("licencesStatement");
-            need(statement.Contains("NOTICE") && statement.Contains("THIRD_PARTY.md"),code + ": the licenses' line " + statement);
+            need(statement.Contains("Kelvaroq") && statement.Contains("NOTICE") && statement.Contains("THIRD_PARTY.md"),code + ": the licenses' line " + statement);
             foreach (var pair in l.Strings) need(FormerNameIn(pair.Value) == null,code + ": " + pair.Key + " names " + FormerNameIn(pair.Value));
             foreach (var pair in GameMenu.Texts(code)) need(FormerNameIn(pair.Value) == null,code + ": menu " + pair.Key + " names " + FormerNameIn(pair.Value));
         }
@@ -65,11 +65,11 @@ internal sealed partial class Shell {
         var kept = typeof(Brand).GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
             .Where(f => f.IsLiteral && f.FieldType == typeof(string)).ToList();
         foreach (var field in kept) need(AllowedAddress((string)field.GetRawConstantValue()),"Brand." + field.Name + " = " + field.GetRawConstantValue());
-        need(kept.Count >= 2,"Brand keeps the website and Fluxer");
+        need(kept.Count >= 1,"Brand keeps the OceanBay website");
         string program = assembly.Location;
         string named = File.Exists(program) ? FormerNameInFile(program) : "nothing, the file is missing";
         need(named == null,"the executable " + program + " names " + named);
-        Console.WriteLine("aboutClean46: the trademark notice in " + Locale.Codes.Length + " languages (English word for word), the licenses' line naming NOTICE and THIRD_PARTY.md, no former maker in any text, Brand's " + kept.Count + " addresses on oceanbay.eu or Fluxer, no former maker in the executable (ASCII or UTF-16)");
+        Console.WriteLine("aboutClean46: the trademark notice in " + Locale.Codes.Length + " languages (English word for word), the licenses' line naming NOTICE and THIRD_PARTY.md, no former maker in any text, Brand's " + kept.Count + " OceanBay addresses, no former maker in the executable (ASCII or UTF-16)");
     }
 
     internal static void AboutClean46WindowChecks(string home) {
@@ -116,12 +116,13 @@ internal sealed partial class Shell {
                     b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                     need(opened.Count == 1 && opened[0] == Path.Combine(Product.Base,file),code + ": " + label + " opens " + String.Join(",",opened));
                 }
-                foreach (string community in new[]{ shell.T("fluxerCommunity"), "OceanBay" }) {
+                need(!buttons.Any(x => NameOf(x) == shell.T("fluxerCommunity")),code + ": no upstream community button");
+                foreach (string community in new[]{ "OceanBay" }) {
                     var b = buttons.FirstOrDefault(x => NameOf(x) == community);
                     need(b != null,code + ": the " + community + " button");
                     opened.Clear();
                     b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                    need(opened.Count == 1 && (opened[0] == Brand.Fluxer || opened[0] == Brand.Site),code + ": " + community + " opens " + String.Join(",",opened));
+                    need(opened.Count == 1 && opened[0] == Brand.Site,code + ": " + community + " opens " + String.Join(",",opened));
                 }
             }
         } finally {
@@ -130,7 +131,7 @@ internal sealed partial class Shell {
             foreach (string path in created) { try { File.Delete(path); } catch (IOException) {} catch (UnauthorizedAccessException) {} }
         }
         Console.WriteLine("aboutClean46 (window): About in " + Locale.Codes.Length + " languages with the trademark notice and no former maker, " + clicked
-            + " buttons clicked, each opening oceanbay.eu, Fluxer or the package's LICENSE, NOTICE or THIRD_PARTY.md");
+            + " buttons clicked, each opening OceanBay or the package's LICENSE, NOTICE or THIRD_PARTY.md");
     }
 }
 }

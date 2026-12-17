@@ -285,6 +285,7 @@ internal sealed class Preferences {
     public int agentMinutes { get; set; }
     public bool agentShots { get; set; }
     public bool onboarded { get; set; }
+    public bool migrationChecked { get; set; }
     public int tour { get; set; }
     public int tourGame { get; set; }
     public bool modsGuideSeen { get; set; }
@@ -330,8 +331,8 @@ internal sealed class Preferences {
         sessionLog = true; library = new List<GameEntry>(); mods = new List<string>(); nvProfile = true; nvGlobalCache = true; nvHeap = "auto"; scriptHooks = new List<string>();
         profileValues = new Dictionary<string,int>(); profiles = new List<PlayerProfile>();
         var root = Path.Combine(Product.Local,"OceanBay");
-        cache = Environment.GetEnvironmentVariable("OCEANBAY_CACHE_DIR") ?? Path.Combine(root,"cache");
-        data = Environment.GetEnvironmentVariable("OCEANBAY_DATA_DIR") ?? Path.Combine(root,"data");
+        cache = (Product.Portable ? null : Environment.GetEnvironmentVariable("OCEANBAY_CACHE_DIR")) ?? Path.Combine(root,"cache");
+        data = (Product.Portable ? null : Environment.GetEnvironmentVariable("OCEANBAY_DATA_DIR")) ?? Path.Combine(root,"data");
     }
     internal FolderIssue ProfileIssue;
     internal readonly List<PlayerProfile> DeferredProfiles = new List<PlayerProfile>();
@@ -354,6 +355,12 @@ internal sealed class Preferences {
     internal string ActiveData { get { return Product.Enabled("OCEANBAY_LAUNCHER_STORAGE") ? PlayerProfiles.DataOf(this) : DefaultStorage(false); } }
     internal string ActiveCache { get { return Product.Enabled("OCEANBAY_LAUNCHER_STORAGE") ? cache : DefaultStorage(true); } }
     internal void Validate(string home) {
+        if (Product.Portable) {
+            // Saved absolute paths may refer to an earlier location of the ZIP.
+            var root = Path.Combine(Product.Local,"OceanBay");
+            cache = Path.Combine(root,"cache");
+            data = Path.Combine(root,"data");
+        }
         if (schema_version != 2 || recent < 1 || recent > 100 || days < 0 || days > 365 ||
             (language != "system" && !Locale.Codes.Contains(language))) throw new Problem("badSettings");
         if (theme == null) theme = "system";

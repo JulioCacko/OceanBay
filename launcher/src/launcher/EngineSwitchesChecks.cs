@@ -18,6 +18,17 @@ internal static class EngineSwitchesChecks {
         return start;
     }
     internal static void Run(string root) {
+        foreach (var console in new[]{null,"series-x","series-s"}) {
+            var child = Start();
+            child.EnvironmentVariables["OCEANBAY_TEXTURE_DETAIL"] = "full";
+            EngineSwitches.PreserveTextureDetail(child,console);
+            Need(child.EnvironmentVariables["OCEANBAY_SMALL_PROFILE"] == (console == "series-s" ? null : "0"),
+                "Series X keeps the selected texture detail");
+            Need(child.EnvironmentVariables["OCEANBAY_TEXTURE_DETAIL"] == "full","texture selection unchanged");
+            child.EnvironmentVariables["OCEANBAY_SMALL_PROFILE"] = "1";
+            EngineSwitches.PreserveTextureDetail(child,console);
+            Need(child.EnvironmentVariables["OCEANBAY_SMALL_PROFILE"] == "1","manual override retained");
+        }
         var refused = new List<string>();
         var names = EngineSwitches.Parse("OCEANBAY_TERRAIN_EXECZ=0\r\nOCEANBAY_LONGSESSION_FIX=0\n\nOCEANBAY_TERRAIN_EXECZ=0\n" +
             "OCEANBAY_DLSS_MOTION_LIGHTING=1\nOCEANBAY_VRAM_AUTO_HEADROOM = 0\n\"OCEANBAY_DLSS_CONTINUOUS_HISTORY=0\"\noceanbay_shader_gate=0\n" +

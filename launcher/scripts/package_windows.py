@@ -772,6 +772,8 @@ def package(archive, release, cache, metadata, native, streamline, engine=None, 
                         source.extractfile(member).read(),
                     )
     rust_notices(archive, metadata)
+    put(archive, "oceanbay-files.json", (json.dumps(
+        {"format": 1, "files": sorted(archive.namelist())}, indent=1) + "\n").encode())
 
 
 def verify(path):
@@ -834,8 +836,30 @@ def verify(path):
         )
 
 
+def portable_zip(payload, destination):
+    """Keep mutable player files outside the replaceable application directory."""
+    with zipfile.ZipFile(payload) as source, zipfile.ZipFile(destination, "x") as out:
+        names = set()
+        for entry in source.infolist():
+            name = entry.filename
+            if (name.casefold() in names or name.casefold() == "oceanbay.portable"
+                    or PurePosixPath(name).is_absolute() or entry.is_dir()):
+                raise ValueError(f"unexpected portable entry {name}")
+            names.add(name.casefold())
+            put(out, "OceanBay/App/" + name, source.read(entry))
+        if not {"oceanbay.exe", "oceanbay-desktop.exe", "oceanbay-cli.exe"} <= names:
+            raise ValueError("incomplete Windows launcher payload")
+        put(out, "OceanBay/App/OceanBay.portable", b"1\n")
+    with zipfile.ZipFile(destination) as archive:
+        bad = archive.testzip()
+        if bad is not None:
+            raise ValueError(f"portable ZIP integrity failure: {bad}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--portable", action="store_true",
+                        help="wrap the verified Windows payload in a relocatable ZIP with private player data")
     parser.add_argument(
         "--streamline",
         type=Path,
@@ -927,7 +951,8 @@ def main():
             parser.error("tester-build key missing")
     out = TARGET / "dist"
     out.mkdir(exist_ok=True)
-    target = out / f"OceanBay-{version}-windows-x64.zip"
+    suffix = "-portable" if args.portable else ""
+    target = out / f"OceanBay-{version}-windows-x64{suffix}.zip"
     with tempfile.TemporaryDirectory(dir=out) as staging:
         candidate = Path(staging) / target.name
         with zipfile.ZipFile(candidate, "w") as archive:
@@ -939,6 +964,10 @@ def main():
                 virage["tracks"] = virage_tracks(Path(args.virage_dir), args.virage_tracks)
             package(archive, release, cache, metadata, native, streamline, engine, virage)
         verify(candidate)
+        if args.portable:
+            portable = Path(staging) / "portable.zip"
+            portable_zip(candidate, portable)
+            candidate = portable
         os.replace(candidate, target)
     with target.open("rb") as stream:
         print(

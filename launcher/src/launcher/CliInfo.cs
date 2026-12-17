@@ -145,6 +145,11 @@ internal static class CliInfo {
     internal static readonly string[] StatusKeys = {"event","schema","command","engine_running","engines","window","window_state","job","agent","games"};
     internal static readonly string[] GameStateKeys = {"number","title","console","shaders","prepared","pipelines","complete_left","prep_incomplete","first_screens"};
     internal static Func<List<int>> EnginesProbe;
+    internal static bool StaleEngine(GameEntry game, Product.Receipt build) {
+        if (game.shaders != "ready" || build == null) return false;
+        string key = String.IsNullOrEmpty(build.cache_digest) ? null : build.cache_digest;
+        return Shell.EngineOutdated(game.shaderCache,game.shaderBuild,key,build.patched_tree ?? "unknown");
+    }
     internal static Dictionary<string,object> StatusOf(string home,Preferences prefs,string only) {
         var engines = EnginesProbe != null ? EnginesProbe() : Product.EnginePids();
         var holder = AgentStore.Holder(home);
@@ -153,14 +158,16 @@ internal static class CliInfo {
         string building = holder != null && state == "preparing" ? holder.Get("game") as string : null;
         var job = AgentStore.CurrentJob(home);
         var games = new List<object>();
+        var build = prefs.library.Any(g => g.shaders == "ready") ? Product.Build() : null;
         int n = 0;
         foreach (var g in prefs.library) {
             n++;
             if (only != null && !(only == n.ToString(CultureInfo.InvariantCulture) || String.Equals(only,g.Title,StringComparison.OrdinalIgnoreCase) || (g.path != null && Files.Names.Equals(g.path,only)))) continue;
-            string shaders = building != null && building == g.Title ? "building" : g.shaders == "ready" ? (g.PartlyPrepared ? "partial" : "ready") : "needed";
+            bool stale = StaleEngine(g,build);
+            string shaders = building != null && building == g.Title ? "building" : !stale && g.shaders == "ready" ? (g.PartlyPrepared ? "partial" : "ready") : "needed";
             games.Add(new Dictionary<string,object> { {"number",n}, {"title",g.Title}, {"console",g.console ?? prefs.console ?? "series-x"}, {"shaders",shaders},
-                {"prepared",g.prepared}, {"pipelines",g.pipelines}, {"complete_left",g.fullChecked ? (object)g.fullLeft : null},
-                {"prep_incomplete",Shell.PrepIncomplete(g) || shaders == "building"}, {"first_screens",FirstScreens(home,prefs)} });
+                {"prepared",stale ? 0 : g.prepared}, {"pipelines",g.pipelines}, {"complete_left",!stale && g.fullChecked ? (object)g.fullLeft : null},
+                {"prep_incomplete",stale || Shell.PrepIncomplete(g) || shaders == "building"}, {"first_screens",FirstScreens(home,prefs)} });
         }
         object jobSaid = null;
         if (job != null && (AgentGate.Owner == null || job.Get("owner") as string == AgentGate.Owner))

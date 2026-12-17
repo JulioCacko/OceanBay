@@ -271,13 +271,13 @@ internal static class VersionSwitch {
         Files.NoLinks(store.Helper);
         Directory.CreateDirectory(store.Helper);
         File.Copy(Process.GetCurrentProcess().MainModule.FileName,helper,true);
-#if OCEANBAY_PC_BIND
+        Files.NoLinks(Path.Combine(store.Helper,"oceanbay_pq.dll"));
         File.Copy(Path.Combine(Product.Base,"oceanbay_pq.dll"),Path.Combine(store.Helper,"oceanbay_pq.dll"),true);
-#endif
         var start = new ProcessStartInfo(helper,"--switch-version \"" + store.Install + "\" " + Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture) + " " + r.target) {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(helper) };
         start.EnvironmentVariables.Remove("OCEANBAY_UPDATE_TEST");
         Product.Isolate(start);
+        if (Product.ProfileDir != null) start.EnvironmentVariables["OCEANBAY_PROFILE_DIR"] = Product.ProfileDir;
         Process.Start(start).Dispose();
     }
     internal static int Helper(string expected,int launcher,string target) {

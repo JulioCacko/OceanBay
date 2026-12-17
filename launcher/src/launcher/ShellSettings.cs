@@ -464,6 +464,7 @@ internal sealed partial class Shell {
     void UpdatesSection(Panel panel) {
         var card = Card(panel,T("updates"),null);
         Row(card,T("installedVersion","v" + Product.Version),null);
+        Row(card,"GitHub Releases",null,Btn(T("checkStable"),delegate { CheckStable(true); }));
         KeptRow(card);
     }
 
@@ -513,7 +514,6 @@ internal sealed partial class Shell {
         Row(info,T("aboutEngine"),null,Value(EngineVersion));
         var links = Card(left,T("aboutCommunity"),null);
         var actions = Actions(links,4);
-        Add(actions,IconBtn(T("fluxerCommunity"),delegate { Open(Brand.Fluxer); },"Button",Brand.FluxerMark));
         Add(actions,Btn("OceanBay",delegate { Open(Brand.Site); },"Button",GlyphOf(0xE774)));
         HelpCard(left);
         var credits = Card(right,T("credits"),null);

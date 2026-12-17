@@ -13,6 +13,14 @@ internal static class EngineSwitches {
 
     internal static string PathIn(string engineFolder) { return Path.Combine(engineFolder,FileName); }
 
+    internal static void PreserveTextureDetail(ProcessStartInfo start,string console) {
+        // The Series X default must honor the selected mip level under pressure.
+        // Leave the player's texture choice and explicit adaptive override intact.
+        const string key = "OCEANBAY_SMALL_PROFILE";
+        if (console != "series-s" && String.IsNullOrEmpty(start.EnvironmentVariables[key]))
+            start.EnvironmentVariables[key] = "0";
+    }
+
     internal static List<string> Parse(string text,List<string> refused) {
         var names = new List<string>();
         if (String.IsNullOrEmpty(text)) return names;

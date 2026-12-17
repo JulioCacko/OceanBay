@@ -102,7 +102,10 @@ def build(out, version):
     resource = resource.replace("@ICON@", str(icon).replace("\\", "\\\\"))
     (out / "launcher.rc").write_text(resource, encoding="ascii")
     subprocess.run([rc, "/nologo", "/fo", out / "launcher.res", out / "launcher.rc"], check=True)
-    dest = out.parents[2] / "oceanbay-desktop.exe"
+    # Cargo supports both build/<crate>-<hash>/out and build/<crate>/<hash>/out.
+    build_root = next((p for p in out.parents if p.name == "build"), None)
+    profile = build_root.parent if build_root else out.parents[2]
+    dest = profile / "oceanbay-desktop.exe"
     assemblies = ["System.Core", "System.Numerics", "System.Xml.Linq", "System.Web.Extensions", "System.IO.Compression",
                   "System.Windows.Forms", "WPF/PresentationCore", "WPF/PresentationFramework", "WPF/WindowsBase", "System.Xaml", "System.Management",
                   "System.Security", "System.Net.Http"]
@@ -130,6 +133,7 @@ def build(out, version):
     check_us_english(src / "locales/en.json", src / "locales/ux-en.json", src / "locales/agents-en.json", src / "menu/menu-en.json",
                      src.parent / "setup/locales/setup-en.json")
     resources.append(tokens)
+    resources.append(src / "release-key.txt")
     sources = [*src.parent.rglob("*.rs"), *src.glob("*.cs")]
     switches = {key for path in sources for key in re.findall(
         rb"\bOCEANBAY_[A-Z][A-Z0-9_]+\b", path.read_bytes()

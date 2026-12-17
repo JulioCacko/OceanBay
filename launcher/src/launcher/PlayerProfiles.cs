@@ -55,6 +55,7 @@ internal static class PlayerProfiles {
         if (x == null || x.id == null || !IdShape.IsMatch(x.id) || kept.Any(k => k.id == x.id) || x.name == null || Presets.Clean(x.name) != x.name ||
             !Kinds.Contains(x.kind) || (x.kind == Start) != (x.point != null) || (x.point != null && !StartPoints.ValidId(x.point)) ||
             (x.preset != null && Presets.Clean(x.preset) != x.preset) || x.created < 0) return false;
+        if (Product.Portable) x.folder = Path.Combine(Root(p),x.id);
         string checkedPath = x.folder;
         try {
             if (FolderPath.Enabled) {

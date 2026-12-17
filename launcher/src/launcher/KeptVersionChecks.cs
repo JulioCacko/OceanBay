@@ -209,7 +209,8 @@ internal static class KeptVersionChecks {
         Need(suite,record.state == "staged" && record.from == f.Current,"the update prepared");
         Need(suite,!KeptVersion.Enabled || KeptVersion.Channel(Path.Combine(f.Store.Folder(tag),KeptVersion.StagedName),Newer) != null,
             "the release's channel file beside its download");
-        string outcome = Updater.Run(f.Store,record.tag,0,folder => { Updater.Confirm(f.Store,Newer); return f.Run("/c ping -n 2 127.0.0.1 >nul"); },TimeSpan.FromSeconds(30));
+        string outcome = Updater.Run(f.Store,record.tag,0,folder => { Updater.Confirm(f.Store,Newer); return f.Run("/c ping -n 2 127.0.0.1 >nul"); },TimeSpan.FromSeconds(30),
+            (store,r) => UpdateManifest.OpenKept(File.ReadAllText(Path.Combine(store.Folder(r.tag),KeptVersion.StagedName)),Newer));
         Need(suite,outcome == "confirmed","the update confirmed: " + outcome);
         return record.backup;
     }

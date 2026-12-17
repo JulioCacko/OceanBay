@@ -1012,6 +1012,11 @@ internal static class Checks {
         }
     }
     static void CacheKeyTable() {
+        var reported = new GameEntry { shaders = "ready", shaderBuild = "build-a", shaderCache = "k1" };
+        Check(CliInfo.StaleEngine(reported,new Product.Receipt { patched_tree = "build-b" }));
+        Check(!CliInfo.StaleEngine(reported,new Product.Receipt { patched_tree = "build-b", cache_digest = "k1" }));
+        Check(CliInfo.StaleEngine(reported,new Product.Receipt { patched_tree = "build-a", cache_digest = "k2" }));
+        Check(reported.shaders == "ready");
         Check(!Shell.EngineOutdated("k1","build-a","k1","build-b"));
         Check(Shell.EngineOutdated("k1","build-a","k2","build-a"));
         Check(!Shell.EngineOutdated(null,"build-a","k2","build-b"));
@@ -4610,6 +4615,9 @@ internal static class Checks {
             case "updatesHybrid":
                 KvsigChecks.UpdatesHybrid(root);
                 break;
+            case "stableFeed":
+                StableFeedChecks.Run(root);
+                break;
             case "recorded":
                 RecordedChecks(root);
                 break;
@@ -4906,6 +4914,25 @@ internal static class Checks {
                 break;
             case "settingsContract":
                 SettingsContractChecks.Run(root);
+                break;
+            case "portableStorage":
+                if (!Product.Portable) throw new InvalidOperationException("portable marker missing");
+                string portableHome = App.RoamingHome;
+                string expected = Path.GetFullPath(Path.Combine(Product.Base,"..","PlayerData"));
+                string local = Path.Combine(expected,"Local","OceanBay");
+                if (portableHome != Path.Combine(expected,"Roaming","OceanBay"))
+                    throw new InvalidOperationException("portable settings escaped");
+                var portable = Preferences.Load(portableHome);
+                if (portable.ActiveCache != Path.Combine(local,"cache") || portable.data != Path.Combine(local,"data"))
+                    throw new InvalidOperationException("portable folders escaped");
+                if (portable.profiles.Count == 0) {
+                    portable.profiles.Add(new PlayerProfile { id = "0123456789ab", name = "Portable",
+                        kind = PlayerProfiles.Player, folder = Path.Combine(root,"old") });
+                    portable.profile = "0123456789ab";
+                }
+                portable.Write(portableHome);
+                if (portable.ActiveData != Path.Combine(local,"profiles","0123456789ab","data"))
+                    throw new InvalidOperationException("portable profile escaped");
                 break;
             case "oceanBaySettings":
                 OceanBaySettingsChecks.Run(root);

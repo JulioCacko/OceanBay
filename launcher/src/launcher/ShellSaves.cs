@@ -137,6 +137,67 @@ internal sealed partial class Shell {
         },true);
     }
 
+    bool findingSaves;
+    async void DiscoverSaves() {
+        if (findingSaves || prefs.migrationChecked || !IsVisible || working || SavesHeld() ||
+            prefs.library.Count == 0 || overlay == null || !layout.IsEnabled) return;
+        findingSaves = true;
+        try {
+            var game = current ?? prefs.library[0];
+            string destination = prefs.ActiveData;
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string app = Product.Portable ? Path.GetDirectoryName(Files.Full(Product.Base)) : Product.Base;
+            string gameFolder = Path.GetDirectoryName(game.path);
+            var choices = await Task.Run(() => {
+                if (Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())
+                    return new List<ProfileDiscovery>();
+                return ProfileDiscovery.Find(ProfileDiscovery.Roots(local,app,gameFolder),destination,"7952987A");
+            });
+            if (!IsVisible || working || SavesHeld() || !layout.IsEnabled ||
+                !Files.Names.Equals(destination,prefs.ActiveData) || !prefs.library.Contains(game)) return;
+            prefs.migrationChecked = true;
+            Persist();
+            if (choices.Count == 0) return;
+            Action<ProfileDiscovery> select = choice => {
+                if (SavesHeld() || working || !Files.Names.Equals(destination,prefs.ActiveData)) return;
+                SavesStep(() => {
+                    var plan = SaveFiles.Plan(new[]{choice.Folder},true,destination);
+                    string ini = Path.Combine(choice.Folder,"settings.ini");
+                    if (File.Exists(ini)) plan.Settings = OceanBaySettings.Read(ini);
+                    return plan;
+                }, result => ConfirmImport((SaveImport)result,game));
+            };
+            if (choices.Count == 1) { select(choices[0]); return; }
+            var shade = new Grid { Background = P("Shade") };
+            StackPanel stack;
+            var card = FloatingCard(560,"Accent",out stack);
+            stack.Children.Add(Heading(T("saveChooseProfile"),18,P("Ink")));
+            var list = new ListBox { MaxHeight = 320, Margin = new Thickness(0,14,0,14) };
+            foreach (var choice in choices)
+                list.Items.Add(new ListBoxItem { Content = new TextBlock {
+                    Text = choice.Latest.ToLocalTime().ToString("g",locale.Culture) + Environment.NewLine + choice.Folder,
+                    TextWrapping = TextWrapping.Wrap, MaxWidth = 460 } });
+            stack.Children.Add(list);
+            Action close = () => { overlay.Children.Remove(shade); layout.IsEnabled = !Locked; };
+            var actions = new StackPanel { Orientation = Orientation.Horizontal };
+            actions.Children.Add(Btn(T("cancel"),close));
+            var import = Btn(T("import"),delegate {
+                if (list.SelectedIndex < 0) return;
+                close(); select(choices[list.SelectedIndex]);
+            },"Primary");
+            import.IsEnabled = false;
+            list.SelectionChanged += delegate { import.IsEnabled = list.SelectedIndex >= 0; };
+            actions.Children.Add(import);
+            stack.Children.Add(actions);
+            shade.Children.Add(card);
+            layout.IsEnabled = false;
+            overlay.Children.Add(shade);
+            list.Focus();
+        } catch (Exception ex) {
+            if (!Diagnostics.Unavailable(ex) && !(ex is Problem || ex is ArgumentException)) throw;
+            Toast(T("saveRefused"),locale.Error(ex),"error");
+        } finally { findingSaves = false; }
+    }
     void ImportSaves(bool folder) {
         if (demo) return;
         if (SavesHeld()) throw new Problem("savesHeld");
@@ -167,14 +228,26 @@ internal sealed partial class Shell {
         string data = prefs.ActiveData;
         SavesStep(() => SaveFiles.Plan(picked,folder,data),plan => ConfirmImport((SaveImport)plan));
     }
-    void ConfirmImport(SaveImport plan) {
+    void ConfirmImport(SaveImport plan,GameEntry migrationGame = null) {
+        if (plan.BadAchievements) {
+            Ask(T("saveBadAchievements"),T("saveProgressWarning"),T("saveWithoutAchievements"),delegate {
+                plan.BadAchievements = false;
+                ConfirmImport(plan,migrationGame);
+            },true,plan.Discard);
+            return;
+        }
         if (plan.Count == 0) { plan.Discard(); Toast(T("saveImportedSame"),null,"info"); return; }
         int n = plan.Slots.Count;
         string done = n == 1 ? T("saveImportedOne",plan.Slots[0].Key.Label) : n > 1 ? T("saveImportedMany",n) : T("saveImportedData");
         string data = prefs.ActiveData;
         Action go = delegate {
             if (SavesHeld()) { plan.Discard(); throw new Problem("savesHeld"); }
-            Work(() => Task.Run(() => SaveFiles.Apply(plan,data,history,BuildId,prefs,EngineRuns)),T("busy"),plan.Discard,null,done);
+            string settingsHome = migrationGame != null && plan.Settings != null && plan.Settings.Count > 0
+                ? TitleHome(migrationGame) : null;
+            Work(() => Task.Run(() => {
+                SaveFiles.Apply(plan,data,history,BuildId,prefs,EngineRuns);
+                if (settingsHome != null) OceanBaySettings.Apply(settingsHome,plan.Settings);
+            }),T("busy"),plan.Discard,null,done);
         };
         if (plan.Replaced.Count == 0) { go(); return; }
         string title = plan.Replaced.Count == 1 ? T("saveReplaceOne",plan.Replaced[0]) : T("saveReplaceMany",plan.Replaced.Count);

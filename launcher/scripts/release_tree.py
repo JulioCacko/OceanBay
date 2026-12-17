@@ -67,9 +67,9 @@ def cmd_tree(args):
 
 def write_file_list(tree):
     tree = Path(tree)
-    names = [n for n in tree_files(tree) if n != FILE_LIST]
+    names = sorted(n for n in tree_files(tree) if n != FILE_LIST)
     (tree / FILE_LIST).write_text(
-        json.dumps({"format": 1, "files": names}, indent=1) + "\n", encoding="utf-8"
+        json.dumps({"format": 1, "files": names}, indent=1) + "\n", encoding="utf-8", newline="\n"
     )
 
 

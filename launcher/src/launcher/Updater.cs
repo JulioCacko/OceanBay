@@ -89,10 +89,12 @@ internal static class Updater {
         return Files.Tree(folder).Where(File.Exists).Select(f => Path.GetFullPath(f).Substring(root.Length));
     }
 
-    internal static void Apply(UpdateRecord r,UpdateStore store) {
+    internal static void Apply(UpdateRecord r,UpdateStore store,UpdateManifest manifest = null) {
         store.Require(r);
         if (r.Legacy || r.installer != null || store.Ready(r.tag) == null) throw new Problem("updatePackage");
         var files = Relative(r.staged).Where(f => !Files.Names.Equals(f,UpdateStore.Marker)).ToList();
+        if (manifest != null) StableFeed.VerifyFiles(r.staged,manifest,files.ToArray(),r.install);
+        foreach (var name in files.Concat(r.removed)) Files.NoLinks(Path.Combine(r.install,name));
         if (files.Any(f => !UpdateManifest.SafePath(f.Replace('\\','/')))) throw new Problem("updatePackage");
         r.replaced = files.Where(f => File.Exists(Path.Combine(r.install,f))).ToList();
         r.added = files.Where(f => !File.Exists(Path.Combine(r.install,f))).ToList();
@@ -109,6 +111,7 @@ internal static class Updater {
             Directory.CreateDirectory(Path.GetDirectoryName(target));
             Retry(f,() => File.Copy(Path.Combine(r.staged,f),target,true));
         }
+        if (manifest != null) StableFeed.VerifyFiles(r.install,manifest,files.ToArray(),r.install);
         r.state = "applied"; store.Save(r);
     }
     internal static void Rollback(UpdateRecord r,UpdateStore store,string reason) {
@@ -155,7 +158,8 @@ internal static class Updater {
         try { using (var p = Process.GetProcessById(pid)) return !p.HasExited; } catch (ArgumentException) { return false; } catch (InvalidOperationException) { return false; }
     }
 
-    internal static string Run(UpdateStore store,string tag,int launcher,Func<string,Process> start,TimeSpan confirm) {
+    internal static string Run(UpdateStore store,string tag,int launcher,Func<string,Process> start,TimeSpan confirm,
+        Func<UpdateStore,UpdateRecord,UpdateManifest> verify = null) {
         if (store.Ready(tag) == null) return "nothing";
         WaitExit(launcher,TimeSpan.FromSeconds(60));
         var r = store.Ready(tag);
@@ -164,9 +168,14 @@ internal static class Updater {
         string main = Path.Combine(r.install,"OceanBay.exe");
         var until = DateTime.UtcNow.AddSeconds(30);
         while (!Free(main) && DateTime.UtcNow < until) Thread.Sleep(200);
-        try { Apply(r,store); }
+        try { Apply(r,store,(verify ?? StableFeed.VerifyPlan)(store,r)); }
         catch (Exception e) {
-            if (!(e is IOException || e is UnauthorizedAccessException)) throw;
+            if (!(e is IOException || e is UnauthorizedAccessException || e is Problem)) throw;
+            if (r.state == "staged") {
+                r.state = "rolledback"; r.reason = "verification"; store.Save(r);
+                Restart(start,r.install);
+                return "rolledback";
+            }
             var locked = e as LockedFile;
             string reason = locked != null ? "locked:" + locked.File : "apply: " + Files.Reason(e);
             try { Rollback(r,store,reason); }

@@ -1,9 +1,17 @@
 # Rewrite release status
 
-This staged foundation is not a release candidate. It contains OceanBay source
-and must not be distributed as an OceanBay release yet.
+On 17 December 2026 the owner authorized shipping the current implementation
+as stable OceanBay 0.3.1. That instruction supersedes the earlier publication
+hold below. The performance, stability and platform gaps remain open and are
+disclosed in the release notes. No claim of stable native-1440p 30 FPS is made.
 
-Remaining release gates:
+The release uses the preceding engine build
+`2a3578022f55a6dd794b3e404f7b31dcf41ddd80863a6d4de5870616b8676b58`.
+The unverified whole-heap cleanup change was withdrawn from release source.
+Launcher and overlay use OceanBay identity. Original copyright notices and
+prior installation names needed for migration are retained.
+
+Outstanding validation from the original release plan:
 
 - Review remaining OceanBay product names and upstream guides. The launcher,
   engine, installer, application-data paths, and installer identity have been
@@ -12,17 +20,45 @@ Remaining release gates:
 - Validate the MVFG and DittoSR integrations against actual gameplay and the
   DittoSR runtime. MVFG shader compilation and generator selection pass; visual
   quality, frame pacing, and GPU resource lifetime remain unverified.
-- Exercise settings migration with real OceanBay profiles. The importer is
-  covered by a synthetic source, preservation, and backup test.
+- Exercise automatic and manual migration from OceanBay, Kelvaroq, Clancy,
+  and larp-more-better. Preserve originals. If existing achievements are
+  corrupt or incompatible, explain the problem and wait for explicit approval
+  to import saves without achievements. Verify cancellation writes nothing.
 - Validate Windows and Linux/Proton launcher, gameplay, saves, and supported
   graphics modes on real systems. Linux hardware is not currently available.
-- Compare matched OceanBay scenes, performance, and a clean one-hour gameplay
-  session on each platform against the agreed release criteria.
-- Build and inspect both packages, verify their included licenses, and publish
-  only after every gate passes.
+- Compare matched scenes against Kelvaroq on the same PC using the
+  [Series X visual checks](CONSOLE-REFERENCE.md). Measure performance
+  and a clean one-hour gameplay session on each platform against the agreed
+  release criteria.
+- Independently test and sign the Windows x64 installer, portable Windows ZIP,
+  and Linux/Proton distribution. Each needs three complete benchmark runs,
+  a clean one-hour session, migration, achievements, overlay, updates and
+  both rollback paths. Verify ZIP relocation preserves local player data.
+  Hold all publication until a trusted tester passes the private Proton build
+  on Linux and both Windows packages pass. Publish the stable v0.3.1 tag only
+  after checking the packages, licenses and signed update manifest.
 
-Existing OceanBay self-update and packaging configuration have not been adapted
-for OceanBay's own update service and signing keys. Do not publish packages or
-use update flows until they are reviewed. The renamed package and installer
-scripts passed basic checks, but a complete distribution has not been built or
-tested.
+The desktop launches the Rust CLI to fetch stable.json from GitHub Releases.
+The launcher embeds OceanBay's hybrid public key. The release script stores
+the private key outside the repository under Windows user encryption.
+Startup checks offer manual installation. The helper verifies the signed
+file list before replacement and checks the installed bytes before restart.
+Exercise the full flow with signed packages, including damaged downloads,
+rejected versions, failed startup and manual rollback, before publication.
+Publication status is recorded on the GitHub release.
+
+The [untouched baseline](BASELINE-031.md) missed the city performance target.
+The private development build still needs a matched three-run comparison.
+
+## Known verification gaps
+
+- The pinned Virage benchmark DLL still exports an upstream callback name.
+  Use the original DLL for the private comparison. Verify a compatible
+  rebranded dependency and its distribution terms before public packaging.
+- The achievement table contains 55 rows, one confirmed service ID and
+  27 scores. Preserve unknown IDs without assigning them by row number.
+  Verify the remaining mappings and localized metadata before claiming parity.
+- The source snapshot references missing storage test modules in unit-test
+  builds. The separate `achievement_progress` integration suite exercises
+  progress persistence, malformed input and profile isolation. Restore the
+  missing test sources before claiming full engine test coverage.

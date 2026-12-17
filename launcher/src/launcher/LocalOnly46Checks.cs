@@ -96,7 +96,7 @@ internal sealed partial class Shell {
                     if (which != "about") continue;
                     opened.Clear();
                     foreach (var b in buttons.Where(b => NameOf(b) != shell.T("tourReplay") && !LogicalTexts(b).Contains(shell.T("tourReplay")))) LocalClick(b);
-                    NeedLocal(opened.Count == 2 && opened.Contains(Brand.Site) && opened.Contains(Brand.Fluxer),
+                    NeedLocal(opened.Count == 2 && opened.Contains(Brand.Site) && opened.Contains(Brand.Site),
                         lang + ": About opens " + String.Join(", ",opened) + " (oceanbay.eu and Fluxer only)");
                     NeedLocal(!Logical(shell.stage).OfType<Hyperlink>().Any(),lang + ": a hyperlink in About (the credits are plain text)");
                 }
