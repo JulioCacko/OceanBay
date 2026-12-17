@@ -7,7 +7,9 @@ This update combines the earlier OceanBay game-focused layout with the newer
 runtime, graphics controls, preparation, migration, diagnostics and updater.
 Previews contain installed title only and read its artwork from the installed package.
 Mona Sans, rounded panels and the approved OceanBay Baylink mark complete the identity
-update. See [the design notes](OCEANBAY-IDENTITY.md).
+update. The owner-supplied achievement sound is connected to committed local
+unlocks with a saved on/off setting. See [the design notes](OCEANBAY-IDENTITY.md)
+and [achievement and animation verification](ACHIEVEMENTS-ANIMATION-032.md).
 
 Gameplay performance, one-hour stability, complete achievement parity and
 Linux/Proton gameplay validation remain outstanding. The 0.3.1 benchmark

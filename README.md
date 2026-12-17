@@ -161,3 +161,12 @@ OceanBay builds on Kelvaroq 0.3.1-test.46, inherited upstream projects,
 Clancy frame-generation work and the credited benchmark, components, fonts
 and design references. See [the complete project credits](CREDITS.md),
 [NOTICE](NOTICE) and [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Achievement and animation verification
+
+Local progress and the supplied optional unlock sound are implemented. The
+achievement gallery, picture notifications and gamerscore presentation remain
+incomplete; 54 of 55 reference catalog entries lack mapped game IDs.
+See [the test report and screenshots](docs/rewrite/ACHIEVEMENTS-ANIMATION-032.md)
+for ledger, migration, sound, motion and asset-audit results. No real player
+achievements were changed by the fixture tests.
