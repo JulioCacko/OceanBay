@@ -62,6 +62,17 @@ The launcher detects compatible previous profiles and supports manual folder
 selection. Multiple differing profiles require a selection. Originals remain
 preserved. Read the [migration guide](docs/rewrite/MIGRATION.md) before importing.
 
+## Game screenshots
+
+These unedited 1920×1080 captures show the Downtown benchmark running in
+OceanBay on 17 December 2026. The run used the released engine, Series X
+settings, native 1440p output, full textures and frame generation off.
+The benchmark saves reduced-size JPEG images. These are not 4K evidence
+captures and do not establish gameplay stability.
+
+| Downtown, daytime | Downtown, nighttime |
+| --- | --- |
+
 ## Launcher screenshots
 
 These screenshots were captured from the released 0.3.1 executable using its
