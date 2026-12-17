@@ -247,18 +247,22 @@ internal static class SetupApp {
     static int Frames(string directory) {
         Motion.Still = true;
         var app = new Application();
-        var payload = new Payload { version = "0.2.2", installed_bytes = 1843L << 20 };
+        string version = Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute),false)
+            .Cast<AssemblyInformationalVersionAttribute>().Single().InformationalVersion;
+        string language = (Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_LANGS") ?? "en").Split(',')[0];
+        if (!SetupText.Codes.Contains(language)) language = "en";
+        var payload = new Payload { version = version, installed_bytes = 1843L << 20 };
         Directory.CreateDirectory(directory);
-        var window = new SetupWindow("fr",payload,null,false,true,true);
+        var window = new SetupWindow(language,payload,null,false,true,true);
         Action<double> at;
         var intro = window.IntroScene(out at);
         intro.Resources.MergedDictionaries.Add(window.Resources);
         at(0); Save(intro,Path.Combine(directory,"intro-000.png"));
         for (int i = 0; i <= 52; i++) { at(i / 20.0); Save(intro,Path.Combine(directory,"intro-" + i.ToString("000") + ".png")); }
         for (int i = 0; i <= 60; i++) {
-            var w = new SetupWindow("fr",payload,null,false,true,true);
+            var w = new SetupWindow(language,payload,null,false,true,true);
             w.SamplePose = -30 + i * 6; 
-            w.ShowSample("progress",""); w.SampleDone = (long)(1840 * Math.Min(1.0,i / 60.0)); w.ShowSample("progress-frame","fr");
+            w.ShowSample("progress",""); w.SampleDone = (long)(1840 * Math.Min(1.0,i / 60.0)); w.ShowSample("progress-frame",language);
             w.Content = null;
             var root = (System.Windows.Controls.Panel)w.Root; root.Resources.MergedDictionaries.Add(w.Resources);
             Save(root,Path.Combine(directory,"progress-" + i.ToString("000") + ".png"));

@@ -1888,5 +1888,5 @@
   "designCredit": "设计与字体：Mona Sans、JetBrains Mono、Silkscreen、Lucide、UI Layouts、SmoothUI、Pattern Craft、Flexoki 和 logo-design-skill。",
   "creditsFiles": "完整项目与作者名单：请参阅下方的 CREDITS.md、NOTICE 和 THIRD_PARTY.md。",
   "achievementSound": "成就音效",
-  "achievementSoundHint": "解锁新的本地成就后播放所选音效。下次启动时生效。"
+  "achievementSoundHint": "解锁新的本地成就时播放音效。下次启动时生效。"
 }

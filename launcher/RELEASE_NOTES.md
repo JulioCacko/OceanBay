@@ -40,6 +40,9 @@ has not been achieved. A prior 0.3.1 Downtown control configured for native
 0.3.2 benchmark or a qualifying 4K Lab result. GPU device-removal failures
 remain unresolved. Complete update/rollback, one-hour stability,
 achievement parity and Linux/Proton gameplay validation remain outstanding.
+The achievement gallery and picture/gamerscore notifications are not connected;
+54 of 55 reference catalog entries still lack mapped game IDs. Progress and
+unlock sound tests do not validate every in-game achievement.
 
 UI screenshots show configuration examples. They do not demonstrate measured
 gameplay performance. Game files and player data are not included.

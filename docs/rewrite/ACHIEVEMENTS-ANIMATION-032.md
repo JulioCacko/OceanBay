@@ -34,7 +34,7 @@ files require a choice, preserve originals, and do not silently replace progress
 ## Animations
 
 The oceanBayMotion suite exercises real WPF animation clocks with an off-screen
-window. Entry opacity advanced 0.000 → 0.816 → 1.000; pulse stayed within bounds;
+window. Entry opacity advanced 0.000 → 0.861 → 1.000 in the final run; pulse stayed within bounds;
 hold stopped animation, visible resume restarted it, and static mode applied the
 final state immediately. Motion helpers now also respect Windows' client-area
 animation setting. The installer skips its intro when animations are disabled.
@@ -65,3 +65,7 @@ six reported issues were intentionally left standing.
 0.3.2 remains a draft while requested verification and new audio packaging are
 completed. Gameplay performance, full achievement presentation, one-hour stability
 and Linux/Proton validation remain open; see RELEASE-STATUS.md and release notes.
+
+[Motion overview](../images/0.3.2/verification/motion-overview.png) · [Installer frame samples](../images/0.3.2/verification/installer-frames.png) · [Sound setting](../images/0.3.2/verification/achievement-sound-setting.png)
+
+Installer frame export produced 114 images using the current 0.3.2 version and selected capture language. These sample renders check branding and progress states; WPF clock tests separately check live motion.

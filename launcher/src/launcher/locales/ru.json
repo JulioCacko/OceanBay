@@ -1888,5 +1888,5 @@
   "designCredit": "Дизайн и шрифты: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki и logo-design-skill.",
   "creditsFiles": "Полный список проектов и авторов: CREDITS.md, NOTICE и THIRD_PARTY.md ниже.",
   "achievementSound": "Звук достижений",
-  "achievementSoundHint": "Воспроизводить выбранный звук при новом локальном достижении. Со следующего запуска."
+  "achievementSoundHint": "Звук для новых локальных достижений. Со следующего запуска."
 }

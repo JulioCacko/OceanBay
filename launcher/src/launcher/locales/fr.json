@@ -1888,5 +1888,5 @@
   "designCredit": "Design et polices : Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki et logo-design-skill.",
   "creditsFiles": "Crédits complets des projets et auteurs : CREDITS.md, NOTICE et THIRD_PARTY.md ci-dessous.",
   "achievementSound": "Son des succès",
-  "achievementSoundHint": "Jouer le son choisi après un nouveau succès local. Prend effet au prochain lancement."
+  "achievementSoundHint": "Jouer un son pour les nouveaux succès locaux. Au prochain lancement."
 }

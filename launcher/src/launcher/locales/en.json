@@ -1888,5 +1888,5 @@
   "designCredit": "Design and type: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki and logo-design-skill.",
   "creditsFiles": "Full project and author credits: CREDITS.md, NOTICE and THIRD_PARTY.md below.",
   "achievementSound": "Achievement sound",
-  "achievementSoundHint": "Play the selected sound after a new local unlock. Applies next launch."
+  "achievementSoundHint": "Play a sound for new local achievements. Applies next launch."
 }

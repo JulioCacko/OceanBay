@@ -1888,5 +1888,5 @@
   "designCredit": "Design und Schriften: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki und logo-design-skill.",
   "creditsFiles": "Vollständige Projekt- und Autorenangaben: CREDITS.md, NOTICE und THIRD_PARTY.md unten.",
   "achievementSound": "Erfolgston",
-  "achievementSoundHint": "Den gewählten Ton bei einem neuen lokalen Erfolg abspielen. Gilt ab dem nächsten Start."
+  "achievementSoundHint": "Ton für neue lokale Erfolge abspielen. Gilt ab dem nächsten Start."
 }
