@@ -258,6 +258,7 @@ internal sealed class Preferences {
     public string startPage { get; set; }
     public string whilePlaying { get; set; }
     public bool stayOpenWhilePlaying { get; set; }
+    public bool? achievementSound { get; set; }
     public string console { get; set; }
     public string goal { get; set; }
     public string channel { get; set; }

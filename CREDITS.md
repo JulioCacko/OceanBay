@@ -122,6 +122,13 @@ states that no code from this reference group remains in the foundation.
   — identity design workflow. Baylink is original OceanBay vector artwork;
   reference-library logos are not distributed as OceanBay assets.
 
+## Achievement notification sound
+
+Julio Cacko supplied `achievement-mp3-sound.mp3` for OceanBay. The original is
+retained as `assets/achievements/unlock.mp3`; native playback uses a PCM WAV
+conversion with no gain adjustment or audio effects. Source hashes and
+conversion details are in `assets/achievements/sound-source.json`.
+
 ## Embedded and distributed components
 
 | Component | Licence | Text |

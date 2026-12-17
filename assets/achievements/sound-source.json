@@ -1,0 +1,7 @@
+{
+  "source": "achievement-mp3-sound.mp3",
+  "supplied_by": "Julio Cacko",
+  "mp3_sha256": "8351405c9597e1c4c37f42c524d501712e941c03091db4ed84e74490924236b2",
+  "wav_sha256": "1c625d8d7cf4c3f301039c6405324f418df5cc69f50a2f88a722ea7a7c789f06",
+  "conversion": "PCM s16le, 44100 Hz, stereo; no audio effects or volume adjustment"
+}

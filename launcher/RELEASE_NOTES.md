@@ -4,6 +4,10 @@ OceanBay 0.3.2 combines the earlier OceanBay game-focused layout with the
 newer launcher and runtime.
 
 - installed title is the only title shown in public previews.
+- The achievement sound supplied by Julio Cacko plays for newly committed
+  local unlock batches, using a bounded worker without blocking the game.
+  A saved on/off setting applies on the next game launch. Duplicate progress
+  and failed writes do not replay the sound.
 - Credits name Julio Cacko and OceanBay contributors first, followed by the
   foundation, integrations, benchmark, type and design projects. CREDITS.md
   preserves the full project index and original attribution references.

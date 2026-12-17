@@ -9,6 +9,14 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[path = "achievements/sound.rs"]
+mod sound;
+
+#[cfg(test)]
+pub fn sound_test_count() -> usize {
+    sound::TEST_COUNT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 type Progress = BTreeMap<String, (u8, u64)>;
 const LIMIT: usize = 65536;
 static WRITER: Mutex<()> = Mutex::new(());
@@ -127,8 +135,9 @@ pub fn observe(body: &[u8]) {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();
-    if let Err(err) = record(&path, changes, now) {
-        tracing::warn!(kind = ?err.kind(), "could not save achievement progress");
+    match record(&path, changes, now) {
+        Ok(unlocked) => sound::unlocked(!unlocked.is_empty()),
+        Err(err) => tracing::warn!(kind = ?err.kind(), "could not save achievement progress"),
     }
 }
 

@@ -4636,6 +4636,12 @@ internal static class Checks {
             case "oceanBayLayout":
                 Shell.OceanBayLayoutChecks(home);
                 break;
+            case "oceanBayMotion":
+                Shell.OceanBayMotionChecks();
+                break;
+            case "achievementSound":
+                AchievementSoundChecks.Run(home);
+                break;
             case "cacheOld":
                 CacheOldChecks();
                 break;

@@ -226,7 +226,12 @@ internal static class Product {
         ApplyCardDiagnostics(start,p,CleanEngineEnvironment);
         if (EngineSwitchesForGames) EngineSwitches.ForGame(start,engineFolder);
     }
+    internal static void ConfigureAchievementSound(ProcessStartInfo start,Preferences p) {
+        if (p.achievementSound.HasValue)
+            start.EnvironmentVariables["OCEANBAY_ACHIEVEMENT_SOUND"] = p.achievementSound.Value ? "1" : "0";
+    }
     internal static void Configure(ProcessStartInfo start,Installation game,Preferences p,Locale locale,bool dark,Hardware hardware = null,string console = null) {
+        ConfigureAchievementSound(start,p);
         ProfileRule.Apply(start,hardware,p);
         EngineSwitches.PreserveTextureDetail(start,console);
         if (!AslrPolicy.Force) start.EnvironmentVariables[AslrPolicy.Switch] = "0";

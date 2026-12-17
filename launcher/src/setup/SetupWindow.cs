@@ -233,6 +233,7 @@ internal sealed partial class SetupWindow : Window {
     void AddButton(StackPanel buttons,Button b) { b.Margin = new Thickness(10,0,0,0); buttons.Children.Add(b); }
 
     void Intro() {
+        if (Motion.Disabled) return;
         var intro = new Grid { Background = new SolidColorBrush(pal["Scrim"]) };
         var glow = new Ellipse { Width = 520, Height = 520, Opacity = 0, IsHitTestVisible = false };
         var halo = new RadialGradientBrush();

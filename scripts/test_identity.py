@@ -2,6 +2,7 @@ import json
 import hashlib
 from pathlib import Path
 import unittest
+import wave
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +15,16 @@ def luminance(value):
 
 
 class IdentityTests(unittest.TestCase):
+    def test_selected_achievement_sound_matches_source(self):
+        folder = ROOT / "assets/achievements"
+        source = json.loads((folder / "sound-source.json").read_bytes())
+        for extension in ("mp3", "wav"):
+            self.assertEqual(hashlib.sha256((folder / ("unlock." + extension)).read_bytes()).hexdigest(),
+                             source[extension + "_sha256"])
+        with wave.open(str(folder / "unlock.wav"), "rb") as audio:
+            self.assertEqual((audio.getnchannels(), audio.getsampwidth(), audio.getframerate()), (2, 2, 44100))
+            self.assertGreater(audio.getnframes(), 0)
+
     def test_approved_logo_runtime_assets_match(self):
         source = json.loads((ROOT / "docs/rewrite/design-sources.json").read_bytes())["baylink"]
         for name, key in (("assets/brand/oceanbay-symbol.svg", "symbol_sha256"),

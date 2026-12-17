@@ -47,11 +47,12 @@ internal sealed class Palette {
 
 internal static class Motion {
     internal static bool Still;
+    internal static bool Disabled { get { return Still || !SystemParameters.ClientAreaAnimation; } }
     internal static bool Held { get; private set; }
     sealed class Loop { internal WeakReference Target, Owner; internal DependencyProperty Property; internal AnimationTimeline Timeline; }
     static readonly List<Loop> loops = new List<Loop>();
     internal static void Endless(IAnimatable target,DependencyProperty property,AnimationTimeline timeline,Visual owner = null) {
-        if (Still) return;
+        if (Disabled) return;
         loops.RemoveAll(l => !l.Target.IsAlive);
         loops.Add(new Loop { Target = new WeakReference(target), Owner = owner == null ? null : new WeakReference(owner), Property = property, Timeline = timeline });
         if (!Held) target.BeginAnimation(property,timeline);
@@ -77,18 +78,18 @@ internal static class Motion {
     }
     static IEasingFunction Ease { get { return new SineEase { EasingMode = EasingMode.EaseOut }; } }
     internal static void To(IAnimatable target,DependencyProperty property,double to,int ms,int delay = 0) {
-        if (Still) { target.BeginAnimation(property,null); ((DependencyObject)target).SetValue(property,to); return; }
+        if (Disabled) { target.BeginAnimation(property,null); ((DependencyObject)target).SetValue(property,to); return; }
         var a = new DoubleAnimation(to,TimeSpan.FromMilliseconds(ms)) { EasingFunction = Ease, BeginTime = TimeSpan.FromMilliseconds(delay) };
         target.BeginAnimation(property,a);
     }
     internal static void Enter(FrameworkElement e,double rise,int delay = 0,int ms = 160) {
-        if (Still) return;
+        if (Disabled) return;
         e.RenderTransform = Transform.Identity; e.Opacity = 0;
         var fade = new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(ms)) { EasingFunction = Ease, BeginTime = TimeSpan.FromMilliseconds(delay) };
         e.BeginAnimation(UIElement.OpacityProperty,fade);
     }
     internal static void Slide(FrameworkElement e,double dx) {
-        if (Still) return;
+        if (Disabled) return;
         e.RenderTransform = Transform.Identity; e.Opacity = 0;
         e.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(160)) { EasingFunction = Ease });
     }

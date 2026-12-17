@@ -1886,5 +1886,7 @@
   "foundationCredit": "Base: Kelvaroq 0.3.1-test.46 y los colaboradores de los proyectos originales.",
   "integrationCredit": "Generación de fotogramas: Clancy, MVFG y DittoSR.",
   "designCredit": "Diseño y fuentes: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki y logo-design-skill.",
-  "creditsFiles": "Créditos completos de proyectos y autores: CREDITS.md, NOTICE y THIRD_PARTY.md abajo."
+  "creditsFiles": "Créditos completos de proyectos y autores: CREDITS.md, NOTICE y THIRD_PARTY.md abajo.",
+  "achievementSound": "Sonido de logros",
+  "achievementSoundHint": "Reproducir el sonido elegido tras un nuevo logro local. Se aplica al próximo inicio."
 }

@@ -108,6 +108,8 @@ internal sealed partial class Shell {
             i => { prefs.startPage = Preferences.StartPages[i]; Persist(); }));
         Row(start,T("minimizeWhilePlaying"),T("minimizeWhilePlayingHint"),Switch(T("minimizeWhilePlaying"),!prefs.stayOpenWhilePlaying,true,
             on => { prefs.stayOpenWhilePlaying = !on; if (!demo) Persist(); }));
+        Row(start,T("achievementSound"),T("achievementSoundHint"),Switch(T("achievementSound"),prefs.achievementSound != false,true,
+            on => { prefs.achievementSound = on; if (!demo) Persist(); }));
         PresenceCard(panel);
         ConsoleCard(panel);
     }

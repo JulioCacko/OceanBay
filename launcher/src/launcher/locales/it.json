@@ -1886,5 +1886,7 @@
   "foundationCredit": "Base: Kelvaroq 0.3.1-test.46 e i collaboratori dei progetti originali.",
   "integrationCredit": "Generazione dei fotogrammi: Clancy, MVFG e DittoSR.",
   "designCredit": "Design e caratteri: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki e logo-design-skill.",
-  "creditsFiles": "Crediti completi di progetti e autori: CREDITS.md, NOTICE e THIRD_PARTY.md qui sotto."
+  "creditsFiles": "Crediti completi di progetti e autori: CREDITS.md, NOTICE e THIRD_PARTY.md qui sotto.",
+  "achievementSound": "Suono degli obiettivi",
+  "achievementSoundHint": "Riproduci il suono scelto per un nuovo obiettivo locale. Si applica al prossimo avvio."
 }
