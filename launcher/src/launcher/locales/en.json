@@ -1873,5 +1873,13 @@
   "oceanBayImportSettings": "Import OceanBay settings",
   "oceanBayNoCompatible": "No compatible settings found.",
   "oceanBayImportConfirm": "Import {0} compatible settings? Existing graphics settings will be backed up.",
-  "oceanBayImportDone": "OceanBay settings imported."
+  "oceanBayImportDone": "OceanBay settings imported.",
+  "oceanTab0": "Game",
+  "oceanTab1": "Display",
+  "oceanTab2": "Quality",
+  "oceanTab3": "Controls",
+  "oceanTab4": "Advanced",
+  "oceanTab5": "Tools",
+  "oceanTab6": "OceanBay",
+  "oceanGameHelp": "Choose your installed title folder and console profile, prepare shaders, and launch the game. Saves and compatible settings can be imported through Tools."
 }

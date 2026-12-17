@@ -502,7 +502,7 @@ internal sealed partial class Shell : Window {
     string BuildText(string id) { return id == "unknown" ? T("unknown") : id.Substring(0,Math.Min(12,id.Length)); }
     string EngineVersion {
         get {
-            if (demo) return "kv4 · a8639551";
+            if (demo) return Demo.FocusedPreview ? Product.Version : "kv4 · a8639551";
             try {
                 string note = Path.Combine(Engine.Folder,"COMMIT.txt");
                 if (File.Exists(note)) {
@@ -668,6 +668,8 @@ internal sealed partial class Shell : Window {
         root = new Grid { Background = P("Base") }; Content = root;
         root.Children.Add(Ambient());
         layout = new Grid();
+        if (OceanBayLayout) BuildOceanBayLayout();
+        else {
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(248) });
         layout.ColumnDefinitions.Add(new ColumnDefinition());
         layout.Children.Add(Rail());
@@ -679,6 +681,7 @@ internal sealed partial class Shell : Window {
         var top = TopBar(); Grid.SetRow(top,1); main.Children.Add(top);
         stage = new Grid(); Grid.SetRow(stage,2); main.Children.Add(stage);
         layout.Children.Add(main);
+        }
         root.Children.Add(layout);
         overlay = new Grid(); root.Children.Add(overlay);
         toastHost = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
@@ -690,9 +693,9 @@ internal sealed partial class Shell : Window {
     UIElement Ambient() {
         var host = new Grid { IsHitTestVisible = false, ClipToBounds = true };
         if (dark) {
-            foreach (var glow in new[]{ Tuple.Create(Color.FromRgb(0x78,0xD8,0xD7),new Point(0.88,0.30),0.11,0.42,0.7),
-                                        Tuple.Create(Color.FromRgb(0x36,0x3F,0x6E),new Point(1.0,0.92),0.45,0.40,0.6),
-                                        Tuple.Create(Color.FromRgb(0x18,0x33,0x47),new Point(0.62,0.0),0.6,0.32,0.5) }) {
+            foreach (var glow in new[]{ Tuple.Create(pal["Teal"],new Point(0.88,0.30),0.11,0.42,0.7),
+                                        Tuple.Create(pal["Violet"],new Point(1.0,0.92),0.45,0.40,0.6),
+                                        Tuple.Create(pal["Deep"],new Point(0.62,0.0),0.6,0.32,0.5) }) {
                 var brush = new RadialGradientBrush { Center = glow.Item2, GradientOrigin = glow.Item2, RadiusX = glow.Item4, RadiusY = glow.Item5 };
                 brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * glow.Item3),glow.Item1.R,glow.Item1.G,glow.Item1.B),0));
                 brush.GradientStops.Add(new GradientStop(Color.FromArgb(0,glow.Item1.R,glow.Item1.G,glow.Item1.B),1));
@@ -852,7 +855,8 @@ internal sealed partial class Shell : Window {
         FrameworkElement content;
         if (page == "details" && (current == null || !prefs.library.Contains(current))) page = "library";
         try {
-            switch (page) {
+            if (OceanBayLayout && (page == "library" || page == "details")) content = OceanBayGamePage();
+            else switch (page) {
                 case "details": content = DetailsPage(current); break;
                 case "warmup": content = WarmupPage(); break;
                 case "settings": content = SettingsPage(); break;
@@ -864,6 +868,8 @@ internal sealed partial class Shell : Window {
             if (FailProbe != null && FailProbe("page:" + page)) throw new InvalidOperationException("self-test: the page " + page + " fails");
         } catch (Exception ex) { content = PageFailed("page " + page,ex); }
         stage.Children.Clear(); stage.Children.Add(content);
+        if (OceanBayLayout) OceanBaySelection();
+        if (OceanBayLayout && oceanPlayHost != null) oceanPlayHost.Child = PlayButton(prefs.library[0],true);
         if (animate) Motion.Enter(content,14);
     }
     void Keys(object sender,KeyEventArgs e) {
@@ -1434,7 +1440,7 @@ internal sealed partial class Shell : Window {
         Guard(CheckWindows);
         if (changed && !Locked) { RenderPage(false); RefreshRail(); }
     }
-    void RefreshRail() { if (layout != null) { layout.Children.RemoveAt(0); layout.Children.Insert(0,Rail()); } }
+    void RefreshRail() { if (OceanBayLayout) { if (oceanPlayHost != null) oceanPlayHost.Child = PlayButton(prefs.library[0],true); return; } if (layout != null) { layout.Children.RemoveAt(0); layout.Children.Insert(0,Rail()); } }
     Hardware CurrentHardware() {
         if (detecting != null && detecting.IsCompleted && !detecting.IsFaulted && detecting.Result != null) hardware = detecting.Result;
         return hardware;

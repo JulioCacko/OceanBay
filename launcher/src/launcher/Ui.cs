@@ -75,46 +75,36 @@ internal static class Motion {
             t.BeginAnimation(l.Property,l.Timeline);
         }
     }
-    static IEasingFunction Ease { get { return new CubicEase { EasingMode = EasingMode.EaseOut }; } }
+    static IEasingFunction Ease { get { return new SineEase { EasingMode = EasingMode.EaseOut }; } }
     internal static void To(IAnimatable target,DependencyProperty property,double to,int ms,int delay = 0) {
         if (Still) { target.BeginAnimation(property,null); ((DependencyObject)target).SetValue(property,to); return; }
         var a = new DoubleAnimation(to,TimeSpan.FromMilliseconds(ms)) { EasingFunction = Ease, BeginTime = TimeSpan.FromMilliseconds(delay) };
         target.BeginAnimation(property,a);
     }
-    internal static void Enter(FrameworkElement e,double rise,int delay = 0,int ms = 260) {
+    internal static void Enter(FrameworkElement e,double rise,int delay = 0,int ms = 160) {
         if (Still) return;
-        var shift = new TranslateTransform(0,rise);
-        e.RenderTransform = shift; e.Opacity = 0;
+        e.RenderTransform = Transform.Identity; e.Opacity = 0;
         var fade = new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(ms)) { EasingFunction = Ease, BeginTime = TimeSpan.FromMilliseconds(delay) };
-        var move = new DoubleAnimation(rise,0,TimeSpan.FromMilliseconds(ms + 60)) { EasingFunction = Ease, BeginTime = TimeSpan.FromMilliseconds(delay) };
         e.BeginAnimation(UIElement.OpacityProperty,fade);
-        shift.BeginAnimation(TranslateTransform.YProperty,move);
     }
     internal static void Slide(FrameworkElement e,double dx) {
         if (Still) return;
-        var shift = new TranslateTransform(dx,0);
-        e.RenderTransform = shift; e.Opacity = 0;
-        e.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(220)) { EasingFunction = Ease });
-        shift.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(dx,0,TimeSpan.FromMilliseconds(320)) { EasingFunction = Ease });
+        e.RenderTransform = Transform.Identity; e.Opacity = 0;
+        e.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(160)) { EasingFunction = Ease });
     }
     internal static Brush Shimmer(Palette p) {
         var brush = new LinearGradientBrush { StartPoint = new Point(0,0.5), EndPoint = new Point(1,0.5) };
         brush.GradientStops.Add(new GradientStop(p["Field"],0.2));
         brush.GradientStops.Add(new GradientStop(p["Raised"],0.5));
         brush.GradientStops.Add(new GradientStop(p["Field"],0.8));
-        var shift = new TranslateTransform();
-        brush.RelativeTransform = shift;
-        Endless(shift,TranslateTransform.XProperty,new DoubleAnimation(-1,1,TimeSpan.FromMilliseconds(1500)) { RepeatBehavior = RepeatBehavior.Forever });
         return brush;
     }
     internal static void Pulse(UIElement e) {
-        Endless(e,UIElement.OpacityProperty,new DoubleAnimation(1,0.35,TimeSpan.FromMilliseconds(900)) {
+        Endless(e,UIElement.OpacityProperty,new DoubleAnimation(1,0.75,TimeSpan.FromMilliseconds(Tokens.Number("motion.pulse"))) {
             AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
     }
     internal static void Lift(FrameworkElement e,double by = -3) {
-        var shift = new TranslateTransform(); e.RenderTransform = shift;
-        e.MouseEnter += delegate { To(shift,TranslateTransform.YProperty,by,160); };
-        e.MouseLeave += delegate { To(shift,TranslateTransform.YProperty,0,220); };
+        e.RenderTransform = Transform.Identity;
     }
 }
 

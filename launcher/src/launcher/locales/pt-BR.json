@@ -1873,5 +1873,13 @@
   "oceanBayImportSettings": "Importar configurações do OceanBay",
   "oceanBayNoCompatible": "Nenhuma configuração compatível encontrada.",
   "oceanBayImportConfirm": "Importar {0} configurações compatíveis? As configurações gráficas atuais serão preservadas em um backup.",
-  "oceanBayImportDone": "Configurações do OceanBay importadas."
+  "oceanBayImportDone": "Configurações do OceanBay importadas.",
+  "oceanTab0": "Jogo",
+  "oceanTab1": "Tela",
+  "oceanTab2": "Qualidade",
+  "oceanTab3": "Controles",
+  "oceanTab4": "Avançado",
+  "oceanTab5": "Ferramentas",
+  "oceanTab6": "OceanBay",
+  "oceanGameHelp": "Escolha a pasta do installed title e o perfil do console, prepare os shaders e inicie o jogo. Importe saves e configurações compatíveis em Ferramentas."
 }

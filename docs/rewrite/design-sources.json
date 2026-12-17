@@ -1,0 +1,41 @@
+{
+  "mona_sans": {
+    "repository": "https://github.com/github/mona-sans",
+    "commit": "4bc6ba8b354c36b4fb66d32cd67b4c1f2beb0a06",
+    "license": "SIL Open Font License 1.1",
+    "files": {
+      "MonaSans-Regular.ttf": {
+        "source": "https://raw.githubusercontent.com/github/mona-sans/4bc6ba8b354c36b4fb66d32cd67b4c1f2beb0a06/fonts/static/ttf/MonaSans-Regular.ttf",
+        "sha256": "ae4eb31f8cd332260a698b6a4391d5fff079e818c152d31d686ac0e1533cc0fa"
+      },
+      "MonaSans-Medium.ttf": {
+        "source": "https://raw.githubusercontent.com/github/mona-sans/4bc6ba8b354c36b4fb66d32cd67b4c1f2beb0a06/fonts/static/ttf/MonaSans-Medium.ttf",
+        "sha256": "e5c608f35644eecba539cc37fdaa6cbe04a28ad780f0cfa85637779bdc7ef414"
+      },
+      "MonaSans-SemiBold.ttf": {
+        "source": "https://raw.githubusercontent.com/github/mona-sans/4bc6ba8b354c36b4fb66d32cd67b4c1f2beb0a06/fonts/static/ttf/MonaSans-SemiBold.ttf",
+        "sha256": "67636cd715fc8637df3d0f215f478af37924fa3f2c9ee0d3ed8f3147211811f2"
+      },
+      "MonaSans-Bold.ttf": {
+        "source": "https://raw.githubusercontent.com/github/mona-sans/4bc6ba8b354c36b4fb66d32cd67b4c1f2beb0a06/fonts/static/ttf/MonaSans-Bold.ttf",
+        "sha256": "5ccaea90ac9d61a1503efb7b138bf4440313e7214432bdaa584189aba177e807"
+      }
+    }
+  },
+  "visual_references": [
+    "https://github.com/ui-layouts/uilayouts",
+    "https://github.com/educlopez/smoothui",
+    "https://github.com/megh-bari/pattern-craft",
+    "https://github.com/kepano/flexoki"
+  ],
+  "implementation": "Native WPF and Direct3D. Reference layouts and motion informed the OceanBay implementation.",
+  "baylink": {
+    "approved": "2026-12-17",
+    "direction": "A — Baylink",
+    "construction": "Original shared OB silhouette; outlined Mona Sans SemiBold wordmark.",
+    "workflow": "https://github.com/kaankiziltug/logo-design-skill",
+    "symbol_sha256": "fc1c44c1d18077bddd45cd6acbe714cc16cd57dec6efe64e086166cac368095d",
+    "mask_sha256": "9fcb28151185782f2e5e6c1c076d1c63153a860609e39f3a96db2fb23e8d3d8c",
+    "icon_sha256": "0ac7ca3dabfaba6dda9fbf331e07884f9119d11f838f6b5c46d110b1cff95c66"
+  }
+}

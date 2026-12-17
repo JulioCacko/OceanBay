@@ -144,7 +144,7 @@ internal sealed partial class Shell {
             "<Border x:Name='Knob' Background='{DynamicResource Accent}' BorderBrush='{DynamicResource Surface}' BorderThickness='2'/>" +
             "</ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid>" +
             "<ControlTemplate.Triggers><Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.45'/></Trigger>" +
-            "<Trigger Property='IsKeyboardFocused' Value='True'><Setter Property='Effect'><Setter.Value><DropShadowEffect Color='#8FF59D' BlurRadius='8' ShadowDepth='0' Opacity='0.6'/></Setter.Value></Setter></Trigger>" +
+            "<Trigger Property='IsKeyboardFocused' Value='True'><Setter Property='Effect'><Setter.Value><DropShadowEffect Color='#FF80AD' BlurRadius='8' ShadowDepth='0' Opacity='0.6'/></Setter.Value></Setter></Trigger>" +
             "</ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>"));
     }
 

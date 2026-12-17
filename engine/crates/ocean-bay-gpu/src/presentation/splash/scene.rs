@@ -1,30 +1,8 @@
 // Copyright (C) 2026 the Kelvaroq contributors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-pub const OUTLINE: [(f32, f32); 14] = [
-    (941.0, 179.0),
-    (684.0, 179.0),
-    (425.0, 405.0),
-    (496.0, 179.0),
-    (292.0, 179.0),
-    (82.0, 842.0),
-    (274.0, 842.0),
-    (336.0, 671.0),
-    (271.0, 610.0),
-    (529.0, 539.0),
-    (384.0, 703.0),
-    (527.0, 845.0),
-    (825.0, 845.0),
-    (547.0, 537.0),
-];
-
-pub const DEPTH: f32 = 0.5;
-pub const BEVEL_THICKNESS: f32 = 0.07;
-pub const BEVEL_SIZE: f32 = 0.04;
-pub const BEVEL_SEGMENTS: usize = 5;
-
-pub const FACE: f32 = 0.0;
-pub const SIDE: f32 = 1.0;
+// One immutable 64 KiB mask, rendered from the approved Baylink SVG.
+pub const LOGO_ALPHA: &[u8; 256 * 256] = include_bytes!("../../../../../assets/brand/oceanbay-alpha.bin");
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,180 +12,11 @@ pub struct Vertex {
     pub material: f32,
 }
 
-type V2 = (f32, f32);
-type V3 = [f32; 3];
-
-fn sub(a: V3, b: V3) -> V3 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-fn cross(a: V3, b: V3) -> V3 {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-}
-fn dot(a: V3, b: V3) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-fn normalize(a: V3) -> V3 {
-    let l = dot(a, a).sqrt();
-    if l > 0.0 { [a[0] / l, a[1] / l, a[2] / l] } else { a }
-}
-
-fn area2(c: &[V2]) -> f32 {
-    let n = c.len();
-    (0..n).map(|i| c[(i + n - 1) % n].0 * c[i].1 - c[i].0 * c[(i + n - 1) % n].1).sum()
-}
-
-pub fn contour() -> Vec<V2> {
-    let mut c: Vec<V2> = OUTLINE.iter().map(|&(x, y)| ((x - 511.5) / 300.0, -(y - 511.5) / 300.0)).collect();
-    if area2(&c) > 0.0 {
-        c.reverse();
-    }
-    c
-}
-
-fn bevel_vec(p: V2, prev: V2, next: V2) -> V2 {
-    let (vpx, vpy) = (p.0 - prev.0, p.1 - prev.1);
-    let (vnx, vny) = (next.0 - p.0, next.1 - p.1);
-    let lp2 = vpx * vpx + vpy * vpy;
-    let col = vpx * vny - vpy * vnx;
-    let (tx, ty, shrink) = if col.abs() > f32::EPSILON {
-        let lp = lp2.sqrt();
-        let ln = (vnx * vnx + vny * vny).sqrt();
-        let (psx, psy) = (prev.0 - vpy / lp, prev.1 + vpx / lp);
-        let (nsx, nsy) = (next.0 - vny / ln, next.1 + vnx / ln);
-        let sf = ((nsx - psx) * vny - (nsy - psy) * vnx) / col;
-        let (tx, ty) = (psx + vpx * sf - p.0, psy + vpy * sf - p.1);
-        let l2 = tx * tx + ty * ty;
-        if l2 <= 2.0 {
-            return (tx, ty);
-        }
-        (tx, ty, (l2 / 2.0).sqrt())
-    } else {
-        let same = if vpx > f32::EPSILON {
-            vnx > f32::EPSILON
-        } else if vpx < -f32::EPSILON {
-            vnx < -f32::EPSILON
-        } else {
-            vpy.signum() == vny.signum()
-        };
-        if same { (-vpy, vpx, lp2.sqrt()) } else { (vpx, vpy, (lp2 / 2.0).sqrt()) }
-    };
-    (tx / shrink, ty / shrink)
-}
-
-fn rings() -> Vec<(f32, f32)> {
-    let step = |b: usize| {
-        let t = b as f32 / BEVEL_SEGMENTS as f32 * std::f32::consts::FRAC_PI_2;
-        (BEVEL_THICKNESS * t.cos(), BEVEL_SIZE * t.sin())
-    };
-    let mut r = Vec::new();
-    for b in 0..BEVEL_SEGMENTS {
-        let (z, s) = step(b);
-        r.push((-z, s));
-    }
-    r.push((0.0, BEVEL_SIZE));
-    r.push((DEPTH, BEVEL_SIZE));
-    for b in (0..BEVEL_SEGMENTS).rev() {
-        let (z, s) = step(b);
-        r.push((DEPTH + z, s));
-    }
-    r
-}
-
-pub fn triangulate(poly: &[V2]) -> Vec<[usize; 3]> {
-    let ccw = area2(poly) > 0.0;
-    let mut left: Vec<usize> = (0..poly.len()).collect();
-    let mut out = Vec::new();
-    let turn = |a: V2, b: V2, c: V2| (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0);
-    let inside = |p: V2, a: V2, b: V2, c: V2| {
-        let (d1, d2, d3) = (turn(a, b, p), turn(b, c, p), turn(c, a, p));
-        let neg = d1 < 0.0 || d2 < 0.0 || d3 < 0.0;
-        let pos = d1 > 0.0 || d2 > 0.0 || d3 > 0.0;
-        !(neg && pos)
-    };
-    let mut guard = 0;
-    while left.len() > 3 && guard < 10_000 {
-        guard += 1;
-        let n = left.len();
-        let mut clipped = false;
-        for i in 0..n {
-            let (ia, ib, ic) = (left[(i + n - 1) % n], left[i], left[(i + 1) % n]);
-            let (a, b, c) = (poly[ia], poly[ib], poly[ic]);
-            let t = turn(a, b, c);
-            let convex = if ccw { t > 0.0 } else { t < 0.0 };
-            if !convex {
-                continue;
-            }
-            if left.iter().any(|&j| j != ia && j != ib && j != ic && inside(poly[j], a, b, c)) {
-                continue;
-            }
-            out.push([ia, ib, ic]);
-            left.remove(i);
-            clipped = true;
-            break;
-        }
-        if !clipped {
-            break;
-        }
-    }
-    if left.len() == 3 {
-        out.push([left[0], left[1], left[2]]);
-    }
-    out
-}
-
 pub fn mark() -> Vec<Vertex> {
-    let c = contour();
-    let n = c.len();
-    let moves: Vec<V2> = (0..n).map(|i| bevel_vec(c[i], c[(i + n - 1) % n], c[(i + 1) % n])).collect();
-    let rings = rings();
-    let ring = |k: usize, i: usize| -> V3 {
-        let (z, s) = rings[k];
-        [c[i].0 + moves[i].0 * s, c[i].1 + moves[i].1 * s, z]
-    };
-    let mut tris: Vec<([V3; 3], V3, f32)> = Vec::new();
-    let last = rings.len() - 1;
-    for t in triangulate(&c) {
-        let back = [ring(last, t[0]), ring(last, t[1]), ring(last, t[2])];
-        let front = [ring(0, t[0]), ring(0, t[1]), ring(0, t[2])];
-        tris.push((back, [0.0, 0.0, 1.0], FACE));
-        tris.push((front, [0.0, 0.0, -1.0], FACE));
-    }
-    for k in 0..last {
-        let (z0, z1) = (rings[k].0, rings[k + 1].0);
-        let zs = if z1 <= 0.0 && z0 < 0.0 {
-            -1.0
-        } else if z0 >= DEPTH && z1 > DEPTH {
-            1.0
-        } else {
-            0.0
-        };
-        for i in 0..n {
-            let j = (i + 1) % n;
-            let (dx, dy) = (c[j].0 - c[i].0, c[j].1 - c[i].1);
-            let out = normalize([-dy, dx, zs]);
-            let (a, b, cc, d) = (ring(k, i), ring(k, j), ring(k + 1, j), ring(k + 1, i));
-            for tri in [[a, b, d], [b, cc, d]] {
-                let mut normal = normalize(cross(sub(tri[1], tri[0]), sub(tri[2], tri[0])));
-                if dot(normal, out) < 0.0 {
-                    normal = [-normal[0], -normal[1], -normal[2]];
-                }
-                tris.push((tri, normal, SIDE));
-            }
-        }
-    }
-    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-    for (p, _, _) in &tris {
-        for v in p {
-            for a in 0..3 {
-                lo[a] = lo[a].min(v[a]);
-                hi[a] = hi[a].max(v[a]);
-            }
-        }
-    }
-    let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, (lo[2] + hi[2]) / 2.0];
-    tris.iter()
-        .flat_map(|(p, normal, material)| p.map(|v| Vertex { pos: sub(v, mid), normal: *normal, material: *material }))
-        .collect()
+    [(-1.8, 1.8), (-1.8, -1.8), (1.8, -1.8),
+     (-1.8, 1.8), (1.8, -1.8), (1.8, 1.8)]
+        .map(|(x, y)| Vertex { pos: [x, y, 0.0], normal: [0.0, 0.0, 1.0], material: 0.0 })
+        .to_vec()
 }
 
 pub type Mat = [f32; 16];
@@ -292,6 +101,7 @@ pub fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32, shift: f32) -> 
 pub const CAMERA_Z: f32 = 7.4;
 pub const FOV_Y: f32 = 41.0 * std::f32::consts::PI / 180.0;
 pub const SHIFT: f32 = 0.2;
+pub const WORDMARK_TOP: f32 = 0.72;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Pose {
@@ -301,19 +111,10 @@ pub struct Pose {
     pub glow: f32,
 }
 
-pub fn pose(t: f32, pointer: (f32, f32)) -> Pose {
-    let x = (t / 1.6).clamp(0.0, 1.0);
-    let intro = 1.0 - (1.0 - x).powi(3);
-    Pose {
-        scale: 0.55 + 0.45 * intro,
-        rig_y: (t * 0.9).sin() * 0.07,
-        rot: [
-            (t * 0.37).sin() * 0.12 + pointer.1 * 0.18,
-            (1.0 - intro) * -1.4 + (t * 0.55).sin() * 0.42 + pointer.0 * 0.3,
-            (t * 0.23).sin() * 0.03,
-        ],
-        glow: 0.75 + (t * 1.3).sin() * 0.2,
-    }
+pub fn pose(t: f32, _pointer: (f32, f32)) -> Pose {
+    let x = (t / 0.6).clamp(0.0, 1.0);
+    let intro = (x * std::f32::consts::FRAC_PI_2).sin();
+    Pose { scale: 0.74 + 0.04 * intro, rig_y: 0.0, rot: [0.0; 3], glow: 0.65 }
 }
 
 impl Pose {
@@ -329,4 +130,46 @@ impl Pose {
 
 pub fn view_projection(aspect: f32) -> Mat {
     mul(&perspective(FOV_Y, aspect, 0.1, 100.0, SHIFT), &translate(0.0, 0.0, -CAMERA_Z))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn baylink_mask_has_three_real_counters_and_transparent_padding() {
+        assert!(LOGO_ALPHA.iter().any(|&alpha| alpha == 255));
+        for (x, y) in [(96, 128), (176, 88), (176, 168), (0, 0), (255, 255)] {
+            assert_eq!(LOGO_ALPHA[y * 256 + x], 0);
+        }
+        for (x, y) in [(40, 128), (140, 128), (224, 88), (224, 168)] {
+            assert!(LOGO_ALPHA[y * 256 + x] > 200);
+        }
+        let vertices = mark();
+        assert_eq!(vertices.len(), 6);
+        assert!(vertices.iter().all(|v| v.pos.iter().chain(&v.normal).all(|x| x.is_finite())));
+    }
+
+    #[test]
+    fn settled_mark_does_not_spin_or_follow_the_pointer() {
+        let a = pose(2.0, (-1.0, 1.0));
+        let b = pose(90.0, (1.0, -1.0));
+        assert_eq!(a.model(), b.model());
+        assert_eq!(a.rot, [0.0; 3]);
+        assert_eq!(a.rig_y, 0.0);
+    }
+
+    #[test]
+    fn startup_mark_leaves_room_for_the_wordmark() {
+        let model = pose(2.0, (0.0, 0.0)).model();
+        for aspect in [1.0, 720.0 / 440.0, 2.0] {
+            let transform = mul(&view_projection(aspect), &model);
+            for vertex in mark() {
+                let point = [vertex.pos[0], vertex.pos[1], vertex.pos[2], 1.0];
+                let clip = |row: usize| (0..4).map(|col| transform[col * 4 + row] * point[col]).sum::<f32>();
+                let y = (1.0 - clip(1) / clip(3)) * 0.5;
+                assert!(y > 0.04 && y < WORDMARK_TOP - 0.03, "mark y={y}");
+            }
+        }
+    }
 }

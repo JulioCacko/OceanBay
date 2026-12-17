@@ -269,11 +269,11 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type RadioButton}">
           <Grid>
-            <Border x:Name="Face" Background="Transparent"/>
-            <Border x:Name="Wash" Background="{DynamicResource Hover}" Opacity="0"/>
-            <Border x:Name="Mark" Width="3" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Visibility="Hidden"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Face" Background="Transparent"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Wash" Background="{DynamicResource Hover}" Opacity="0"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Mark" Width="3" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Visibility="Hidden"/>
             <ContentPresenter Margin="14,0,12,0" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
-            <Border x:Name="Ring" Margin="-2" BorderBrush="{DynamicResource Focus}" BorderThickness="2" Visibility="Collapsed"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Ring" Margin="-2" BorderBrush="{DynamicResource Focus}" BorderThickness="2" Visibility="Collapsed"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -312,10 +312,10 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type RadioButton}">
           <Grid>
-            <Border x:Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"/>
-            <Border x:Name="Wash" Background="{DynamicResource Hover}" Opacity="0"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Wash" Background="{DynamicResource Hover}" Opacity="0"/>
             <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center" k:Kit.CenterText="True"/>
-            <Border x:Name="Ring" BorderBrush="{DynamicResource Focus}" BorderThickness="2" Visibility="Collapsed"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Ring" BorderBrush="{DynamicResource Focus}" BorderThickness="2" Visibility="Collapsed"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -344,8 +344,8 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type CheckBox}">
           <Grid Background="Transparent" Width="{{shape.switch.width}}" Height="{{shape.switch.height}}">
-            <Border x:Name="Track" Background="{DynamicResource Field}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"/>
-            <Border x:Name="Knob" Width="{{shape.switch.knob}}" Height="{{shape.switch.knob}}" Background="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="5,0,0,0"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Track" Background="{DynamicResource Field}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Knob" Width="{{shape.switch.knob}}" Height="{{shape.switch.knob}}" Background="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="5,0,0,0"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
@@ -371,7 +371,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type CheckBox}">
           <Grid Width="20" Height="20" Background="Transparent">
-            <Border x:Name="Box" Background="{DynamicResource Field}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Box" Background="{DynamicResource Field}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"/>
             <Viewbox x:Name="Mark" Width="14" Height="14" Visibility="Collapsed">
               <Path Width="24" Height="24" Stroke="{DynamicResource AccentInk}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M20,6 L9,17 l-5,-5"/>
             </Viewbox>
@@ -402,7 +402,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type TextBox}">
           <Grid>
-            <Border x:Name="Face" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Face" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Edge}" BorderThickness="1"/>
             <Grid Margin="14,0,8,0">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
@@ -415,7 +415,7 @@
                          Margin="2,0,0,0" IsHitTestVisible="False" Visibility="Collapsed" TextTrimming="CharacterEllipsis"/>
               <ScrollViewer x:Name="PART_ContentHost" Grid.Column="1" VerticalAlignment="Center" Focusable="False"
                             HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
-              <Border x:Name="Keys" Grid.Column="2" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Edge}"
+              <Border CornerRadius="{{shape.radius}}" x:Name="Keys" Grid.Column="2" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Edge}"
                       BorderThickness="1" Padding="7,2,7,3" VerticalAlignment="Center" Margin="8,0,0,0">
                 <TextBlock Text="Ctrl K" FontSize="11.5" FontFamily="{DynamicResource MonoFace}" Foreground="{DynamicResource Muted}"/>
               </Border>
@@ -444,7 +444,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type TextBox}">
           <Grid>
-            <Border x:Name="Face" Background="{DynamicResource Field}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Face" Background="{DynamicResource Field}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"/>
             <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}" VerticalAlignment="Center"
                        Margin="14,0,10,0" IsHitTestVisible="False" Visibility="Collapsed"/>
             <ScrollViewer x:Name="PART_ContentHost" Margin="12,0,10,0" VerticalAlignment="Center" Focusable="False"/>
@@ -472,7 +472,7 @@
                   <Thumb>
                     <Thumb.Template>
                       <ControlTemplate TargetType="{x:Type Thumb}">
-                        <Border x:Name="Bar" Width="4" Background="{DynamicResource EdgeStrong}" HorizontalAlignment="Center" Margin="0,4"/>
+                        <Border CornerRadius="{{shape.radius}}" x:Name="Bar" Width="4" Background="{DynamicResource EdgeStrong}" HorizontalAlignment="Center" Margin="0,4"/>
                         <ControlTemplate.Triggers>
                           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bar" Property="Background" Value="{DynamicResource Accent}"/><Setter TargetName="Bar" Property="Width" Value="6"/></Trigger>
                         </ControlTemplate.Triggers>
@@ -529,12 +529,12 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type ToolTip}">
           <Grid>
-            <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1" Padding="11,7,11,8">
+            <Border CornerRadius="{{shape.radius}}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1" Padding="11,7,11,8">
               <ContentPresenter TextElement.FontSize="12.5">
                 <ContentPresenter.Resources><Style TargetType="{x:Type TextBlock}"><Setter Property="TextWrapping" Value="Wrap"/></Style></ContentPresenter.Resources>
               </ContentPresenter>
             </Border>
-            <Border Height="2" Width="36" Background="{DynamicResource Accent}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <Border CornerRadius="{{shape.radius}}" Height="2" Width="36" Background="{DynamicResource Accent}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
           </Grid>
         </ControlTemplate>
       </Setter.Value>
@@ -542,7 +542,7 @@
   </Style>
 
   <ControlTemplate x:Key="SaveListTemplate" TargetType="{x:Type ListBox}">
-    <Border x:Name="Frame" Background="{TemplateBinding Background}" Padding="1" SnapsToDevicePixels="True">
+    <Border CornerRadius="{{shape.radius}}" x:Name="Frame" Background="{TemplateBinding Background}" Padding="1" SnapsToDevicePixels="True">
       <ScrollViewer Background="Transparent" Focusable="False" Padding="{TemplateBinding Padding}"
                     CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
                     HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
@@ -565,10 +565,10 @@
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type ListBoxItem}">
           <Grid>
-            <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="12,8">
+            <Border CornerRadius="{{shape.radius}}" x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="12,8">
               <ContentPresenter/>
             </Border>
-            <Border x:Name="Mark" Width="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Visibility="Hidden"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Mark" Width="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Visibility="Hidden"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
@@ -598,7 +598,7 @@
                           IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
               <ToggleButton.Template>
                 <ControlTemplate TargetType="ToggleButton">
-                  <Border x:Name="Face" Background="{DynamicResource Field}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"/>
+                  <Border CornerRadius="{{shape.radius}}" x:Name="Face" Background="{DynamicResource Field}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"/>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource EdgeHover}"/></Trigger>
                     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Focus}"/></Trigger>
@@ -613,9 +613,9 @@
               <Path Width="24" Height="24" Stroke="{DynamicResource AccentLine}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                     Data="M6,9 l6,6 l6,-6"/>
             </Viewbox>
-            <Border x:Name="Focus" Visibility="Collapsed" BorderBrush="{DynamicResource Focus}" BorderThickness="2" Margin="-4" IsHitTestVisible="False"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Focus" Visibility="Collapsed" BorderBrush="{DynamicResource Focus}" BorderThickness="2" Margin="-4" IsHitTestVisible="False"/>
             <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" VerticalOffset="4" PopupAnimation="Fade">
-              <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"
+              <Border CornerRadius="{{shape.radius}}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource EdgeStrong}" BorderThickness="1"
                       MinWidth="{Binding ActualWidth, ElementName=Toggle}" MaxHeight="300" Padding="4" Margin="0,0,8,8">
                 <ScrollViewer CanContentScroll="True"><ItemsPresenter/></ScrollViewer>
               </Border>
@@ -637,10 +637,10 @@
       <Setter.Value>
         <ControlTemplate TargetType="ComboBoxItem">
           <Grid>
-            <Border x:Name="Row" Background="Transparent" Padding="{TemplateBinding Padding}">
+            <Border CornerRadius="{{shape.radius}}" x:Name="Row" Background="Transparent" Padding="{TemplateBinding Padding}">
               <ContentPresenter k:Kit.CenterText="True" TextBlock.LineStackingStrategy="BlockLineHeight" TextBlock.LineHeight="{{control.listLine}}"/>
             </Border>
-            <Border x:Name="Mark" Width="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Visibility="Hidden"/>
+            <Border CornerRadius="{{shape.radius}}" x:Name="Mark" Width="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Visibility="Hidden"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentSoft}"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>

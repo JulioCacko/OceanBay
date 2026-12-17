@@ -71,6 +71,7 @@ struct Shaders {
 struct States {
     opaque: ID3D11BlendState,
     additive: ID3D11BlendState,
+    logo: ID3D11BlendState,
     depth_on: ID3D11DepthStencilState,
     depth_off: ID3D11DepthStencilState,
     raster: ID3D11RasterizerState,
@@ -108,6 +109,8 @@ pub struct Renderer {
     shaders: Shaders,
     states: States,
     vertices: ID3D11Buffer,
+    logo: ID3D11ShaderResourceView,
+    logo_sampler: ID3D11SamplerState,
     count: u32,
     constants: ID3D11Buffer,
     d2d: ID2D1DeviceContext,
@@ -367,14 +370,54 @@ impl Renderer {
                 },
                 Some(&mut raster),
             )?;
+            let mut logo_blend = None;
+            let mut logo_desc = D3D11_BLEND_DESC::default();
+            logo_desc.RenderTarget[0] = D3D11_RENDER_TARGET_BLEND_DESC {
+                BlendEnable: true.into(),
+                SrcBlend: D3D11_BLEND_ONE,
+                DestBlend: D3D11_BLEND_INV_SRC_ALPHA,
+                BlendOp: D3D11_BLEND_OP_ADD,
+                SrcBlendAlpha: D3D11_BLEND_ONE,
+                DestBlendAlpha: D3D11_BLEND_INV_SRC_ALPHA,
+                BlendOpAlpha: D3D11_BLEND_OP_ADD,
+                RenderTargetWriteMask: D3D11_COLOR_WRITE_ENABLE_ALL.0 as u8,
+            };
+            device.CreateBlendState(&logo_desc, Some(&mut logo_blend))?;
             let states = States {
                 opaque: blend(false)?,
                 additive: blend(true)?,
+                logo: logo_blend.ok_or_else(windows::core::Error::empty)?,
                 depth_on: depth_state(true)?,
                 depth_off: depth_state(false)?,
                 raster: raster.ok_or_else(windows::core::Error::empty)?,
             };
             let mark = scene::mark();
+            let mut logo_texture = None;
+            device.CreateTexture2D(
+                &D3D11_TEXTURE2D_DESC {
+                    Width: 256, Height: 256, MipLevels: 1, ArraySize: 1,
+                    Format: DXGI_FORMAT_R8_UNORM,
+                    SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                    Usage: D3D11_USAGE_IMMUTABLE,
+                    BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32,
+                    ..Default::default()
+                },
+                Some(&D3D11_SUBRESOURCE_DATA {
+                    pSysMem: scene::LOGO_ALPHA.as_ptr().cast(), SysMemPitch: 256, ..Default::default()
+                }),
+                Some(&mut logo_texture),
+            )?;
+            let mut logo = None;
+            device.CreateShaderResourceView(&logo_texture.ok_or_else(windows::core::Error::empty)?, None, Some(&mut logo))?;
+            let mut logo_sampler = None;
+            device.CreateSamplerState(&D3D11_SAMPLER_DESC {
+                Filter: D3D11_FILTER_MIN_MAG_MIP_LINEAR,
+                AddressU: D3D11_TEXTURE_ADDRESS_CLAMP,
+                AddressV: D3D11_TEXTURE_ADDRESS_CLAMP,
+                AddressW: D3D11_TEXTURE_ADDRESS_CLAMP,
+                MaxLOD: f32::MAX,
+                ..Default::default()
+            }, Some(&mut logo_sampler))?;
             let mut vertices = None;
             device.CreateBuffer(
                 &D3D11_BUFFER_DESC {
@@ -472,6 +515,8 @@ impl Renderer {
                 shaders,
                 states,
                 vertices: vertices.ok_or_else(windows::core::Error::empty)?,
+                logo: logo.ok_or_else(windows::core::Error::empty)?,
+                logo_sampler: logo_sampler.ok_or_else(windows::core::Error::empty)?,
                 count: mark.len() as u32,
                 constants: constants.ok_or_else(windows::core::Error::empty)?,
                 d2d,
@@ -560,7 +605,7 @@ impl Renderer {
             view_proj: scene::view_projection(w / h),
             glow: [centre[0], centre[1], centre[2], size],
             params: [pose.glow, what.t, 0.0, 0.0],
-            viewport: [w, h, (CUT_DIP * px).round(), BORDER_DIP * px],
+            viewport: [w, h, (if CUT_DIP > 0.0 { CUT_DIP } else { -tokens::shape::RADIUS } * px).round(), BORDER_DIP * px],
             card: [MARK_AT.0, MARK_AT.1, (TAB_DIP[0] * px).round(), (TAB_DIP[1] * px).round()],
         };
         let c = &self.context;
@@ -585,8 +630,10 @@ impl Renderer {
             c.VSSetShader(&s.glow_vs, None);
             c.PSSetShader(&s.glow_ps, None);
             c.Draw(6, 0);
-            c.OMSetBlendState(&self.states.opaque, None, u32::MAX);
+            c.OMSetBlendState(&self.states.logo, None, u32::MAX);
             c.OMSetDepthStencilState(&self.states.depth_on, 0);
+            c.PSSetShaderResources(0, Some(&[Some(self.logo.clone())]));
+            c.PSSetSamplers(0, Some(&[Some(self.logo_sampler.clone())]));
             c.IASetInputLayout(&s.layout);
             let (stride, offset) = (size_of::<Vertex>() as u32, 0u32);
             c.IASetVertexBuffers(0, 1, Some(&Some(self.vertices.clone())), Some(&stride), Some(&offset));
@@ -617,7 +664,7 @@ impl Renderer {
                 b.SetColor(&color(rgb, a));
                 dc.DrawText(&wide(words), format, &r, b, D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
             };
-            let under = h * (MARK_AT.1 + 0.20) + 22.0;
+            let under = h * scene::WORDMARK_TOP;
             text("OceanBay", &self.fonts.wordmark, rect(0.0, under, w, 36.0), TEXT, 1.0);
             let margin = MARGIN;
             let line = h - 84.0;

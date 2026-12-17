@@ -1873,5 +1873,13 @@
   "oceanBayImportSettings": "OceanBay-Einstellungen importieren",
   "oceanBayNoCompatible": "Keine kompatiblen Einstellungen gefunden.",
   "oceanBayImportConfirm": "{0} kompatible Einstellungen importieren? Die aktuellen Grafikeinstellungen werden gesichert.",
-  "oceanBayImportDone": "OceanBay-Einstellungen importiert."
+  "oceanBayImportDone": "OceanBay-Einstellungen importiert.",
+  "oceanTab0": "Spiel",
+  "oceanTab1": "Anzeige",
+  "oceanTab2": "Qualität",
+  "oceanTab3": "Steuerung",
+  "oceanTab4": "Erweitert",
+  "oceanTab5": "Werkzeuge",
+  "oceanTab6": "OceanBay",
+  "oceanGameHelp": "installed title-Ordner und Konsolenprofil wählen, Shader vorbereiten und das Spiel starten. Spielstände und kompatible Einstellungen unter Werkzeuge importieren."
 }

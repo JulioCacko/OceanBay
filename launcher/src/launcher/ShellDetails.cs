@@ -94,8 +94,8 @@ internal sealed partial class Shell {
         right.Children.Add(actions);
         if (thenPlay) right.Children.Add(SkipCost(true));
         if ((Benchmark.Supports(g) && Benchmark.Available) || demo) {
-            double fps = demo && g.benchAt == 0 ? 59.2 : g.benchFps;
-            long at = demo && g.benchAt == 0 ? DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeSeconds() : g.benchAt;
+            double fps = demo && !Demo.FocusedPreview && g.benchAt == 0 ? 59.2 : g.benchFps;
+            long at = demo && !Demo.FocusedPreview && g.benchAt == 0 ? DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeSeconds() : g.benchAt;
             string last = at > 0 ? T(g.benchPartial ? "benchLastPartial" : "benchLast",fps.ToString("0.0",locale.Culture),
                 DateTimeOffset.FromUnixTimeSeconds(at).ToLocalTime().ToString("d",locale.Culture)) : null;
             var bench = BenchButton(g,tall,last);

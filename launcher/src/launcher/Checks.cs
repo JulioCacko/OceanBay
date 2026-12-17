@@ -4633,6 +4633,9 @@ internal static class Checks {
             case "shapeRow":
                 Shell.ShapeRowChecks(home);
                 break;
+            case "oceanBayLayout":
+                Shell.OceanBayLayoutChecks(home);
+                break;
             case "cacheOld":
                 CacheOldChecks();
                 break;

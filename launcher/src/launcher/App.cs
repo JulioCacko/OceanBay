@@ -355,6 +355,7 @@ internal static class App {
         if (Product.TestHeadless) System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         var locale = new Locale("en");
         bool demo = args.Length > 0 && args[0] == "--ui-demo";
+        Demo.FocusedPreview = demo;
         bool test = args.Length == 2 && args[0] == "--self-test";
         bool dump = args.Length > 0 && args[0] == "--dump-logs" && Diagnostics.Enabled;
         string steamPlay = args.Length == 2 && args[0] == "--play" ? args[1] : null;

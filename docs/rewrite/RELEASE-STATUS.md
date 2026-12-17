@@ -1,5 +1,22 @@
 # Rewrite release status
 
+## OceanBay 0.3.2
+
+The owner approved publishing the design correction as 0.3.2 after verification.
+This update combines the earlier OceanBay game-focused layout with the newer
+runtime, graphics controls, preparation, migration, diagnostics and updater.
+Previews contain installed title only and read its artwork from the installed package.
+Mona Sans, rounded panels and the approved OceanBay Baylink mark complete the identity
+update. See [the design notes](OCEANBAY-IDENTITY.md).
+
+Gameplay performance, one-hour stability, complete achievement parity and
+Linux/Proton gameplay validation remain outstanding. The 0.3.1 benchmark
+figures are historical reference measurements. No 0.3.2 gameplay performance
+improvement or qualifying 4K result is claimed. The signed stable feed for
+0.3.2 uses sequence 2 and the existing OceanBay public key.
+
+## Published 0.3.1 history
+
 [OceanBay 0.3.1](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.1)
 was published on 17 December 2026 as the latest non-prerelease release.
 The release tag points to commit

@@ -1873,5 +1873,13 @@
   "oceanBayImportSettings": "Importuj ustawienia OceanBay",
   "oceanBayNoCompatible": "Nie znaleziono zgodnych ustawień.",
   "oceanBayImportConfirm": "Zaimportować zgodne ustawienia: {0}? Obecne ustawienia grafiki zostaną zapisane.",
-  "oceanBayImportDone": "Zaimportowano ustawienia OceanBay."
+  "oceanBayImportDone": "Zaimportowano ustawienia OceanBay.",
+  "oceanTab0": "Gra",
+  "oceanTab1": "Obraz",
+  "oceanTab2": "Jakość",
+  "oceanTab3": "Sterowanie",
+  "oceanTab4": "Zaawansowane",
+  "oceanTab5": "Narzędzia",
+  "oceanTab6": "OceanBay",
+  "oceanGameHelp": "Wybierz folder installed title i profil konsoli, przygotuj shadery i uruchom grę. Zapisane gry i zgodne ustawienia można importować w Narzędziach."
 }

@@ -359,7 +359,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-base"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "thiserror",
@@ -369,7 +369,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-engine"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -392,7 +392,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-formats"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "blake3",
  "fast-bcpack",
@@ -400,7 +400,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-game"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "memchr",
  "ocean-bay-formats",
@@ -409,7 +409,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-gpu"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "blake3",
@@ -430,7 +430,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-hle"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "blake3",
  "ocean-bay-base",
@@ -449,7 +449,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-image"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "blake3",
  "object",
@@ -458,7 +458,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-loader"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "blake3",
@@ -472,7 +472,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-shader"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "blake3",
  "ocean-bay-telemetry",
@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-telemetry"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "tracing",
  "tracy-client",
@@ -494,7 +494,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-translator"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "blake3",
  "ocean-bay-telemetry",
@@ -507,7 +507,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-translator-bridge"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "ocean-bay-shader",
  "ocean-bay-translator",

@@ -1,16 +1,38 @@
-# OceanBay 0.3.1
+# OceanBay 0.3.2
 
-OceanBay uses the 0.3.1-test.46 foundation with OceanBay identity,
-launcher, executable names, data paths and signed update channel.
-Launcher, installer and overlay use the OceanBay sunset logo and palette.
-Prior installation names remain in migration detection and legal notices.
+OceanBay 0.3.2 combines the earlier OceanBay game-focused layout with the
+newer launcher and runtime.
 
-This release ships the current implementation at the owner's request.
-Stable 30 rendered FPS at native 1440p has not been achieved. The latest
-completed full-detail Downtown control averaged 20.21 FPS with a 10.36 FPS
-1% low. GPU device removal remains under investigation. Linux/Proton,
-one-hour stability, full achievement parity and complete update/rollback
-validation remain unverified. Back up player data before upgrading.
+- installed title is the only title shown in public previews.
+- Horizontal tabs, a contextual help panel and a persistent Play area return.
+- Rounded controls and purple, sunset-pink and warm-orange colors replace
+  the inherited angular styling and green accents.
+- Mona Sans provides the launcher, installer and overlay typography.
+- The approved Baylink OB monogram now identifies the launcher, installer,
+  startup window, overlay and executable icons. A complete vector logo kit is included in source.
+  Continuous rotation and pointer parallax are removed.
+- The launcher loads the same GTA package artwork as the foundation.
+  Game artwork files are read from the player's installed copy.
+- Shader preparation, graphics controls, audio, language, diagnostics,
+  save migration, mods and signed updates remain accessible.
+- New navigation labels and help are translated into nine languages.
+- The upstream Discord application ID is removed. Presence is inactive unless
+  an OceanBay application ID is configured through OCEANBAY_DISCORD_APP_ID.
 
-Game files and player data are not included. See LICENSE.txt, NOTICE and
-THIRD_PARTY.md for licensing and attribution.
+The installer, portable ZIP and experimental Proton package are signed
+with OceanBay-owned hybrid keys through detached signatures and the stable
+update manifest. The installer does not have a Windows Authenticode certificate.
+
+## Known limitations
+
+This is a UI and identity update. Stable 30 rendered FPS at native 1440p
+has not been achieved. A prior 0.3.1 Downtown control configured for native
+1440p averaged 20.21 FPS with a 10.36 FPS 1% low. That result is not a new
+0.3.2 benchmark or a qualifying 4K Lab result. GPU device-removal failures
+remain unresolved. Complete update/rollback, one-hour stability,
+achievement parity and Linux/Proton gameplay validation remain outstanding.
+
+UI screenshots show configuration examples. They do not demonstrate measured
+gameplay performance. Game files and player data are not included.
+
+See LICENSE.txt, NOTICE, THIRD_PARTY.md and licenses/ for attribution.

@@ -1873,5 +1873,13 @@
   "oceanBayImportSettings": "导入 OceanBay 设置",
   "oceanBayNoCompatible": "未找到兼容的设置。",
   "oceanBayImportConfirm": "导入 {0} 项兼容设置？当前图形设置将先备份。",
-  "oceanBayImportDone": "已导入 OceanBay 设置。"
+  "oceanBayImportDone": "已导入 OceanBay 设置。",
+  "oceanTab0": "游戏",
+  "oceanTab1": "显示",
+  "oceanTab2": "画质",
+  "oceanTab3": "操作",
+  "oceanTab4": "高级",
+  "oceanTab5": "工具",
+  "oceanTab6": "OceanBay",
+  "oceanGameHelp": "选择 installed title 文件夹和主机配置，准备着色器后启动游戏。可在工具中导入存档和兼容设置。"
 }

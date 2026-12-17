@@ -11,7 +11,13 @@ using System.Threading.Tasks;
 
 namespace OceanBay {
 internal static class PresenceConfig {
-    internal const string DiscordAppId = "1579170873955319888";
+    internal static string DiscordAppId {
+        get {
+            string value = (Environment.GetEnvironmentVariable("OCEANBAY_DISCORD_APP_ID") ?? "").Trim();
+            ulong id;
+            return UInt64.TryParse(value,out id) && id > 0 ? value : "";
+        }
+    }
     internal const string LogoAsset = "oceanbay_logo", SeriesXAsset = "series_x", SeriesSAsset = "series_s";
     internal static bool Configured { get { return DiscordAppId.Length > 0; } }
     internal static bool GameEnabled { get { return Product.Enabled("OCEANBAY_DISCORD_GAME"); } }

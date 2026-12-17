@@ -71,10 +71,10 @@ pub(crate) mod fonts {
     use windows::core::{IUnknown, Interface};
 
     const FILES: [&[u8]; 6] = [
-        include_bytes!("../../../../assets/fonts/PlusJakartaSans-Regular.ttf"),
-        include_bytes!("../../../../assets/fonts/PlusJakartaSans-Medium.ttf"),
-        include_bytes!("../../../../assets/fonts/PlusJakartaSans-SemiBold.ttf"),
-        include_bytes!("../../../../assets/fonts/PlusJakartaSans-Bold.ttf"),
+        include_bytes!("../../../../assets/fonts/MonaSans-Regular.ttf"),
+        include_bytes!("../../../../assets/fonts/MonaSans-Medium.ttf"),
+        include_bytes!("../../../../assets/fonts/MonaSans-SemiBold.ttf"),
+        include_bytes!("../../../../assets/fonts/MonaSans-Bold.ttf"),
         include_bytes!("../../../../assets/fonts/JetBrainsMono-Medium.ttf"),
         include_bytes!("../../../../assets/fonts/Silkscreen-Regular.ttf"),
     ];

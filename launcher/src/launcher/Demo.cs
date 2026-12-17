@@ -12,6 +12,8 @@ using System.Windows.Media.Imaging;
 
 namespace OceanBay {
 internal static partial class Demo {
+    internal static bool FocusedPreview;
+    internal const string PreviewTitle = "Installed title";
     internal static readonly DateTime Clock = new DateTime(2026,11,26,18,0,0,DateTimeKind.Utc);
     internal static string Folder(string title) { return @"D:\Games\" + title + @"\Content"; }
     internal static JournalSession Journal(bool failed) {
@@ -75,6 +77,15 @@ internal static partial class Demo {
             shaders = shaders, pipelines = pipelines, console = console, profile = profile, lastProfile = used, preload = true, monitor = title == "Neon Harbor" };
     }
     internal static void Fill(Preferences p) {
+        if (FocusedPreview) {
+            var game = Game(PreviewTitle,-1,0,"needed",0,"series-x","default",null);
+            game.path = Folder(PreviewTitle) + @"\game_scarlett_master.exe";
+            p.library = new List<GameEntry> { game };
+            p.executable = game.path;
+            p.mods = new List<string>();
+            p.scriptHooks = new List<string>();
+            return;
+        }
         p.library = new List<GameEntry> {
             Game("Neon Harbor",2,12 * 60 + 40,"ready",4210,"series-x","default","automatic"),
             Game("Aster Drift",75,5 * 60 + 5,"needed",3900,"series-s","custom","custom"),
@@ -125,6 +136,7 @@ internal static partial class Demo {
 
     static readonly Dictionary<string,Art> painted = new Dictionary<string,Art>();
     internal static Art ArtFor(string title) {
+        if (title == PreviewTitle) return Art.None;
         Art art;
         if (painted.TryGetValue(title,out art)) return art;
         Action<DrawingContext,double,double> paint = null;
@@ -449,7 +461,9 @@ internal sealed partial class Shell {
         shots = shots.Concat(new[]{prepBadge,prepFull}.Where(name => only.Contains(name))).ToArray();
         const string bandShot = "details-settings-panel-band";
         if (GameMenu.BandEnabled && only.Contains(bandShot)) shots = shots.Concat(new[]{bandShot}).ToArray();
+        if (Demo.FocusedPreview) shots = shots.Concat(new[]{"game-tools"}).ToArray();
         if (only.Length > 0) shots = shots.Where(s => only.Contains(s)).ToArray();
+        if (Demo.FocusedPreview) shots = shots.Where(s => new[]{"library","details","details-settings-0","details-settings-1","details-settings-3","details-settings-5","game-tools","settings-general","about"}.Contains(s)).ToArray();
         if (segmentShot) shots = new[]{SegmentShot};
         bool quick = Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_QUICK") == "1";
         var langs = (Environment.GetEnvironmentVariable("OCEANBAY_CAPTURE_LANGS") ?? "").Split(new[]{','},StringSplitOptions.RemoveEmptyEntries).Where(l => Locale.Codes.Contains(l)).ToArray();
@@ -665,6 +679,8 @@ internal sealed partial class Shell {
                     shot.StartsWith("settings") || shot == "about" ? "settings" : shot == "news" ? "news" : "library";
                 section = shot == "about" ? "about" : shot.StartsWith("settings-") ? shot.Substring(9).Split('-')[0] : "general";
                 detailsTab = shot.StartsWith("details-settings") || shot == "session-settings" ? "settings" : "overview";
+                if (Demo.FocusedPreview) oceanTab = shot == "details-settings-0" ? 1 : shot == "details-settings-1" ? 2 :
+                    shot == "details-settings-5" ? 3 : shot == "details-settings-3" ? 4 : shot == "game-tools" ? 5 : 0;
                 bool adapterShot = shot == "details-settings-amd" || shot == "details-settings-intel";
                 bool budgetShot = shot == "details-settings-budget";
                 if (adapterShot || budgetShot) {

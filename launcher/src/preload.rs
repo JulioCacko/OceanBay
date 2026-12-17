@@ -24,7 +24,7 @@ const WIDTH: i32 = 960;
 const HEIGHT: i32 = 540;
 const SKIP: u32 = WM_APP + 12;
 const PAPER: u32 = 0xeff6fa;
-const MINT: u32 = 0xa1f4d4;
+const MINT: u32 = 0xff80ad;
 const MUTED: u32 = 0xb1c4d3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -389,13 +389,13 @@ impl Canvas {
         skip: bool,
     ) -> Result<()> {
         use visual::{t, tone};
-        let ink = tone(0x0d141d, 0xecf1f7);
-        let muted = tone(0x536173, 0x9aa6b6);
-        let accent = tone(0x138a48, 0x8ff59d);
+        let ink = tone(0x29142f, 0xfff2f7);
+        let muted = tone(0x68435e, 0xd7bed5);
+        let accent = tone(0xa12d59, 0xff80ad);
         unsafe {
             self.target.BeginDraw();
             self.target
-                .Clear(Some(&color(tone(0xf2f4f7, 0x0a0d13), 1.)));
+                .Clear(Some(&color(tone(0xfff6fa, 0x100d1c), 1.)));
         }
         self.text("OceanBay", &self.brand, rect(52., 42., 410., 44.), ink);
         self.text(
@@ -408,7 +408,7 @@ impl Canvas {
         self.block(
             rect(32., 294., 896., 216.),
             6.,
-            tone(0xffffff, 0x121922),
+            tone(0xffffff, 0x191224),
             1.,
         );
         self.text(
@@ -468,7 +468,7 @@ impl Canvas {
         self.block(
             rect(791., 449., 114., 46.),
             4.,
-            tone(0xffffff, 0x121922),
+            tone(0xffffff, 0x191224),
             1.,
         );
         self.text(t("skip"), &self.button, rect(790., 448., 116., 48.), ink);

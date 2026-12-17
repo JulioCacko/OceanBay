@@ -13,13 +13,13 @@ use windows_numerics::Vector2;
 
 pub const W: u32 = 1200;
 pub const H: u32 = 804;
-const BG: u32 = 0x06131d;
-const PANEL: u32 = 0x102430;
-const MUTED: u32 = 0xa6bdc9;
-const WHITE: u32 = 0xf1f6f7;
-const MINT: u32 = 0xa1f4d4;
-const GOLD: u32 = 0xf1bc77;
-const BLUE: u32 = 0x75b5ec;
+const BG: u32 = 0x100d1c;
+const PANEL: u32 = 0x191224;
+const MUTED: u32 = 0xd7bed5;
+const WHITE: u32 = 0xfff2f7;
+const MINT: u32 = 0xff80ad;
+const GOLD: u32 = 0xffb875;
+const BLUE: u32 = 0xa58be8;
 
 fn mib() -> &'static str {
     t("mib")
@@ -32,11 +32,11 @@ fn palette(c: u32) -> u32 {
         return c;
     }
     match c {
-        BG => tone(0xf2f4f7, 0x0a0d13),
-        PANEL => tone(0xffffff, 0x121922),
-        WHITE => tone(0x0d141d, 0xecf1f7),
-        MUTED => tone(0x536173, 0x9aa6b6),
-        MINT => tone(0x138a48, 0x8ff59d),
+        BG => tone(0xfff6fa, 0x100d1c),
+        PANEL => tone(0xffffff, 0x191224),
+        WHITE => tone(0x29142f, 0xfff2f7),
+        MUTED => tone(0x68435e, 0xd7bed5),
+        MINT => tone(0xa12d59, 0xff80ad),
         GOLD => tone(0xa86c00, 0xf2c36b),
         BLUE => tone(0x32678c, 0x8fbddd),
         0x3a505c | 0x354a58 | 0x455864 => tone(0xd9dee5, 0x2a3340),

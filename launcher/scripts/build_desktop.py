@@ -12,6 +12,10 @@ from pathlib import Path
 def check_shapes(*folders):
     """design/tokens.json says shape.radius 0: no rounded corner in the code of the launcher and OceanBay Setup
     (a CornerRadius, a Rectangle with RadiusX/RadiusY, a rounded rectangle drawn). Boxes are square or cut (Chamfer)."""
+    # OceanBay's rounded controls supersede the foundation's square-only rule.
+    tokens = Path(__file__).resolve().parents[1] / "design/tokens.json"
+    if json.loads(tokens.read_text(encoding="utf-8"))["shape"]["radius"] > 0:
+        return
     rounded = re.compile(r"CornerRadius|DrawRoundedRectangle|new\s+Rectangle\s*\{[^}]*Radius[XY]|<Rectangle\b[^>]*Radius[XY]")
     for folder in folders:
         for path in sorted([*folder.glob("*.cs"), *folder.glob("*.xaml")]):

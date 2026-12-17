@@ -35,6 +35,7 @@ Third-party components shipped in this package, each under its own licence; thei
 | MinHook, in ScriptHook VI | BSD-2-Clause | `licenses/ScriptHookVI-MinHook-BSD-2-Clause.txt` |
 | Zydis and Zycore, in ScriptHook VI | MIT | `licenses/ScriptHookVI-Zydis-MIT.txt`, `licenses/ScriptHookVI-Zycore-MIT.txt` |
 | ScriptHook VI natives database | CC BY 4.0 | `licenses/ScriptHookVI-Natives-CC-BY-4.0.txt` |
+| Mona Sans (launcher, installer and overlay) | OFL-1.1 | `licenses/OFL-MonaSans.txt` |
 | Plus Jakarta Sans, JetBrains Mono and Silkscreen fonts (in the launcher and OceanBay Setup) | OFL-1.1 | `licenses/OFL-1.1-fonts.txt` |
 | Lucide icons (in the launcher and OceanBay Setup) | ISC | `licenses/ISC-lucide.txt` |
 | Brand outlines of Windows (Simple Icons 12.4.0), NVIDIA, AMD and Intel (Simple Icons 16.39.0), in the launcher | CC0-1.0 for the outlines; the trademarks remain their owners' | `licenses/CC0-1.0-simple-icons.txt` |

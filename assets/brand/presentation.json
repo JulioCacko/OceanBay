@@ -1,0 +1,41 @@
+{
+  "brand": "OceanBay",
+  "tagline": "Baylink identity system",
+  "brief": "Owner-approved compact OB monogram for the OceanBay launcher, runtime overlay, installer and public repository.",
+  "adjectives": [
+    "coastal",
+    "warm",
+    "clear",
+    "playful"
+  ],
+  "criteria": "Readable counters at 16 px; native UI consistency; monochrome recognition.",
+  "industry": "software",
+  "brand_color": "#FF77B8",
+  "tile_color": "#2D1938",
+  "greyscale": false,
+  "final": true,
+  "designer": "OceanBay",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Baylink",
+      "symbol": "oceanbay-symbol.svg",
+      "lockup": "oceanbay-horizontal.svg",
+      "stacked": "oceanbay-stacked.svg",
+      "symbol_on_tile": "oceanbay-symbol.svg",
+      "symbol_on_dark": "oceanbay-symbol.svg",
+      "lockup_on_dark": "oceanbay-horizontal.svg",
+      "idea": "O and B share a single compact silhouette.",
+      "rationale": [
+        "Three open counters keep the monogram readable at small sizes.",
+        "Pink on purple matches the OceanBay UI.",
+        "One vector master supplies executable icons, launcher, startup and overlay."
+      ]
+    }
+  ],
+  "recommendation": "Baylink, approved by the project owner.",
+  "next_steps": [
+    "Use the supplied masters and app icons.",
+    "Follow the clear-space and minimum-size rules."
+  ]
+}

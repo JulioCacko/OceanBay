@@ -17,8 +17,15 @@ internal sealed partial class Shell {
     internal static void DiscordGameChecks(string root,string home) {
         const string flag = "OCEANBAY_DISCORD_GAME";
         string saved = Environment.GetEnvironmentVariable(flag);
+        const string appId = "OCEANBAY_DISCORD_APP_ID";
+        string savedId = Environment.GetEnvironmentVariable(appId);
         UiContext();
         try {
+            Environment.SetEnvironmentVariable(appId,null);
+            RequireDiscord(!PresenceConfig.Configured,"no inherited application ID");
+            Environment.SetEnvironmentVariable(appId,"https://example.invalid");
+            RequireDiscord(!PresenceConfig.Configured,"invalid application ID");
+            Environment.SetEnvironmentVariable(appId,"123456789012345678");
             Environment.SetEnvironmentVariable(flag,null);
             RequireDiscord(PresenceConfig.GameEnabled,"feature default");
             var p = Files.Json.Deserialize<Preferences>("{\"language\":\"fr\",\"discordHidden\":false}");
@@ -33,7 +40,7 @@ internal sealed partial class Shell {
                 }
             } finally { shell.PresenceStop(); shell.Close(); }
             Console.WriteLine("discordGame: pipe, consent, session, privacy and rollback OK");
-        } finally { Environment.SetEnvironmentVariable(flag,saved); }
+        } finally { Environment.SetEnvironmentVariable(flag,saved); Environment.SetEnvironmentVariable(appId,savedId); }
     }
 
     void CheckDiscordPipe(string folder) {

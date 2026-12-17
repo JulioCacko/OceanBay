@@ -458,6 +458,7 @@ internal sealed partial class Shell {
 
     List<ModFile> ModFiles() { return demo ? Demo.ModFiles() : Mods.Scan(Mods.Folders()); }
     void RefreshSection() {
+        if (OceanBayLayout && (page == "library" || page == "details")) { RenderPage(false); return; }
         if (sectionHost == null || (page == "details" && detailsTab != "settings")) { RenderPage(false); return; }
         var content = Section(); sectionHost.Child = content;
     }

@@ -152,11 +152,19 @@ impl DrawList {
     }
 
     pub fn cut_shade(&mut self, r: Rect, cut: f32, corners: Corner, colors: [Rgba; 4]) {
+        if cut <= 0.0 {
+            self.rounded(r, super::super::design::tokens::shape::RADIUS, 0.5, colors, BOX, 0.0);
+            return;
+        }
         let cut = cut.min(r.w).min(r.h).max(0.0);
         self.shaped(r, [r.w / 2.0, r.h / 2.0, cut, 0.5], colors, CUT | (corners.0 << 8));
     }
 
     pub fn cut_outline(&mut self, r: Rect, cut: f32, corners: Corner, thickness: f32, color: Rgba) {
+        if cut <= 0.0 {
+            self.rounded(r, super::super::design::tokens::shape::RADIUS, 0.5, [color; 4], OUTLINE, thickness);
+            return;
+        }
         let cut = cut.min(r.w).min(r.h).max(0.0);
         self.shaped(r, [r.w / 2.0, r.h / 2.0, cut, thickness], [color; 4], CUT_OUTLINE | (corners.0 << 8));
     }

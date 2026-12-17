@@ -41,6 +41,7 @@ per component.
 | Dear ImGui, in MFG Unlocker | MIT | `licenses/MFG-Unlocker-ImGui-MIT.txt` |
 | MinHook, in MFG Unlocker | BSD-2-Clause | `licenses/MFG-Unlocker-MinHook-BSD-2-Clause.txt` |
 | Ultimate ASI Loader, in MFG Unlocker | MIT | `licenses/MFG-Unlocker-Ultimate-ASI-Loader-MIT.txt` |
+| Mona Sans (launcher, installer and overlay) | OFL-1.1 | `licenses/OFL-MonaSans.txt` |
 | Plus Jakarta Sans, JetBrains Mono and Silkscreen fonts (in the engine) | SIL Open Font License 1.1 | `licenses/OFL-1.1-fonts.txt` |
 | Lucide icons (in the engine) | ISC | `licenses/ISC-lucide.txt` |
 | Kelvaroq | GPL-3.0-or-later | `licenses/GPL-3.0.txt` |

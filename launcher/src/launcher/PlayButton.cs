@@ -84,7 +84,7 @@ internal sealed partial class Shell {
         if (icon != null) lead = Theme.ActionIcon(icon,ink,filled,large);
         else if (state == PlayState.Playing) {
             var dot = new Grid { Width = mark, Height = mark };
-            var live = Dot(Palette.Solid(Color.FromRgb(0x78,0xD8,0xD7)),true); live.HorizontalAlignment = HorizontalAlignment.Center; Motion.Pulse(live);
+            var live = Dot(pal.Brush("Teal"),true); live.HorizontalAlignment = HorizontalAlignment.Center; Motion.Pulse(live);
             dot.Children.Add(live); lead = dot;
         } else {
             var ring = Theme.Spinner(large ? 20 : 18,P("Accent"));

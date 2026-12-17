@@ -18,8 +18,8 @@ namespace OceanBay {
 internal static class Theme {
     internal static readonly FontFamily Display, Text, Mono, Pixel;
     internal static readonly FontFamily DisplayPlain, TextPlain, MonoPlain;
-    static readonly string[] fontFiles = {"PlusJakartaSans-Regular.ttf","PlusJakartaSans-Medium.ttf","PlusJakartaSans-SemiBold.ttf",
-        "PlusJakartaSans-Bold.ttf","JetBrainsMono-Medium.ttf","Silkscreen-Regular.ttf"};
+    static readonly string[] fontFiles = {"MonaSans-Regular.ttf","MonaSans-Medium.ttf","MonaSans-SemiBold.ttf",
+        "MonaSans-Bold.ttf","JetBrainsMono-Medium.ttf","Silkscreen-Regular.ttf"};
     internal const string ChineseFaces = "Microsoft YaHei UI, Microsoft YaHei, DengXian, SimHei, SimSun, Noto Sans CJK SC";
     static Theme() {
         string folder = FontFolder();
@@ -84,6 +84,7 @@ internal static class Theme {
 
     internal static Cuts Corner(string kind) {
         switch (Tokens.Text("shape.cutCorner." + kind)) {
+            case "none": return Cuts.None;
             case "topLeft": return Cuts.TopLeft;
             case "topRight": return Cuts.TopRight;
             case "bottomLeft": return Cuts.BottomLeft;
@@ -299,6 +300,12 @@ public sealed class Chamfer : Decorator {
         if (w <= 0 || h <= 0) return Geometry.Empty;
         double c = Math.Max(0,Math.Min(cut,Math.Min(w,h) / 2));
         double l = inset, t = inset, r = w - inset, b = h - inset;
+        if (cut <= 0) {
+            double radius = Math.Max(0,Math.Min(Tokens.Number("shape.radius") - inset,Math.Min(r - l,b - t) / 2));
+            var rounded = new RectangleGeometry(new Rect(l,t,Math.Max(0,r - l),Math.Max(0,b - t)),radius,radius);
+            rounded.Freeze();
+            return rounded;
+        }
         double k = inset * 0.4142;
         Func<Cuts,double> at = corner => (corners & corner) != 0 && c > 0 ? Math.Max(0,c - k) : 0;
         double tl = at(Cuts.TopLeft), tr = at(Cuts.TopRight), br = at(Cuts.BottomRight), bl = at(Cuts.BottomLeft);
