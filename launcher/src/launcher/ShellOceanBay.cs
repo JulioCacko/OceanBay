@@ -11,13 +11,13 @@ using System.Windows.Media;
 namespace OceanBay {
 internal sealed partial class Shell {
     int oceanTab;
+    bool achievementGallery;
     Border oceanPlayHost;
     readonly List<RadioButton> oceanTabs = new List<RadioButton>();
     bool oceanSelecting;
     bool OceanBayLayout {
         get { return Demo.FocusedPreview || (!demo && prefs.library.Count == 1 &&
-            (prefs.library[0].Title.IndexOf("Installed title",StringComparison.OrdinalIgnoreCase) >= 0 ||
-             String.Equals(System.IO.Path.GetFileName(prefs.library[0].path),"game_scarlett_master.exe",StringComparison.OrdinalIgnoreCase))); }
+            String.Equals(System.IO.Path.GetFileName(prefs.library[0].path),"game_scarlett_master.exe",StringComparison.OrdinalIgnoreCase)); }
     }
     void BuildOceanBayLayout() {
         current = prefs.library[0];
@@ -69,6 +69,7 @@ internal sealed partial class Shell {
         Grid.SetRow(footer,3); layout.Children.Add(footer);
     }
     void OceanBayNavigate(int tab) {
+        achievementGallery = false;
         oceanTab = tab;
         if (tab == 6) { section = "general"; if (page == "settings") RenderPage(false); else Go("settings"); }
         else { current = prefs.library[0]; if (page == "details") RenderPage(false); else Go("details"); }
@@ -86,6 +87,7 @@ internal sealed partial class Shell {
         section = "game";
         detailsTab = oceanTab == 0 || oceanTab == 5 ? "overview" : "settings";
         var g = current;
+        if (achievementGallery) return AchievementGallery();
         var area = new Grid { Margin = new Thickness(30,0,30,0) };
         area.ColumnDefinitions.Add(new ColumnDefinition());
         area.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
@@ -121,6 +123,7 @@ internal sealed partial class Shell {
             var folder = Text(demo ? @"D:\Games\Installed title\Content" : System.IO.Path.GetDirectoryName(g.path),13,P("Muted"));
             folder.TextWrapping = TextWrapping.Wrap; actions.Children.Add(folder);
             var buttons = Actions(actions,10);
+            Add(buttons,Btn(T("achievements"),delegate { achievementGallery = true; RenderPage(false); },"Button",Icons.Of("award")));
             Add(buttons,Btn(T("warmup"),delegate { Go("warmup"); },"Button",Icons.Of("sparkles")));
             Add(buttons,Btn(T("chooseFolder"),AddGamesDialog,"Button",Icons.Of("folder")));
             var language = CurrentGraphics();

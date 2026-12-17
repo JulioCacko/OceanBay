@@ -45,6 +45,20 @@ pub fn code_key(bytes: &[u8]) -> u64 {
     })
 }
 
+// Adapted from larp-more-better af6892c: the full-resolution reflection cache
+// needs room for 256 colors and positions, rather than the console half-resolution cache.
+const LDS_BYTES: &[(usize, u64, u32)] = include!("by_hash/lds_bytes.rs");
+
+fn lds_rule(code: &[u8]) -> Option<u32> {
+    if !LDS_BYTES.iter().any(|entry| entry.0 == code.len()) { return None; }
+    let key = code_key(code);
+    LDS_BYTES.iter().find(|entry| entry.0 == code.len() && entry.1 == key).map(|entry| entry.2)
+}
+
+pub(super) fn lds_bytes(code: &[u8], compute: &crate::native::ComputeIo) -> u32 {
+    lds_rule(code).unwrap_or_else(|| compute.lds_bytes())
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Rules {
     pub swizzle_exec: bool,
@@ -288,6 +302,11 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         f.usize(*to);
         f.list(words, |f, &w| f.u32(w));
         f.bool(*every_host);
+        any = true;
+    }
+    if let Some(bytes) = program.as_ref().and_then(|p| lds_rule(&p.code)) {
+        f.u64(0x4c4453);
+        f.u32(bytes);
         any = true;
     }
     let r = rules(&c);

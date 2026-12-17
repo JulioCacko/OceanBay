@@ -127,6 +127,7 @@ pub(crate) struct Font {
     pub marks: Vec<Glyph>,
     pub width: u32,
     pub pixels: Vec<u8>,
+    pub picture_base: u32,
 }
 
 impl Font {
@@ -458,6 +459,10 @@ pub(crate) fn build(scale: f32, script: Script) -> windows::core::Result<Font> {
             pixels[at..at + w as usize].copy_from_slice(&bitmap[(row * w) as usize..((row + 1) * w) as usize]);
         }
     }
+    let picture_base = pixels.len() as u32;
+    for rgb in include_bytes!("../../../../../../assets/achievements/icons.rgb").chunks_exact(3) {
+        pixels.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
+    }
     Ok(Font {
         scale,
         script,
@@ -465,5 +470,6 @@ pub(crate) fn build(scale: f32, script: Script) -> windows::core::Result<Font> {
         marks,
         width,
         pixels,
+        picture_base,
     })
 }

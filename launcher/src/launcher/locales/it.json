@@ -1881,12 +1881,18 @@
   "oceanTab4": "Avanzate",
   "oceanTab5": "Strumenti",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Scegli la cartella di installed title e il profilo console, prepara gli shader e avvia il gioco. Importa salvataggi e impostazioni compatibili da Strumenti.",
+  "oceanGameHelp": "Scegli la cartella di gioco e il profilo console, prepara gli shader e avvia il gioco. Importa salvataggi e impostazioni compatibili da Strumenti.",
   "oceanBayCredit": "OceanBay: Julio Cacko e i collaboratori di OceanBay.",
   "foundationCredit": "Base: Kelvaroq 0.3.1-test.46 e i collaboratori dei progetti originali.",
   "integrationCredit": "Generazione dei fotogrammi: Clancy, MVFG e DittoSR.",
   "designCredit": "Design e caratteri: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki e logo-design-skill.",
   "creditsFiles": "Crediti completi di progetti e autori: CREDITS.md, NOTICE e THIRD_PARTY.md qui sotto.",
   "achievementSound": "Suono degli obiettivi",
-  "achievementSoundHint": "Riproduci un suono per i nuovi obiettivi locali. Dal prossimo avvio."
+  "achievementSoundHint": "Riproduci un suono per i nuovi obiettivi locali. Dal prossimo avvio.",
+  "achievements": "Obiettivi",
+  "achievementSummary": "{0} sblocchi registrati / {1} voci",
+  "achievementMappingWarning": "54 voci richiedono ancora ID di gioco verificati. Le voci non associate non indicano progressi.",
+  "achievementScoreUnknown": "Gamerscore non disponibile",
+  "achievementUnmapped": "ID di gioco non associato",
+  "achievementNotRecorded": "Nessun progresso locale registrato"
 }

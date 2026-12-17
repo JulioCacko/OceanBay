@@ -1881,12 +1881,18 @@
   "oceanTab4": "Erweitert",
   "oceanTab5": "Werkzeuge",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "installed title-Ordner und Konsolenprofil wählen, Shader vorbereiten und das Spiel starten. Spielstände und kompatible Einstellungen unter Werkzeuge importieren.",
+  "oceanGameHelp": "Spiel-Ordner und Konsolenprofil wählen, Shader vorbereiten und das Spiel starten. Spielstände und kompatible Einstellungen unter Werkzeuge importieren.",
   "oceanBayCredit": "OceanBay: Julio Cacko und die OceanBay-Mitwirkenden.",
   "foundationCredit": "Grundlage: Kelvaroq 0.3.1-test.46 und die Mitwirkenden der Ursprungsprojekte.",
   "integrationCredit": "Bildgenerierung: Clancy, MVFG und DittoSR.",
   "designCredit": "Design und Schriften: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki und logo-design-skill.",
   "creditsFiles": "Vollständige Projekt- und Autorenangaben: CREDITS.md, NOTICE und THIRD_PARTY.md unten.",
   "achievementSound": "Erfolgston",
-  "achievementSoundHint": "Ton für neue lokale Erfolge abspielen. Gilt ab dem nächsten Start."
+  "achievementSoundHint": "Ton für neue lokale Erfolge abspielen. Gilt ab dem nächsten Start.",
+  "achievements": "Erfolge",
+  "achievementSummary": "{0} erfasste Freischaltungen / {1} Einträge",
+  "achievementMappingWarning": "54 Einträge benötigen noch bestätigte Spiel-IDs. Nicht zugeordnete Einträge zeigen keinen Fortschrittsstatus.",
+  "achievementScoreUnknown": "Gamerscore nicht verfügbar",
+  "achievementUnmapped": "Spiel-ID nicht zugeordnet",
+  "achievementNotRecorded": "Kein lokaler Fortschritt erfasst"
 }

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 the Kelvaroq contributors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
@@ -32,6 +33,7 @@ pub struct Notice {
     pub id: String,
     pub version: String,
     pub texts: Vec<(String, String)>,
+    pub picture: Option<u16>,
 }
 
 pub fn enabled() -> bool {
@@ -69,6 +71,19 @@ static PENDING: AtomicBool = AtomicBool::new(false);
 static DREW: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn frame(draws: u64) {
+    static PREVIEW: OnceLock<()> = OnceLock::new();
+    PREVIEW.get_or_init(|| {
+        if let Ok(value) = std::env::var("OCEANBAY_ACHIEVEMENT_PREVIEW") {
+            if let Ok(index) = value.parse::<usize>() {
+                if let Some(line) = include_str!("../../../../../assets/achievements/achievements.txt").lines().nth(index) {
+                    let fields: Vec<_> = line.split('\t').collect();
+                    if fields.len() == 5 { offer(Notice { id: format!("fixture-achievement:{index}"), version: "1".into(),
+                        texts: vec![("en".into(),format!("TEST PREVIEW · {} · {} · {}",fields[1],fields[2],fields[4]))], picture: Some(index as u16) }); }
+                }
+            }
+        }
+    });
+
     if !enabled() {
         return;
     }
@@ -131,14 +146,40 @@ impl Toast {
 
 struct State {
     toast: Option<Toast>,
-    next: Option<Notice>,
+    next: VecDeque<Notice>,
     done: Vec<String>,
 }
 
-static STATE: Mutex<State> = Mutex::new(State { toast: None, next: None, done: Vec::new() });
+static STATE: Mutex<State> = Mutex::new(State { toast: None, next: VecDeque::new(), done: Vec::new() });
 
 fn lock() -> MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+#[cfg(test)]
+mod achievement_queue_tests {
+    use super::*;
+
+    #[test]
+    fn keeps_a_full_unlock_batch_in_order_without_duplicates() {
+        { let mut state = lock(); state.toast = None; state.next.clear(); state.done.clear(); }
+        let entry = |id: usize| Notice { id: format!("fixture:{id}"), version: "1".into(),
+            texts: vec![("en".into(),format!("Fixture {id}"))], picture: Some(id as u16) };
+        for id in 0..55 { offer(entry(id)); }
+        offer(entry(7));
+        { let state = lock();
+            assert_eq!(state.toast.as_ref().unwrap().notice.id,"fixture:0");
+            assert_eq!(state.next.len(),54);
+            assert_eq!(state.next.back().unwrap().id,"fixture:54");
+        }
+        withdraw("fixture:0");
+        { let mut state = lock();
+            assert_eq!(state.toast.as_ref().unwrap().notice.id,"fixture:1");
+            assert_eq!(state.next.len(),53);
+            state.toast = None; state.next.clear(); state.done.clear();
+        }
+        PENDING.store(false,Ordering::Release);
+    }
 }
 
 pub fn offer(notice: Notice) {
@@ -149,12 +190,12 @@ pub fn offer(notice: Notice) {
     let State { toast, next, done } = &mut *st;
     if done.contains(&notice.id)
         || toast.as_ref().is_some_and(|t| t.notice.id == notice.id)
-        || next.as_ref().is_some_and(|n| n.id == notice.id)
+        || next.iter().any(|n| n.id == notice.id)
     {
         return;
     }
     match toast {
-        Some(t) if t.phase != Phase::Waiting => *next = Some(notice),
+        Some(_) => { if next.len() < 128 { next.push_back(notice); } },
         _ => *toast = Some(Toast::new(notice)),
     }
     PENDING.store(true, Ordering::Release);
@@ -163,11 +204,9 @@ pub fn offer(notice: Notice) {
 pub fn withdraw(id: &str) {
     let mut st = lock();
     let State { toast, next, .. } = &mut *st;
-    if next.as_ref().is_some_and(|n| n.id == id) {
-        *next = None;
-    }
+    next.retain(|n| n.id != id);
     if toast.as_ref().is_some_and(|t| t.notice.id == id && t.phase == Phase::Waiting) {
-        *toast = next.take().map(Toast::new);
+        *toast = next.pop_front().map(Toast::new);
         PENDING.store(toast.is_some(), Ordering::Release);
     }
 }
@@ -204,7 +243,8 @@ fn step(now: Instant) {
         if hold.is_some() {
             t.held_at = Some(now);
         }
-        let why = hold.or_else(|| (!settled(now, t.held_at)).then_some("world"));
+        let preview = t.notice.id.starts_with("fixture-achievement:") && std::env::var("OCEANBAY_ACHIEVEMENT_PREVIEW").is_ok();
+        let why = if preview { None } else { hold.or_else(|| (!settled(now, t.held_at)).then_some("world")) };
         match t.phase {
             Phase::Waiting => match why {
                 Some(why) => {
@@ -252,7 +292,7 @@ fn step(now: Instant) {
                     if t.phase == Phase::Ending {
                         tracing::info!("notice: done id={} after {:.1} s shown", t.notice.id, t.shown_for.as_secs_f32());
                         done.push(t.notice.id.clone());
-                        *toast = next.take().map(|n| Toast { held_at: Some(now), ..Toast::new(n) });
+                        *toast = next.pop_front().map(|n| Toast { held_at: Some(now), ..Toast::new(n) });
                         PENDING.store(toast.is_some(), Ordering::Release);
                     } else {
                         t.phase = Phase::Waiting;
@@ -272,6 +312,7 @@ fn step(now: Instant) {
 struct Key {
     size: [u32; 2],
     scale: u32,
+    picture: Option<u16>,
     text: String,
     alpha: u8,
 }
@@ -305,10 +346,10 @@ pub(super) fn record(
     if size[0] == 0 || size[1] == 0 {
         return None;
     }
-    let (text, alpha) = {
+    let (text, alpha, picture) = {
         let st = lock();
         let t = st.toast.as_ref()?;
-        (t.text.clone(), t.alpha)
+        (t.text.clone(), t.alpha, t.notice.picture)
     };
     let mut drawing = DRAWING.lock().unwrap_or_else(|e| e.into_inner());
     let d = drawing.get_or_insert_with(|| Drawing { fonts: Fonts::default(), laid: None, out: DrawList::new() });
@@ -321,12 +362,12 @@ pub(super) fn record(
         return None;
     }
     let ease = 1.0 - (1.0 - alpha).powi(3);
-    let key = Key { size, scale: font.scale.to_bits(), text, alpha: (ease * 255.0).round() as u8 };
+    let key = Key { size, scale: font.scale.to_bits(), picture, text, alpha: (ease * 255.0).round() as u8 };
     let fresh = d.laid.as_ref().is_some_and(|l| l.key == key && Arc::ptr_eq(&l.font, &font));
     if !fresh {
         let out = &mut d.out;
         out.clear();
-        lay_out(out, &font, &key.text, size, f32::from(key.alpha) / 255.0);
+        lay_out(out, &font, &key.text, size, f32::from(key.alpha) / 255.0, picture);
         d.laid = painter.upload(host, &out.verts).map(|buffer| Laid { key, font: font.clone(), buffer, quads: out.quads() });
     }
     let laid = d.laid.as_ref()?;
@@ -334,15 +375,16 @@ pub(super) fn record(
     Some(vec![atlas, laid.buffer.clone()])
 }
 
-fn lay_out(out: &mut DrawList, font: &Font, text: &str, size: [u32; 2], fade: f32) {
+fn lay_out(out: &mut DrawList, font: &Font, text: &str, size: [u32; 2], fade: f32, picture: Option<u16>) {
     let s = font.scale;
     let face = font.face(Style::Strong);
-    let mark = *font.mark(Mark::Small);
+    let mut mark = *font.mark(Mark::Small);
+    if picture.is_some() { mark.advance = 64.0 * s; mark.height = (64.0 * s) as u32; }
     let bar = (super::design::tokens::shape::TOAST_BAR * s).max(2.0).round();
     let (pad_x, pad_y, gap) = (18.0 * s, 13.0 * s, 12.0 * s);
     let leading = (face.ascent + face.descent + 4.0 * s).ceil();
     let room = (size[0] as f32 - 2.0 * pad_x - mark.advance - gap - 48.0 * s).max(80.0 * s);
-    let lines = wrap(font, Style::Strong, text, (WIDEST * s).min(room));
+    let lines = wrap_lines(font, Style::Strong, text, (WIDEST * s).min(room), if picture.is_some() { 4 } else { LINES });
     let text_w = lines.iter().map(|l| font.measure(Style::Strong, l, 0.0)).fold(0.0f32, f32::max);
     let text_h = leading * lines.len() as f32 - 4.0 * s;
     let w = (bar + pad_x + mark.advance + gap + text_w + pad_x).ceil();
@@ -351,7 +393,11 @@ fn lay_out(out: &mut DrawList, font: &Font, text: &str, size: [u32; 2], fade: f3
     let (x, y) = (((size[0] as f32 - w) / 2.0).round(), (TOP * s + slide).round());
     let start = out.verts.len();
     out.fade = fade;
-    out.mark(font, Mark::Small, x + bar + pad_x, y + (h - mark.height as f32) / 2.0, kit::ink(dark::ACCENT, 1.0));
+    if let Some(index) = picture {
+        out.achievement_picture(font, index as usize, x + bar + pad_x, y + (h - mark.height as f32) / 2.0, 64.0 * s, kit::ink(dark::INK, 1.0));
+    } else {
+        out.mark(font, Mark::Small, x + bar + pad_x, y + (h - mark.height as f32) / 2.0, kit::ink(dark::ACCENT, 1.0));
+    }
     let tx = x + bar + pad_x + mark.advance + gap;
     let mut baseline = y + (h - text_h) / 2.0 + face.ascent;
     for line in &lines {
@@ -363,11 +409,15 @@ fn lay_out(out: &mut DrawList, font: &Font, text: &str, size: [u32; 2], fade: f3
 }
 
 pub(super) fn wrap(font: &Font, style: Style, text: &str, widest: f32) -> Vec<String> {
+    wrap_lines(font, style, text, widest, LINES)
+}
+
+fn wrap_lines(font: &Font, style: Style, text: &str, widest: f32, limit: usize) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut line = String::new();
     for word in text.split(' ').filter(|w| !w.is_empty()) {
         let longer = if line.is_empty() { word.to_owned() } else { format!("{line} {word}") };
-        if line.is_empty() || font.measure(style, &longer, 0.0) <= widest || lines.len() + 1 == LINES {
+        if line.is_empty() || font.measure(style, &longer, 0.0) <= widest || lines.len() + 1 == limit {
             line = longer;
         } else {
             lines.push(std::mem::replace(&mut line, word.to_owned()));

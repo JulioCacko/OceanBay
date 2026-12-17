@@ -365,7 +365,7 @@ fn plan_group(x: &Parts, cs: &ComputeIo, s: &mut Shader, removed: bool) -> Group
     let own_cap = by_hash::current_lowering().own_barriers;
     let mut plan = GroupPlan::default();
     s.threads = Some(cs.threads);
-    let mut dwords = cs.lds_bytes() / 4;
+    let mut dwords = by_hash::lds_bytes(&x.native.code, cs) / 4;
     if let Some(cap) = own_cap {
         dwords = dwords.min(cap);
     }

@@ -70,6 +70,22 @@ impl Host {
         views.sort_unstable();
         views.dedup();
         parameters.extend(views.into_iter().map(|(slot, view)| view.parameter(slot)));
+        // Direct CBVs use their own register space, just as in the runtime.
+        for &(shader, visibility) in stages {
+            for index in 0..shader.direct_cbvs.len() {
+                parameters.push(D3D12_ROOT_PARAMETER1 {
+                    ParameterType: D3D12_ROOT_PARAMETER_TYPE_CBV,
+                    Anonymous: D3D12_ROOT_PARAMETER1_0 {
+                        Descriptor: D3D12_ROOT_DESCRIPTOR1 {
+                            ShaderRegister: index as u32,
+                            RegisterSpace: super::DIRECT_CBV_SPACE,
+                            Flags: D3D12_ROOT_DESCRIPTOR_FLAG_DATA_VOLATILE,
+                        },
+                    },
+                    ShaderVisibility: visibility,
+                });
+            }
+        }
         let samplers: Vec<D3D12_STATIC_SAMPLER_DESC> = stages
             .iter()
             .flat_map(|&(s, visibility)| s.static_samplers.iter().zip(0..).map(move |(d, n)| static_sampler(d, n, visibility)))

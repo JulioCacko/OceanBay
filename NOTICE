@@ -1,5 +1,20 @@
 OceanBay — Copyright (C) 2026 the OceanBay contributors.
 
+Additional OceanBay integrations, 17 December 2026
+=================================================
+larp-more-better contributors — GPL-3.0-or-later.
+Source: https://github.com/larp-more-better/larp-more-better
+Revision: af6892cd7fdbc01c58297fcfe3ffffb17198d8f6.
+Full-resolution reflection temporal-cache correction and its decoder tests,
+adapted for OceanBay's current and replacement shader translators.
+
+XEL and XCL contributors — GPL-3.0-or-later.
+Source snapshot: Prime1997-xel-7887e8800818c1918ed29c65a0833c03eaa55628.
+Original XCL contributions include ElHombreAlex and bmjask, as credited by XEL.
+Frame-rate-aware speculative pipeline scheduling adapted from
+crates/xel/src/hle/d3d12x/frame_pace.rs. OceanBay uses rendered title frames,
+keeps the policy opt-in, and does not call the driver background-processing API.
+
 OceanBay is a modified version of Kelvaroq, used as its base (Kelvaroq 0.3.1-test.46):
 logic, launcher and design language were adapted from it under the GNU General Public
 License v3.0 or later. The original work remains Copyright (C) 2026 the Kelvaroq

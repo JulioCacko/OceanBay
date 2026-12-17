@@ -1,10 +1,16 @@
 # Rewrite release status
 
+## Public presentation cleanup
+
+Public descriptions and promotional media are being neutralized after verified
+recovery backups. Original publication counts below describe the initial release.
+Private performance work is unreleased and does not change historical results.
+
 ## OceanBay 0.3.2
 
 [OceanBay 0.3.2](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.2)
 was published on 17 December 2026 as the latest non-prerelease release.
-The tag points to `1dd98805eefe6abd3d596a1fab6fad97f0d42ec2`.
+The tag points to `dfaa58b0e98583e9e8c89139aee7ee89f93918c3`.
 All 21 uploaded asset digests matched the local artifacts. The signed stable
 manifest uses OceanBay-owned keys and sequence 2. Both released 0.3.1 and
 0.3.2 CLIs fetched the exact published manifest; both desktop verifiers
@@ -18,7 +24,7 @@ the gameplay, full achievement-presentation or Linux gates below.
 The owner approved publishing the design correction as 0.3.2 after verification.
 This update combines the earlier OceanBay game-focused layout with the newer
 runtime, graphics controls, preparation, migration, diagnostics and updater.
-Previews contain installed title only and read its artwork from the installed package.
+Public previews use a neutral installed-title placeholder and OceanBay-owned branding.
 Mona Sans, rounded panels and the approved OceanBay Baylink mark complete the identity
 update. The owner-supplied achievement sound is connected to committed local
 unlocks with a saved on/off setting. See [the design notes](OCEANBAY-IDENTITY.md)
@@ -35,7 +41,7 @@ improvement or qualifying 4K result is claimed. The signed stable feed for
 [OceanBay 0.3.1](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.1)
 was published on 17 December 2026 as the latest non-prerelease release.
 The release tag points to commit
-`9b473545674f277150b98a9ccba4cf9d9052b87e`.
+`525d37246c46d52fd1e7eafd3a3bd343cdbba709`.
 Windows installer, portable Windows ZIP, experimental Proton ZIP, source,
 SHA-256 hashes, detached package signatures and the signed stable manifest
 are available. All nine original uploaded asset hashes matched local files.

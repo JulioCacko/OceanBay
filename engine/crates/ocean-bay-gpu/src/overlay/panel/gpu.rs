@@ -67,9 +67,14 @@ float3 pq_encode(float3 y) {
 }
 float4 pixel(Out i) : SV_Target {
     float cover = 1;
+    float3 picture = 1;
     uint kind = i.mode & 255u;
     uint corners = (i.mode >> 8) & 15u;
-    if (kind == 1) {
+    if (kind == 9) {
+        uint2 t = min((uint2)i.uv, uint2(63,63));
+        uint rgba = atlas.Load((uint)i.shape.x + (t.y * 64 + t.x) * 4);
+        picture = float3(rgba & 255, (rgba >> 8) & 255, (rgba >> 16) & 255) / 255.0;
+    } else if (kind == 1) {
         uint2 t = (uint2)i.uv;
         uint at = t.y * atlasWidth + t.x;
         cover = ((atlas.Load(at & ~3u) >> ((at & 3u) * 8)) & 255) / 255.0;
@@ -95,6 +100,7 @@ float4 pixel(Out i) : SV_Target {
         cover = 1 - r * r * (3 - 2 * r);
     }
     float4 c = i.color;
+    c.rgb *= picture;
     if (outputMode != 0) {
         c.rgb = c.rgb <= 0.04045 ? c.rgb / 12.92 : pow((c.rgb + 0.055) / 1.055, 2.4);
     }

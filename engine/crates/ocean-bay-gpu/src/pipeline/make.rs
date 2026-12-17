@@ -19,6 +19,8 @@ pub(super) mod retry;
 
 mod workers;
 
+pub(crate) mod frame_pace;
+
 mod take;
 
 mod placement;
@@ -1693,7 +1695,7 @@ impl Queue {
             p.queue_state.store(MAKING, Ordering::Relaxed);
             return Some((p, false));
         }
-        if self.ahead_now >= background::at_once() {
+        if self.ahead_now >= background::at_once() || !frame_pace::ahead_allowed() {
             return None;
         }
         let p = std::iter::from_fn(|| self.nearby.pop_front())
@@ -1825,7 +1827,7 @@ fn next(worker: usize) -> Next {
         })
         .transpose()
     };
-    match turn.look(worker, workers::take_recheck_on() || zones::active(), ended, pop, Queue::has_work) {
+    match turn.look(worker, workers::take_recheck_on() || zones::active() || frame_pace::enabled(), ended, pop, Queue::has_work) {
         take::Look::Take(Ok(((p, ahead, shaders), permit))) => Next::Take(p, ahead, shaders, permit),
         take::Look::Take(Err(pressure::Blocked::Refresh)) => Next::Again,
         take::Look::Take(Err(pressure::Blocked::Full)) => Next::Gate,

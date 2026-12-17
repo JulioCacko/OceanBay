@@ -1881,12 +1881,18 @@
   "oceanTab4": "Avancé",
   "oceanTab5": "Outils",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Choisissez le dossier de installed title et le profil de console, préparez les shaders, puis lancez le jeu. Importez les sauvegardes et réglages compatibles via Outils.",
+  "oceanGameHelp": "Choisissez le dossier de jeu et le profil de console, préparez les shaders, puis lancez le jeu. Importez les sauvegardes et réglages compatibles via Outils.",
   "oceanBayCredit": "OceanBay : Julio Cacko et les contributeurs OceanBay.",
   "foundationCredit": "Base : Kelvaroq 0.3.1-test.46 et les contributeurs des projets en amont.",
   "integrationCredit": "Génération d’images : Clancy, MVFG et DittoSR.",
   "designCredit": "Design et polices : Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki et logo-design-skill.",
   "creditsFiles": "Crédits complets des projets et auteurs : CREDITS.md, NOTICE et THIRD_PARTY.md ci-dessous.",
   "achievementSound": "Son des succès",
-  "achievementSoundHint": "Jouer un son pour les nouveaux succès locaux. Au prochain lancement."
+  "achievementSoundHint": "Jouer un son pour les nouveaux succès locaux. Au prochain lancement.",
+  "achievements": "Succès",
+  "achievementSummary": "{0} succès enregistrés / {1} entrées",
+  "achievementMappingWarning": "54 entrées nécessitent encore des identifiants de jeu vérifiés. Les entrées non associées ne révèlent aucun état de progression.",
+  "achievementScoreUnknown": "Gamerscore indisponible",
+  "achievementUnmapped": "Identifiant du jeu non associé",
+  "achievementNotRecorded": "Aucune progression locale enregistrée"
 }

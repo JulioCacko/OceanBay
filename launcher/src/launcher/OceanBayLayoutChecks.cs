@@ -14,7 +14,7 @@ internal sealed partial class Shell {
         try {
             shell = new Shell(home,new Preferences { onboarded = true, language = "en" },true);
             if (shell.prefs.library.Count != 1 || shell.prefs.library[0].Title != Demo.PreviewTitle)
-                throw new InvalidOperationException("The preview must contain installed title only.");
+                throw new InvalidOperationException("The preview must contain one installed-title placeholder.");
             shell.view = new Size(1280,800);
             shell.Draw();
             foreach (int tab in new[]{0,1,2,3,4,5,6,0,2,1}) {

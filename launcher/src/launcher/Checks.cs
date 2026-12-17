@@ -4639,6 +4639,9 @@ internal static class Checks {
             case "oceanBayMotion":
                 Shell.OceanBayMotionChecks();
                 break;
+            case "achievementGallery":
+                Shell.AchievementGalleryChecks(home);
+                break;
             case "achievementSound":
                 AchievementSoundChecks.Run(home);
                 break;

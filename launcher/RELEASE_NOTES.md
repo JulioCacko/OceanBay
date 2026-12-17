@@ -3,7 +3,7 @@
 OceanBay 0.3.2 combines the earlier OceanBay game-focused layout with the
 newer launcher and runtime.
 
-- installed title is the only title shown in public previews.
+- Public previews use an installed-title placeholder and OceanBay-owned branding.
 - The achievement sound supplied by Julio Cacko plays for newly committed
   local unlock batches, using a bounded worker without blocking the game.
   A saved on/off setting applies on the next game launch. Duplicate progress
@@ -20,7 +20,7 @@ newer launcher and runtime.
   Installer intro, progress and success screens use the vector monogram;
   the inherited rotating 3D glyph and green halo are removed.
   Continuous rotation and pointer parallax are removed.
-- The launcher loads the same GTA package artwork as the foundation.
+- The launcher reads installed-title artwork locally for private use.
   Game artwork files are read from the player's installed copy.
 - Shader preparation, graphics controls, audio, language, diagnostics,
   save migration, mods and signed updates remain accessible.

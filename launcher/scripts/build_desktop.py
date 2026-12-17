@@ -128,6 +128,7 @@ def build(out, version):
     check_texts(locales)
     resources = locales + [src / "controls.xaml", art / "oceanbay-art.jpg", art / "oceanbay.ico", art / "oceanbay-symbol.svg"]
     resources += sorted((art / "fonts").glob("*.ttf"))
+    resources += [src.parents[2] / "assets/achievements/achievements.txt", src.parents[2] / "assets/achievements/icons.rgb"]
     resources.append(src / "brand-marks.json")
     resources.append(src / "contract" / "graphics-contract.json")
     resources.append(src / "menu" / "regeneration.json")

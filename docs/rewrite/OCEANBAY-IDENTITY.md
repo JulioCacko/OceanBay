@@ -10,13 +10,12 @@ Advanced, Tools and OceanBay tabs. A help panel accompanies the settings.
 The Play area stays visible while the main content scrolls. Controls and
 panels use rounded corners.
 
-Only Installed title appears in the public previews. The game image
-comes from the installed game's package through the same cover-loading
-path as the foundation. Preview capture uses OCEANBAY_PREVIEW_GAME_DIR to
-select that installed package. Raw game artwork is not bundled.
+Public previews use a neutral installed-title placeholder and OceanBay-owned
+branding. Installed-title artwork and private gameplay captures stay outside
+public promotional materials.
 
-UI images are configuration examples captured from the 0.3.2 launcher.
-They do not contain measured gameplay FPS or invented playtime.
+Earlier promotional captures have been withdrawn and retained privately.
+New public previews must use the neutral fixture and OceanBay-owned assets.
 
 ## OceanBay identity
 

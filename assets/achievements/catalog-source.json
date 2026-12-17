@@ -1,0 +1,9 @@
+{
+  "gamerscore_source": "Reference catalog checked independently; exact source links retained in the private audit record.",
+  "score_correction_source": "Corroborating reference checked independently; exact source link retained in the private audit record.",
+  "checked": "2026-12-17",
+  "entries": 55,
+  "gamerscore_total": 1000,
+  "game_id_mapping": "Only existing ID 1 is retained. Public list positions are not service IDs.",
+  "score_update": "Filled 28 missing scores. Corrected Whip It Good from 30G to 20G after corroboration."
+}

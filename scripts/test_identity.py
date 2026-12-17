@@ -15,6 +15,18 @@ def luminance(value):
 
 
 class IdentityTests(unittest.TestCase):
+    def test_achievement_catalog_scores_and_picture_alignment(self):
+        folder = ROOT / "assets/achievements"
+        rows = [line.split("\t") for line in (folder / "achievements.txt").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(rows), 55)
+        self.assertTrue(all(len(row) == 5 and row[1] and row[2] for row in rows))
+        self.assertEqual(len({row[1] for row in rows}), 55)
+        self.assertEqual(len((folder / "icons.rgb").read_bytes()), 55 * 64 * 64 * 3)
+        self.assertTrue(all(row[4].endswith("G") for row in rows))
+        self.assertEqual(sum(int(row[4][:-1]) for row in rows), 1000)
+        # Only independently verified game IDs belong in this table.
+        self.assertEqual([row[0] for row in rows if row[0] != "-"], ["1"])
+
     def test_selected_achievement_sound_matches_source(self):
         folder = ROOT / "assets/achievements"
         source = json.loads((folder / "sound-source.json").read_bytes())

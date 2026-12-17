@@ -1881,12 +1881,18 @@
   "oceanTab4": "Avançado",
   "oceanTab5": "Ferramentas",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Escolha a pasta do installed title e o perfil do console, prepare os shaders e inicie o jogo. Importe saves e configurações compatíveis em Ferramentas.",
+  "oceanGameHelp": "Escolha a pasta do jogo e o perfil do console, prepare os shaders e inicie o jogo. Importe saves e configurações compatíveis em Ferramentas.",
   "oceanBayCredit": "OceanBay: Julio Cacko e os colaboradores do OceanBay.",
   "foundationCredit": "Base: Kelvaroq 0.3.1-test.46 e os colaboradores dos projetos de origem.",
   "integrationCredit": "Geração de quadros: Clancy, MVFG e DittoSR.",
   "designCredit": "Design e fontes: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki e logo-design-skill.",
   "creditsFiles": "Créditos completos dos projetos e autores: CREDITS.md, NOTICE e THIRD_PARTY.md abaixo.",
   "achievementSound": "Som de conquista",
-  "achievementSoundHint": "Reproduzir um som para novas conquistas locais. Vale na próxima execução."
+  "achievementSoundHint": "Reproduzir um som para novas conquistas locais. Vale na próxima execução.",
+  "achievements": "Conquistas",
+  "achievementSummary": "{0} desbloqueios registrados / {1} entradas",
+  "achievementMappingWarning": "54 entradas ainda precisam de IDs verificados do jogo. Entradas sem mapeamento não indicam progresso.",
+  "achievementScoreUnknown": "Gamerscore indisponível",
+  "achievementUnmapped": "ID do jogo não mapeado",
+  "achievementNotRecorded": "Nenhum progresso local registrado"
 }

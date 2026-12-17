@@ -1881,12 +1881,18 @@
   "oceanTab4": "高级",
   "oceanTab5": "工具",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "选择 installed title 文件夹和主机配置，准备着色器后启动游戏。可在工具中导入存档和兼容设置。",
+  "oceanGameHelp": "选择 游戏 文件夹和主机配置，准备着色器后启动游戏。可在工具中导入存档和兼容设置。",
   "oceanBayCredit": "OceanBay：Julio Cacko 和 OceanBay 贡献者。",
   "foundationCredit": "基础：Kelvaroq 0.3.1-test.46 及其上游项目贡献者。",
   "integrationCredit": "帧生成：Clancy、MVFG 和 DittoSR。",
   "designCredit": "设计与字体：Mona Sans、JetBrains Mono、Silkscreen、Lucide、UI Layouts、SmoothUI、Pattern Craft、Flexoki 和 logo-design-skill。",
   "creditsFiles": "完整项目与作者名单：请参阅下方的 CREDITS.md、NOTICE 和 THIRD_PARTY.md。",
   "achievementSound": "成就音效",
-  "achievementSoundHint": "解锁新的本地成就时播放音效。下次启动时生效。"
+  "achievementSoundHint": "解锁新的本地成就时播放音效。下次启动时生效。",
+  "achievements": "成就",
+  "achievementSummary": "已记录 {0} 项解锁 / 共 {1} 项",
+  "achievementMappingWarning": "54 项仍需经过验证的游戏 ID。未映射的条目不代表已解锁或未解锁。",
+  "achievementScoreUnknown": "Gamerscore 暂不可用",
+  "achievementUnmapped": "尚未映射游戏 ID",
+  "achievementNotRecorded": "没有本地进度记录"
 }

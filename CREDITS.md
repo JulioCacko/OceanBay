@@ -4,6 +4,14 @@
 
 ## Foundation and integrated work
 
+- [larp-more-better](https://github.com/larp-more-better/larp-more-better) — its contributors;
+  full-resolution reflection temporal-cache correction from
+  `af6892cd7fdbc01c58297fcfe3ffffb17198d8f6`, adapted to both shader translators;
+  GPL-3.0-or-later.
+- XEL — the XEL and XCL contributors, including original XCL work credited to
+  ElHombreAlex and bmjask; frame-rate-aware speculative pipeline scheduling adapted
+  from source snapshot `7887e8800818c1918ed29c65a0833c03eaa55628`;
+  GPL-3.0-or-later. OceanBay leaves this policy opt-in pending hardware benchmarks.
 - Kelvaroq 0.3.1-test.46 — original Kelvaroq contributors; GPL-3.0-or-later.
   OceanBay adapts this foundation with its own identity, launcher work and integrations.
 - [Clancy / ka1qux](https://github.com/ka1qux/clancy-larp) — MVFG code and shaders,

@@ -33,6 +33,9 @@ static SHOWN_NOW: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static THREAD: OnceLock<Thread> = OnceLock::new();
 
 fn shown(id: &str) {
+    if crate::achievements::shown(id) {
+        return;
+    }
     SHOWN_NOW.lock().unwrap_or_else(|e| e.into_inner()).push(id.to_owned());
     if let Some(thread) = THREAD.get() {
         thread.unpark();
@@ -40,6 +43,7 @@ fn shown(id: &str) {
 }
 
 pub(super) fn start() {
+    toast::on_shown(shown);
     if !toast::enabled() {
         tracing::info!("notice: off (OCEANBAY_NOTICES=0)");
         return;
@@ -48,7 +52,6 @@ pub(super) fn start() {
         tracing::info!("notice: no LOCALAPPDATA folder, no notices this run");
         return;
     };
-    toast::on_shown(shown);
     let spawned = std::thread::Builder::new().name("ocean-bay-notices".into()).spawn(move || {
         let _ = THREAD.set(std::thread::current());
         let kept = shown_path();
@@ -148,7 +151,7 @@ fn parse(text: &str) -> Result<Notice, String> {
     if texts.is_empty() {
         return Err("no text".into());
     }
-    Ok(Notice { id: id.to_owned(), version, texts })
+    Ok(Notice { id: id.to_owned(), version, texts, picture: None })
 }
 
 fn clean(text: &str) -> String {

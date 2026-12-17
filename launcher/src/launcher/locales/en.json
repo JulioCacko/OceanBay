@@ -1881,12 +1881,18 @@
   "oceanTab4": "Advanced",
   "oceanTab5": "Tools",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Choose your installed title folder and console profile, prepare shaders, and launch the game. Saves and compatible settings can be imported through Tools.",
+  "oceanGameHelp": "Choose your game folder and console profile, prepare shaders, and launch the game. Saves and compatible settings can be imported through Tools.",
   "oceanBayCredit": "OceanBay: Julio Cacko and the OceanBay contributors.",
   "foundationCredit": "Foundation: Kelvaroq 0.3.1-test.46 and its upstream contributors.",
   "integrationCredit": "Frame generation: Clancy, MVFG and DittoSR.",
   "designCredit": "Design and type: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki and logo-design-skill.",
   "creditsFiles": "Full project and author credits: CREDITS.md, NOTICE and THIRD_PARTY.md below.",
   "achievementSound": "Achievement sound",
-  "achievementSoundHint": "Play a sound for new local achievements. Applies next launch."
+  "achievementSoundHint": "Play a sound for new local achievements. Applies next launch.",
+  "achievements": "Achievements",
+  "achievementSummary": "{0} recorded unlocks / {1} catalog entries",
+  "achievementMappingWarning": "54 entries still need verified game IDs. Unmapped entries do not imply locked or unlocked progress.",
+  "achievementScoreUnknown": "Gamerscore unavailable",
+  "achievementUnmapped": "Game ID not mapped",
+  "achievementNotRecorded": "No local progress recorded"
 }

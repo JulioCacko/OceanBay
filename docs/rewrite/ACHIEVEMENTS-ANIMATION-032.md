@@ -2,16 +2,45 @@
 
 ## Result and scope
 
+### Unreleased work, 17 December 2026
+
+The launcher now includes a selected-profile gallery with 55 pictures, names,
+descriptions and verified gamerscore totaling 1,000G. Its WPF check passes in
+all nine interface languages at 1280×720 and 2560×1080. Tab navigation closes
+the gallery. Private capture
+shows catalog entries without inventing player progress. Achievement names
+and descriptions currently retain the English catalog text.
+
+The native notification path now accepts color pictures and queues complete
+unlock batches. Both updated D3D12 overlay shader entrypoints compile. The
+supplied sound is triggered when a notification first appears, rather than
+while its presentation is held during loading. Runtime picture rendering,
+animation timing and sound synchronization still need visual verification.
+The GPU unit-test target currently fails to compile because existing test
+modules are missing; its notification queue test is therefore not recorded
+as passing. No assertions or checks were removed.
+
+Only one game ID is verified. The other 54 entries remain explicitly unmapped.
+Public guide positions were not substituted for Xbox service IDs. The reviewed
+larp-more-better source at `af6892cd7fdbc01c58297fcfe3ffffb17198d8f6`
+contains no achievement definitions. Synthetic ledger tests do not close this gap.
+
+24 Python checks pass, including catalog/picture alignment, 55 unique names,
+verified score total and the supplied audio hashes. The new launcher also
+passes motion, sound-preference, layout and local-only network checks.
+
+### Published 0.3.2 behavior
+
 The local progress ledger and selected-profile migration pass their automated
 checks. The supplied achievement sound is wired to successful new unlocks.
 **The complete achievement feature does not pass acceptance:** the gallery,
 picture notifications, descriptions and gamerscore in notifications are not
 connected in this launcher/runtime. The reference catalog has 55 distinct
 names and descriptions and 55 64×64 RGB icons, but only one entry has an ID.
-54 IDs are missing, and trophy classifications do not supply Xbox gamerscore.
+54 IDs are missing. The fifth catalog column already supplies some Xbox gamerscore values; the previous audit incorrectly described gamerscore as absent.
 No real profile was unlocked or changed for these tests.
 
-[All 55 reference icons and descriptions](../images/0.3.2/verification/achievement-asset-audit.png)
+Private capture
 are shown on a diagnostic asset sheet. This image is not an in-app gallery,
 player progress, gameplay, or a completed-feature claim.
 
@@ -21,7 +50,9 @@ player progress, gameplay, or a completed-feature claim.
 passes five tests. They cover endpoint validation, wrong-title refusal,
 monotonic progress, original unlock timestamps, duplicate suppression,
 corrupt-file preservation, 55 synthetic fixture IDs, per-profile isolation,
-PCM format, explicit mute and one notification signal for one new unlock batch.
+PCM format, explicit mute and one sound signal for one new unlock batch in the
+published implementation. Unreleased tests instead require silence until a
+notification is first shown.
 Synthetic IDs verify ledger behavior; they do not identify the 54 unmapped game entries.
 Tests suppress actual audio; Windows separately accepted playback of the selected
 PCM clip. That confirms API playback acceptance, not audibility on a muted system.
@@ -39,12 +70,12 @@ hold stopped animation, visible resume restarted it, and static mode applied the
 final state immediately. Motion helpers now also respect Windows' client-area
 animation setting. The installer skips its intro when animations are disabled.
 
-[Fade start](../images/0.3.2/verification/fade-start.png) ·
-[Fade middle](../images/0.3.2/verification/fade-middle.png) ·
-[Fade end](../images/0.3.2/verification/fade-end.png) ·
-[Pulse](../images/0.3.2/verification/pulse-running.png) ·
-[Held](../images/0.3.2/verification/pulse-held.png) ·
-[Reduced motion](../images/0.3.2/verification/reduced-motion.png)
+Private capture ·
+Private capture ·
+Private capture ·
+Private capture ·
+Private capture ·
+Private capture
 
 These are labeled test fixtures, not gameplay screenshots. Native startup tests
 cover finite geometry, three open counters, settled pose, no pointer-following
@@ -68,6 +99,6 @@ paths and packages passed their checks. Gameplay performance, full achievement
 presentation, one-hour stability and Linux/Proton validation remain open; see
 RELEASE-STATUS.md and release notes.
 
-[Motion overview](../images/0.3.2/verification/motion-overview.png) · [Installer frame samples](../images/0.3.2/verification/installer-frames.png) · [Sound setting](../images/0.3.2/verification/achievement-sound-setting.png)
+Private capture · Private capture · Private capture
 
 Installer frame export produced 114 images using the current 0.3.2 version and selected capture language. These sample renders check branding and progress states; WPF clock tests separately check live motion.

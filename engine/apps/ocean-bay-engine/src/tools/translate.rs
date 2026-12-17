@@ -149,7 +149,13 @@ pub fn run(
         }
     }
     let total = total.into_inner().unwrap_or_else(|e| e.into_inner());
+    let failures: usize = total.failed.values().map(|(count, _)| count).sum();
+    let programs = total.programs;
     summary::print(total, seeds);
+    if validate || pipelines {
+        anyhow::ensure!(programs > 0, "no shader programs checked");
+        anyhow::ensure!(failures == 0, "shader probe failed: {failures} checks failed");
+    }
     Ok(())
 }
 

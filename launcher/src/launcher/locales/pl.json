@@ -1881,12 +1881,18 @@
   "oceanTab4": "Zaawansowane",
   "oceanTab5": "Narzędzia",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Wybierz folder installed title i profil konsoli, przygotuj shadery i uruchom grę. Zapisane gry i zgodne ustawienia można importować w Narzędziach.",
+  "oceanGameHelp": "Wybierz folder gry i profil konsoli, przygotuj shadery i uruchom grę. Zapisane gry i zgodne ustawienia można importować w Narzędziach.",
   "oceanBayCredit": "OceanBay: Julio Cacko i współtwórcy OceanBay.",
   "foundationCredit": "Podstawa: Kelvaroq 0.3.1-test.46 i współtwórcy projektów źródłowych.",
   "integrationCredit": "Generowanie klatek: Clancy, MVFG i DittoSR.",
   "designCredit": "Projekt i czcionki: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki i logo-design-skill.",
   "creditsFiles": "Pełna lista projektów i autorów: CREDITS.md, NOTICE i THIRD_PARTY.md poniżej.",
   "achievementSound": "Dźwięk osiągnięć",
-  "achievementSoundHint": "Odtwórz dźwięk nowych lokalnych osiągnięć. Od następnego uruchomienia."
+  "achievementSoundHint": "Odtwórz dźwięk nowych lokalnych osiągnięć. Od następnego uruchomienia.",
+  "achievements": "Osiągnięcia",
+  "achievementSummary": "{0} zapisanych odblokowań / {1} wpisów",
+  "achievementMappingWarning": "54 wpisy wymagają zweryfikowanych identyfikatorów gry. Niezmapowane wpisy nie wskazują postępu.",
+  "achievementScoreUnknown": "Gamerscore niedostępny",
+  "achievementUnmapped": "Brak mapowania ID gry",
+  "achievementNotRecorded": "Brak zapisanego lokalnego postępu"
 }

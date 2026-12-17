@@ -52,6 +52,11 @@ fn fifty_five_fixture_ids_preserve_unlocks_and_profile_isolation() {
     assert_eq!(partial.lines().count(), 55);
     assert!(partial.lines().all(|line| line.ends_with("\t40\t0")));
     achievements::observe(&body(100));
+    // Recording does not play sound before the loading hold ends.
+    assert_eq!(achievements::sound_test_count(), sounds);
+    assert!(!achievements::shown("update:fixture"));
+    assert_eq!(achievements::sound_test_count(), sounds);
+    assert!(achievements::shown("achievement:0000002A:fixture1"));
     assert_eq!(achievements::sound_test_count(), sounds + 1);
     let unlocked = std::fs::read_to_string(&path).unwrap();
     assert_eq!(unlocked.lines().count(), 55);

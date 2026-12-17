@@ -37,17 +37,7 @@ pub(super) fn check(
     {
         let _ = std::fs::write(path, &shader.dxil);
     }
-    if let Some((device, pixel)) = &checks.host {
-        match make_pipeline(device, pixel, &shader) {
-            Ok(()) => {
-                t.bump(shader.stage, Step::Pipeline);
-                if t.list {
-                    t.lines.push(format!("{}  pipeline created", label()));
-                }
-            }
-            Err(why) => t.fail(format!("pipeline: {why}"), label),
-        }
-    }
+    // Validate and sign the exact DXIL supplied to the driver.
     if let Some(validator) = &mut checks.validator {
         match validator.validate(&mut shader.dxil) {
             Ok(()) => {
@@ -63,7 +53,19 @@ pub(super) fn check(
                     let _ = std::fs::write(path, format!("{}\n{text}\n", label()));
                 }
                 t.fail(format!("validator: {first}"), label);
+                return;
             }
+        }
+    }
+    if let Some((device, pixel)) = &checks.host {
+        match make_pipeline(device, pixel, &shader) {
+            Ok(()) => {
+                t.bump(shader.stage, Step::Pipeline);
+                if t.list {
+                    t.lines.push(format!("{}  pipeline created", label()));
+                }
+            }
+            Err(why) => t.fail(format!("pipeline: {why}"), label),
         }
     }
 }

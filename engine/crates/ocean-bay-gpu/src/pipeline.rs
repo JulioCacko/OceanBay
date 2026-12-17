@@ -870,6 +870,7 @@ mod guard;
 pub(crate) use guard::{AmdArch, amd_arch, is_rdna3, is_rdna4};
 pub(crate) mod host;
 mod make;
+pub(crate) use make::frame_pace::presented as title_frame_for_background_work;
 mod pressure;
 pub(crate) use make::zones;
 mod shared_state;

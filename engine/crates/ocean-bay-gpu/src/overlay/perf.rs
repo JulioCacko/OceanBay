@@ -188,6 +188,7 @@ fn overlay_metrics_count_complete_intervals_after_opening() {
 
 pub(crate) fn frame(timed: Option<u64>) {
     super::presents::title_frame();
+    crate::pipeline::title_frame_for_background_work();
     super::limiter::tick();
     if !shows(toggles()) {
         return;

@@ -28,7 +28,7 @@ MOUSE AND KEYBOARD
 - Keyboard icons: off by default (the game's own button prompts). F10 > Keyboard icons
   draws key caps of your bindings in their place; takes effect at the next start.
   Not tested in play.
-- installed title PC layout in bin\bindings.ini (KEYBOARD.txt): WASD, Shift sprint, Space
+- PC keyboard layout in bin\bindings.ini (KEYBOARD.txt): WASD, Shift sprint, Space
   jump, R reload, C or Ctrl crouch, and so on. Menu clicks are off by default.
 - F2 frees the mouse pointer and cuts the mouse from the game completely.
 

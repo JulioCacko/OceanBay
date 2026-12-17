@@ -274,6 +274,13 @@ impl DrawList {
         pen - tracking
     }
 
+    pub fn achievement_picture(&mut self, font: &Font, index: usize, x: f32, y: f32, size: f32, color: Rgba) {
+        if index >= 55 { return; }
+        let base = font.picture_base + (index * 64 * 64 * 4) as u32;
+        self.quad([[x,y],[x+size,y],[x,y+size],[x+size,y+size]],
+            [[0.0,0.0],[64.0,0.0],[0.0,64.0],[64.0,64.0]], [color;4], [base as f32,0.0,0.0,0.0], 9);
+    }
+
     pub fn mark(&mut self, font: &Font, m: Mark, x: f32, y: f32, color: Rgba) -> f32 {
         let g = *font.mark(m);
         let x0 = x.round();

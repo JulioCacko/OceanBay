@@ -2,7 +2,7 @@
 
 <h1 align="center">OceanBay 0.3.2</h1>
 
-<p align="center">installed title · Xbox Series compatibility runtime · Windows x64 · Experimental Proton support</p>
+<p align="center">Xbox Series compatibility runtime · Windows x64 · Experimental Proton support</p>
 
 <p align="center">
 <a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.2">Download 0.3.2</a> ·
@@ -11,8 +11,7 @@
 <a href="LICENSE">GPL-3.0-or-later</a>
 </p>
 
-OceanBay runs the supported Xbox Series build of Installed title on a
-Windows PC. The title's x86-64 code runs on the host CPU. OceanBay implements
+OceanBay runs supported Xbox Series software on a Windows PC. The title's x86-64 code runs on the host CPU. OceanBay implements
 the system interfaces and translates graphics work for Direct3D 12.
 This is an unofficial project. Game files and player data are not included.
 
@@ -66,38 +65,12 @@ The launcher detects compatible prior profiles and offers manual folder
 selection. Choose among multiple differing profiles. Originals remain
 preserved. Read the [migration guide](docs/rewrite/MIGRATION.md).
 
-## game-focused launcher
+## Launcher
 
-The interface combines earlier OceanBay tabs, softer controls and a persistent
-Play area with the newer preparation, graphics, saves, diagnostics and update
-features. third-party artwork comes from the installed game's package. Only installed title
-appears in these previews.
-
-The images below show configuration examples from 0.3.2. They do not show
-measured gameplay FPS or invented playtime.
-
-
-| Display | Quality |
-| --- | --- |
-
-| Controls and sound | Tools and saves |
-| --- | --- |
-
-[Light theme](docs/images/0.3.2/launcher-game-light.png) ·
-[Advanced settings](docs/images/0.3.2/launcher-advanced.png) ·
-[About and licenses](docs/images/0.3.2/launcher-about.png) ·
-[Engine preparation UI](docs/images/0.3.2/engine-preparation.png) ·
-[Design details and references](docs/rewrite/OCEANBAY-IDENTITY.md)
-
-## Game captures
-
-These unedited images come from the completed 0.3.1 Downtown benchmark.
-The test was configured for Series X, native 1440p, full textures and
-frame generation off. The benchmark saved reduced-size 1920×1080 JPEGs.
-These are not qualifying 4K Lab evidence or new 0.3.2 gameplay tests.
-
-| Downtown, daytime | Downtown, nighttime |
-| --- | --- |
+OceanBay combines horizontal tabs, rounded controls, a persistent Play area,
+shader preparation, graphics, saves, diagnostics and signed updates.
+Public previews use OceanBay-owned branding. Installed-title artwork and private
+benchmark captures are excluded from promotional materials.
 
 ## Updates and diagnostics
 
@@ -135,9 +108,8 @@ A compiled executable alone is insufficient for distribution. Required
 runtime DLLs, replacement shaders and licenses must accompany it.
 Packaging tools are under launcher/scripts and launcher/installer.
 
-For single-title developer preview captures, set OCEANBAY_PREVIEW_GAME_DIR to
-your installed game folder before using the desktop's --ui-demo mode.
-This reads the game's artwork locally.
+Developer preview mode uses a neutral installed-title placeholder and project-owned
+branding. Keep captures containing third-party title names or artwork private.
 
 Some engine unit tests reference missing storage fixtures in the supplied
 foundation. A successful release build does not establish full test coverage.

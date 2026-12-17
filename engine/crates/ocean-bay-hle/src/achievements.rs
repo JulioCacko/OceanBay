@@ -17,6 +17,15 @@ pub fn sound_test_count() -> usize {
     sound::TEST_COUNT.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// Called once when the overlay first presents a notification, after any loading hold.
+pub(crate) fn shown(id: &str) -> bool {
+    let achievement = id.starts_with("achievement:") || id.starts_with("fixture-achievement:");
+    if achievement {
+        sound::unlocked(true);
+    }
+    achievement
+}
+
 type Progress = BTreeMap<String, (u8, u64)>;
 const LIMIT: usize = 65536;
 static WRITER: Mutex<()> = Mutex::new(());
@@ -136,7 +145,17 @@ pub fn observe(body: &[u8]) {
         .unwrap_or_default()
         .as_secs();
     match record(&path, changes, now) {
-        Ok(unlocked) => sound::unlocked(!unlocked.is_empty()),
+        Ok(unlocked) => {
+            for id in unlocked {
+                let entry = include_str!("../../../../assets/achievements/achievements.txt").lines().enumerate()
+                    .find_map(|(index,line)| { let f: Vec<_> = line.split('\t').collect();
+                        (f.len() == 5 && f[0] == id).then(|| (index,format!("{} — {} — {}",f[1],f[2],f[4]))) });
+                let (picture, text) = entry.map_or((None,format!("Achievement unlocked · ID {id}")), |(index,text)| (Some(index as u16),text));
+                ocean_bay_gpu::overlay::notice::offer(ocean_bay_gpu::overlay::notice::Notice {
+                    id: format!("achievement:{:08X}:{id}",title.id), version: "1".into(), texts: vec![("en".into(),text)], picture,
+                });
+            }
+        },
         Err(err) => tracing::warn!(kind = ?err.kind(), "could not save achievement progress"),
     }
 }
