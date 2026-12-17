@@ -17,6 +17,7 @@ class IdentityTests(unittest.TestCase):
     def test_approved_logo_runtime_assets_match(self):
         source = json.loads((ROOT / "docs/rewrite/design-sources.json").read_bytes())["baylink"]
         for name, key in (("assets/brand/oceanbay-symbol.svg", "symbol_sha256"),
+                          ("launcher/assets/launcher/oceanbay-symbol.svg", "symbol_sha256"),
                           ("engine/assets/brand/oceanbay-alpha.bin", "mask_sha256"),
                           ("assets/brand/oceanbay.ico", "icon_sha256"),
                           ("launcher/assets/launcher/oceanbay.ico", "icon_sha256"),

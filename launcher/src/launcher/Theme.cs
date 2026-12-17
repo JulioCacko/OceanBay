@@ -137,11 +137,15 @@ internal static class Theme {
     }
 
     internal static FrameworkElement Logo(double height,Brush fill) {
-        var bitmap = new BitmapImage();
-        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("oceanbay.ico")) {
-            bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad; bitmap.StreamSource = stream; bitmap.EndInit(); bitmap.Freeze();
+        var document = new System.Xml.XmlDocument { XmlResolver = null };
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("oceanbay-symbol.svg")) {
+            document.Load(stream);
         }
-        return new Image { Source = bitmap, Height = height, Width = height, Stretch = Stretch.Uniform,
+        var geometry = Geometry.Parse("F0 " + document.GetElementsByTagName("path")[0].Attributes["d"].Value);
+        geometry.Freeze();
+        var canvas = new Canvas { Width = 256, Height = 256 };
+        canvas.Children.Add(new Path { Data = geometry, Fill = fill });
+        return new Viewbox { Child = canvas, Height = height, Width = height, Stretch = Stretch.Uniform,
             VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true };
     }
     internal static FrameworkElement Slant(Brush fill,double width = 0,double height = 0) {

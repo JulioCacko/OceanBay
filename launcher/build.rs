@@ -6,6 +6,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src");
     println!("cargo:rerun-if-changed=assets/launcher/oceanbay-art.jpg");
     println!("cargo:rerun-if-changed=assets/launcher/oceanbay.ico");
+    println!("cargo:rerun-if-changed=assets/launcher/oceanbay-symbol.svg");
     println!("cargo:rerun-if-changed=scripts/build_desktop.py");
     println!("cargo:rerun-if-changed=design");
     println!("cargo:rerun-if-changed=assets/launcher/fonts");

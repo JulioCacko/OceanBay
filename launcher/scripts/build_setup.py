@@ -49,6 +49,7 @@ def build(out, version, payload=None, payload_json=None):
                      encoding="ascii")
     resources = [(p, p.name) for p in sorted((setup / "locales").glob("setup-*.json"))]
     resources += [(launcher / "controls.xaml", "controls.xaml"), (icon, "oceanbay.ico"),
+                  (art / "oceanbay-symbol.svg", "oceanbay-symbol.svg"),
                   (ROOT / "LICENSE", "LICENSE.txt")]
     from build_desktop import check_shapes, check_tokens, check_us_english
     check_shapes(launcher, setup)

@@ -126,7 +126,7 @@ def build(out, version):
     locales += [src / "locales" / ("agents-" + code + ".json") for code in codes]
     art = src.parents[1] / "assets/launcher"
     check_texts(locales)
-    resources = locales + [src / "controls.xaml", art / "oceanbay-art.jpg", art / "oceanbay.ico"]
+    resources = locales + [src / "controls.xaml", art / "oceanbay-art.jpg", art / "oceanbay.ico", art / "oceanbay-symbol.svg"]
     resources += sorted((art / "fonts").glob("*.ttf"))
     resources.append(src / "brand-marks.json")
     resources.append(src / "contract" / "graphics-contract.json")
