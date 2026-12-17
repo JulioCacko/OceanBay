@@ -30,7 +30,9 @@ The launcher, installer, engine executable and documentation use its app-icon
 and vector exports. Startup and overlay share one 256 by 256 alpha mask
 rendered from the same SVG. The startup layout reserves
 space for the OceanBay wordmark. It settles without continuous rotation
-or pointer parallax. Page changes use short fades. Hidden-window animation
+or pointer parallax. Installer intro, progress and success screens also use
+the vector monogram, replacing the inherited 3D glyph and green halo.
+Page changes use short fades. Hidden-window animation
 suspension and reduced-motion handling remain.
 
 Mona Sans replaces the main inherited display and text family. Static fonts

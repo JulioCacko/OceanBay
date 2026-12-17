@@ -10,6 +10,8 @@ newer launcher and runtime.
 - Mona Sans provides the launcher, installer and overlay typography.
 - The approved Baylink OB monogram now identifies the launcher, installer,
   startup window, overlay and executable icons. A complete vector logo kit is included in source.
+  Installer intro, progress and success screens use the vector monogram;
+  the inherited rotating 3D glyph and green halo are removed.
   Continuous rotation and pointer parallax are removed.
 - The launcher loads the same GTA package artwork as the foundation.
   Game artwork files are read from the player's installed copy.

@@ -236,15 +236,15 @@ internal sealed partial class SetupWindow : Window {
         var intro = new Grid { Background = new SolidColorBrush(pal["Scrim"]) };
         var glow = new Ellipse { Width = 520, Height = 520, Opacity = 0, IsHitTestVisible = false };
         var halo = new RadialGradientBrush();
-        halo.GradientStops.Add(new GradientStop(Color.FromArgb(90,0x8F,0xF5,0x9D),0)); halo.GradientStops.Add(new GradientStop(Colors.Transparent,1));
+        halo.GradientStops.Add(new GradientStop(Color.FromArgb(90,255,119,184),0)); halo.GradientStops.Add(new GradientStop(Colors.Transparent,1));
         glow.Fill = halo;
         intro.Children.Add(glow);
         var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        bool solid = SetupK3D.Available;
-        SetupK3D k3d = solid ? new SetupK3D(300) : null;
+        bool solid = SetupLogo.Available;
+        SetupLogo logoView = solid ? new SetupLogo(300) : null;
         var markHost = new Grid { Width = solid ? 300 : 150, Height = solid ? 230 : 150 };
         var mark = Picture(Image("oceanbay.ico"),150,150);
-        if (solid) { k3d.View.Margin = new Thickness(0,-35,0,-35); markHost.Children.Add(k3d.View); mark.Visibility = Visibility.Collapsed; }
+        if (solid) { logoView.View.Margin = new Thickness(0,-35,0,-35); markHost.Children.Add(logoView.View); mark.Visibility = Visibility.Collapsed; }
         var scale = new ScaleTransform(0.72,0.72,75,75); mark.RenderTransform = scale; mark.Opacity = 0;
         markHost.Children.Add(mark);
         var shine = new Rectangle { Width = 150, Height = 150, IsHitTestVisible = false };
@@ -266,7 +266,7 @@ internal sealed partial class SetupWindow : Window {
         scale.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(0.72,1,TimeSpan.FromMilliseconds(760)) { EasingFunction = ease, BeginTime = TimeSpan.FromMilliseconds(120) });
         scale.BeginAnimation(ScaleTransform.ScaleYProperty,new DoubleAnimation(0.72,1,TimeSpan.FromMilliseconds(760)) { EasingFunction = ease, BeginTime = TimeSpan.FromMilliseconds(120) });
         ((TranslateTransform)band.RelativeTransform).BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(-1,1,TimeSpan.FromMilliseconds(760)) { BeginTime = TimeSpan.FromMilliseconds(640), EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
-        if (solid) k3d.Reveal();
+        if (solid) logoView.Reveal();
         Motion.Enter(word,12,solid ? 1150 : 900,420);
         bool gone = false;
         Action leave = delegate {
@@ -287,11 +287,11 @@ internal sealed partial class SetupWindow : Window {
     internal FrameworkElement IntroScene(out Action<double> at) {
         var intro = new Grid { Background = new SolidColorBrush(pal["Scrim"]), Width = 880, Height = 600 };
         var halo = new RadialGradientBrush();
-        halo.GradientStops.Add(new GradientStop(Color.FromArgb(90,0x8F,0xF5,0x9D),0)); halo.GradientStops.Add(new GradientStop(Colors.Transparent,1));
+        halo.GradientStops.Add(new GradientStop(Color.FromArgb(90,255,119,184),0)); halo.GradientStops.Add(new GradientStop(Colors.Transparent,1));
         var glow = new Ellipse { Width = 520, Height = 520, Fill = halo };
         intro.Children.Add(glow);
         var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var k = new SetupK3D(300);
+        var k = new SetupLogo(300);
         var holder = new Grid { Width = 300, Height = 230 }; k.View.Margin = new Thickness(0,-35,0,-35); holder.Children.Add(k.View);
         stack.Children.Add(holder);
         var word = new TextBlock { Text = "OceanBay", FontFamily = Display, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0,22,0,0) };
@@ -312,7 +312,7 @@ internal sealed partial class SetupWindow : Window {
     internal FrameworkElement IntroStill() {
         var intro = new Grid { Background = new SolidColorBrush(pal["Scrim"]) };
         var halo = new RadialGradientBrush();
-        halo.GradientStops.Add(new GradientStop(Color.FromArgb(90,0x8F,0xF5,0x9D),0)); halo.GradientStops.Add(new GradientStop(Colors.Transparent,1));
+        halo.GradientStops.Add(new GradientStop(Color.FromArgb(90,255,119,184),0)); halo.GradientStops.Add(new GradientStop(Colors.Transparent,1));
         intro.Children.Add(new Ellipse { Width = 520, Height = 520, Fill = halo });
         var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         stack.Children.Add(Picture(Image("oceanbay.ico"),150,150));
@@ -505,15 +505,14 @@ internal sealed partial class SetupWindow : Window {
         box.Children.Add(track);
         stepsPanel = new StackPanel { Margin = new Thickness(0,20,0,0) };
         box.Children.Add(stepsPanel);
-        progressK = null;
-        if (SetupK3D.Available || Capturing) {
-            progressK = new SetupK3D(150);
+        progressLogo = null;
+        if (SetupLogo.Available || Capturing) {
+            progressLogo = new SetupLogo(150);
             var row = new DockPanel();
-            progressK.View.Margin = new Thickness(-14,-10,10,-10); progressK.View.VerticalAlignment = VerticalAlignment.Center;
-            DockPanel.SetDock(progressK.View,Dock.Left); row.Children.Add(progressK.View);
+            progressLogo.View.Margin = new Thickness(-14,-10,10,-10); progressLogo.View.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(progressLogo.View,Dock.Left); row.Children.Add(progressLogo.View);
             row.Children.Add(box);
-            if (!Capturing) progressK.Spin(16);
-            else progressK.Pose(SamplePose,6,1,null);
+            if (Capturing) progressLogo.Pose(SamplePose,6,1,null);
             content.Children.Add(Card(row,18));
         } else content.Children.Add(Card(box,18));
         shownPhase = null;
@@ -543,7 +542,7 @@ internal sealed partial class SetupWindow : Window {
         UpdateProgress(uninstalling);
     }
     Button cancelButton;
-    SetupK3D progressK;
+    SetupLogo progressLogo;
     internal double SamplePose = -28;
     bool CanCancel { get { return Capturing ? SamplePhase == "prepare" : cancelState.Allowed(run,installed); } }
     void AskCancel() {
@@ -563,7 +562,7 @@ internal sealed partial class SetupWindow : Window {
         if (Capturing || target - shownPercent < 0.3) shownPercent = Math.Max(shownPercent,target);
         percentText.Text = T("percent",(int)Math.Floor(shownPercent));
         if (fill != null) fill.ScaleX = Math.Max(0.001,shownPercent / 100);
-        if (progressK != null) progressK.Fill(shownPercent / 100);
+        if (progressLogo != null) progressLogo.Fill(shownPercent / 100);
         if (uninstalling) detailText.Text = total > 0 ? T("uninstallDetail",done.ToString("N0",text.Culture),total.ToString("N0",text.Culture)) : T("uninstallStep");
         else if (phase == "copy" && total > 0) detailText.Text = T("copyDetail",done.ToString("N0",text.Culture),total.ToString("N0",text.Culture));
         else if (phase == "runtime") detailText.Text = T("runtimeDetail");
@@ -594,8 +593,8 @@ internal sealed partial class SetupWindow : Window {
         var head = new StackPanel { Orientation = Orientation.Horizontal };
         var badge = new Border { Width = 46, Height = 46, Background = P("AccentSoft"), Child = Glyph(0xE73E,21,P("AccentLine")), Margin = new Thickness(0,0,14,0) };
         ((TextBlock)badge.Child).HorizontalAlignment = HorizontalAlignment.Center;
-        if (SetupK3D.Available || Capturing) {
-            var k = new SetupK3D(96) { };
+        if (SetupLogo.Available || Capturing) {
+            var k = new SetupLogo(96) { };
             k.View.Margin = new Thickness(-16,-22,6,-22);
             head.Children.Add(k.View);
             if (Capturing) k.Pose(-12,4,1,0.1); else k.Celebrate();
