@@ -86,6 +86,7 @@ measured gameplay FPS or invented playtime.
 [Light theme](docs/images/0.3.2/launcher-game-light.png) ·
 [Advanced settings](docs/images/0.3.2/launcher-advanced.png) ·
 [About and licenses](docs/images/0.3.2/launcher-about.png) ·
+[Engine preparation UI](docs/images/0.3.2/engine-preparation.png) ·
 [Design details and references](docs/rewrite/OCEANBAY-IDENTITY.md)
 
 ## Game captures
