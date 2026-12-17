@@ -901,7 +901,7 @@
   "inGameKeysHint": "设置菜单仅可用键盘打开（F10 或面板键），不支持手柄。按 F9 显示性能面板。",
   "fluxerCommunity": "玩家社区",
   "openSourceLicences": "开源许可证",
-  "licencesStatement": "Kelvaroq — © Kelvaroq 贡献者。部分内容源自其他开源项目：参见 NOTICE 和 THIRD_PARTY.md。",
+  "licencesStatement": "OceanBay — © OceanBay 贡献者。基于 Kelvaroq。原作者与组件许可证：参见 NOTICE 和 THIRD_PARTY.md。",
   "licencesFolder": "第三方组件许可文本见 licenses 文件夹",
   "trademarkNotice": "不允许使用 Kelvaroq 的名称、徽标或视觉形象。GPL-3.0 不授予与之相关的任何商标权（第 7(e) 节）。",
   "overlayKeyRefusedCurrent": "此键已被游戏、窗口或键盘模拟手柄占用。请选择 Insert、F1 至 F6、F12 或标点键。",
@@ -1881,5 +1881,10 @@
   "oceanTab4": "高级",
   "oceanTab5": "工具",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "选择 installed title 文件夹和主机配置，准备着色器后启动游戏。可在工具中导入存档和兼容设置。"
+  "oceanGameHelp": "选择 installed title 文件夹和主机配置，准备着色器后启动游戏。可在工具中导入存档和兼容设置。",
+  "oceanBayCredit": "OceanBay：Julio Cacko 和 OceanBay 贡献者。",
+  "foundationCredit": "基础：Kelvaroq 0.3.1-test.46 及其上游项目贡献者。",
+  "integrationCredit": "帧生成：Clancy、MVFG 和 DittoSR。",
+  "designCredit": "设计与字体：Mona Sans、JetBrains Mono、Silkscreen、Lucide、UI Layouts、SmoothUI、Pattern Craft、Flexoki 和 logo-design-skill。",
+  "creditsFiles": "完整项目与作者名单：请参阅下方的 CREDITS.md、NOTICE 和 THIRD_PARTY.md。"
 }

@@ -52,6 +52,9 @@ internal sealed partial class Shell {
             need(notice.Contains("Kelvaroq") && notice.Contains("GPL-3.0") && notice.Contains("7(e)") && (code == "en" || notice != en),code + ": the notice " + notice);
             string statement = l.T("licencesStatement");
             need(statement.Contains("Kelvaroq") && statement.Contains("NOTICE") && statement.Contains("THIRD_PARTY.md"),code + ": the licenses' line " + statement);
+            need(statement.StartsWith("OceanBay",StringComparison.Ordinal),code + ": OceanBay must lead its own license statement");
+            need(l.T("oceanBayCredit").Contains("Julio Cacko") && l.T("foundationCredit").Contains("Kelvaroq") &&
+                l.T("integrationCredit").Contains("Clancy") && l.T("creditsFiles").Contains("CREDITS.md"),code + ": missing OceanBay or project credits");
             foreach (var pair in l.Strings) need(FormerNameIn(pair.Value) == null,code + ": " + pair.Key + " names " + FormerNameIn(pair.Value));
             foreach (var pair in GameMenu.Texts(code)) need(FormerNameIn(pair.Value) == null,code + ": menu " + pair.Key + " names " + FormerNameIn(pair.Value));
         }

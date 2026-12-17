@@ -901,7 +901,7 @@
   "inGameKeysHint": "Меню настроек открывается только с клавиатуры: F10 или клавишей панели (не с геймпада). F9 показывает панель производительности.",
   "fluxerCommunity": "Сообщество Fluxer",
   "openSourceLicences": "Лицензии открытого ПО",
-  "licencesStatement": "Kelvaroq — © участники проекта Kelvaroq. Часть кода основана на других проектах с открытым исходным кодом: см. NOTICE и THIRD_PARTY.md.",
+  "licencesStatement": "OceanBay — © участники проекта OceanBay. Основан на Kelvaroq. Исходные авторы и лицензии компонентов: см. NOTICE и THIRD_PARTY.md.",
   "licencesFolder": "Тексты лицензий сторонних компонентов: папка licenses",
   "trademarkNotice": "Использование названия, логотипа или фирменного стиля Kelvaroq не допускается. GPL-3.0 не предоставляет на них никаких прав на товарный знак (раздел 7(e)).",
   "overlayKeyRefusedCurrent": "Эта клавиша занята игрой, окном или геймпадом на клавиатуре. Выберите Insert, F1–F6, F12 или клавишу знака препинания.",
@@ -1881,5 +1881,10 @@
   "oceanTab4": "Дополнительно",
   "oceanTab5": "Инструменты",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Выберите папку installed title и профиль консоли, подготовьте шейдеры и запустите игру. Импорт сохранений и совместимых настроек доступен в разделе «Инструменты»."
+  "oceanGameHelp": "Выберите папку installed title и профиль консоли, подготовьте шейдеры и запустите игру. Импорт сохранений и совместимых настроек доступен в разделе «Инструменты».",
+  "oceanBayCredit": "OceanBay: Julio Cacko и участники проекта OceanBay.",
+  "foundationCredit": "Основа: Kelvaroq 0.3.1-test.46 и участники исходных проектов.",
+  "integrationCredit": "Генерация кадров: Clancy, MVFG и DittoSR.",
+  "designCredit": "Дизайн и шрифты: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki и logo-design-skill.",
+  "creditsFiles": "Полный список проектов и авторов: CREDITS.md, NOTICE и THIRD_PARTY.md ниже."
 }

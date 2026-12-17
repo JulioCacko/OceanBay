@@ -152,3 +152,12 @@ See [LICENSE](LICENSE), [NOTICE](NOTICE), [THIRD_PARTY.md](THIRD_PARTY.md)
 and the [release status](docs/rewrite/RELEASE-STATUS.md).
 
 [OceanBay logo kit and usage guide](assets/brand/README.md)
+
+## Credits
+
+**Julio Cacko and the OceanBay contributors.**
+
+OceanBay builds on Kelvaroq 0.3.1-test.46, inherited upstream projects,
+Clancy frame-generation work and the credited benchmark, components, fonts
+and design references. See [the complete project credits](CREDITS.md),
+[NOTICE](NOTICE) and [THIRD_PARTY.md](THIRD_PARTY.md).

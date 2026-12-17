@@ -901,7 +901,7 @@
   "inGameKeysHint": "Menu ustawień otworzysz tylko klawiaturą (F10 lub klawisz panelu), bez pada. F9 pokazuje panel wydajności.",
   "fluxerCommunity": "Społeczność",
   "openSourceLicences": "Licencje otwartego oprogramowania",
-  "licencesStatement": "Kelvaroq — © współtwórcy Kelvaroq. Niektóre części pochodzą z innych projektów open source: zob. NOTICE i THIRD_PARTY.md.",
+  "licencesStatement": "OceanBay — © współtwórcy OceanBay. Oparty na Kelvaroq. Pierwotni autorzy i licencje komponentów: zob. NOTICE i THIRD_PARTY.md.",
   "licencesFolder": "Licencje składników zewnętrznych w folderze licenses",
   "trademarkNotice": "Używanie nazwy, logo ani identyfikacji wizualnej Kelvaroq jest niedozwolone. GPL-3.0 nie przyznaje do nich żadnych praw do znaku towarowego (sekcja 7(e)).",
   "overlayKeyRefusedCurrent": "Klawisz zajęty przez grę, okno lub emulację pada. Wybierz Insert, F1–F6, F12 albo znak interpunkcyjny.",
@@ -1881,5 +1881,10 @@
   "oceanTab4": "Zaawansowane",
   "oceanTab5": "Narzędzia",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Wybierz folder installed title i profil konsoli, przygotuj shadery i uruchom grę. Zapisane gry i zgodne ustawienia można importować w Narzędziach."
+  "oceanGameHelp": "Wybierz folder installed title i profil konsoli, przygotuj shadery i uruchom grę. Zapisane gry i zgodne ustawienia można importować w Narzędziach.",
+  "oceanBayCredit": "OceanBay: Julio Cacko i współtwórcy OceanBay.",
+  "foundationCredit": "Podstawa: Kelvaroq 0.3.1-test.46 i współtwórcy projektów źródłowych.",
+  "integrationCredit": "Generowanie klatek: Clancy, MVFG i DittoSR.",
+  "designCredit": "Projekt i czcionki: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki i logo-design-skill.",
+  "creditsFiles": "Pełna lista projektów i autorów: CREDITS.md, NOTICE i THIRD_PARTY.md poniżej."
 }

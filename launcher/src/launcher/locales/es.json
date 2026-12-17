@@ -901,7 +901,7 @@
   "inGameKeysHint": "El menú de ajustes solo se abre con el teclado: F10 o la tecla del panel (no con el mando). F9 muestra el panel de rendimiento.",
   "fluxerCommunity": "Comunidad de Fluxer",
   "openSourceLicences": "Licencias de código abierto",
-  "licencesStatement": "Kelvaroq — © los colaboradores de Kelvaroq. Algunas partes derivan de otros proyectos de código abierto: consulta NOTICE y THIRD_PARTY.md.",
+  "licencesStatement": "OceanBay — © los colaboradores de OceanBay. Basado en Kelvaroq. Autores originales y licencias de componentes: consulta NOTICE y THIRD_PARTY.md.",
   "licencesFolder": "Textos de las licencias de los componentes de terceros: carpeta licenses",
   "trademarkNotice": "No se permite el uso del nombre, el logotipo ni la identidad visual de Kelvaroq. La GPL-3.0 no otorga ningún derecho de marca sobre ellos (sección 7(e)).",
   "overlayKeyRefusedCurrent": "Esa tecla la usa el juego, la ventana o el mando de teclado. Elige Insert, F1 a F6, F12 o una tecla de puntuación.",
@@ -1881,5 +1881,10 @@
   "oceanTab4": "Avanzado",
   "oceanTab5": "Herramientas",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Selecciona la carpeta de installed title y el perfil de consola, prepara los shaders e inicia el juego. Importa partidas y ajustes compatibles en Herramientas."
+  "oceanGameHelp": "Selecciona la carpeta de installed title y el perfil de consola, prepara los shaders e inicia el juego. Importa partidas y ajustes compatibles en Herramientas.",
+  "oceanBayCredit": "OceanBay: Julio Cacko y los colaboradores de OceanBay.",
+  "foundationCredit": "Base: Kelvaroq 0.3.1-test.46 y los colaboradores de los proyectos originales.",
+  "integrationCredit": "Generación de fotogramas: Clancy, MVFG y DittoSR.",
+  "designCredit": "Diseño y fuentes: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki y logo-design-skill.",
+  "creditsFiles": "Créditos completos de proyectos y autores: CREDITS.md, NOTICE y THIRD_PARTY.md abajo."
 }

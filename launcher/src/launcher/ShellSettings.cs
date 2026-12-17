@@ -518,7 +518,14 @@ internal sealed partial class Shell {
         Add(actions,Btn("OceanBay",delegate { Open(Brand.Site); },"Button",GlyphOf(0xE774)));
         HelpCard(left);
         var credits = Card(right,T("credits"),null);
+        foreach (string key in new[]{ "oceanBayCredit", "foundationCredit", "integrationCredit", "designCredit" }) {
+            var credit = Text(T(key),12.5,P(key == "oceanBayCredit" ? "Ink" : "Muted"));
+            credit.Margin = new Thickness(0,4,0,6); credit.TextWrapping = TextWrapping.Wrap;
+            if (key == "oceanBayCredit") credit.FontWeight = FontWeights.SemiBold;
+            credits.Children.Add(credit);
+        }
         var benchCredit = Text(T("benchCredit"),12.5,P("Muted")); benchCredit.Margin = new Thickness(0,4,0,2); benchCredit.TextWrapping = TextWrapping.Wrap; credits.Children.Add(benchCredit);
+        var fullCredits = Text(T("creditsFiles"),12,P("Faint")); fullCredits.Margin = new Thickness(0,8,0,2); fullCredits.TextWrapping = TextWrapping.Wrap; credits.Children.Add(fullCredits);
         var openSource = Card(right,T("openSourceLicences"),null);
         Row(openSource,T("licence"),null,Value("GPL-3.0-or-later"));
         var statement = Text(T("licencesStatement"),13,P("Muted")); statement.Margin = new Thickness(0,8,0,2);
@@ -534,7 +541,7 @@ internal sealed partial class Shell {
         openSource.Children.Add(trademark);
         panel.Children.Add(columns);
     }
-    internal static readonly string[] LicenceFiles = { "LICENSE.txt", "NOTICE", "THIRD_PARTY.md" };
+    internal static readonly string[] LicenceFiles = { "LICENSE.txt", "NOTICE", "THIRD_PARTY.md", "CREDITS.md" };
     internal static Action<string> LicenceProbe;
     void OpenLicenceFile(string path) {
         if (LicenceProbe != null) { LicenceProbe(path); return; }

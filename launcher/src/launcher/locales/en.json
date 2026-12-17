@@ -901,7 +901,7 @@
   "inGameKeysHint": "The settings menu opens from the keyboard only: F10 or the panel key (not from a gamepad). F9 shows the performance panel.",
   "fluxerCommunity": "Fluxer community",
   "openSourceLicences": "Open-source licenses",
-  "licencesStatement": "Kelvaroq — © the Kelvaroq contributors. Portions are derived from other open-source projects: see NOTICE and THIRD_PARTY.md.",
+  "licencesStatement": "OceanBay — © the OceanBay contributors. Based on Kelvaroq. Original authors and component licenses: see NOTICE and THIRD_PARTY.md.",
   "licencesFolder": "Third-party component license texts: licenses folder",
   "trademarkNotice": "Use of the Kelvaroq name, logo or visual identity is not permitted. The GPL-3.0 grants no trademark rights to them (section 7(e)).",
   "overlayKeyRefusedCurrent": "That key belongs to the game, the window or the keyboard gamepad. Choose Insert, F1 to F6, F12 or a punctuation key.",
@@ -1881,5 +1881,10 @@
   "oceanTab4": "Advanced",
   "oceanTab5": "Tools",
   "oceanTab6": "OceanBay",
-  "oceanGameHelp": "Choose your installed title folder and console profile, prepare shaders, and launch the game. Saves and compatible settings can be imported through Tools."
+  "oceanGameHelp": "Choose your installed title folder and console profile, prepare shaders, and launch the game. Saves and compatible settings can be imported through Tools.",
+  "oceanBayCredit": "OceanBay: Julio Cacko and the OceanBay contributors.",
+  "foundationCredit": "Foundation: Kelvaroq 0.3.1-test.46 and its upstream contributors.",
+  "integrationCredit": "Frame generation: Clancy, MVFG and DittoSR.",
+  "designCredit": "Design and type: Mona Sans, JetBrains Mono, Silkscreen, Lucide, UI Layouts, SmoothUI, Pattern Craft, Flexoki and logo-design-skill.",
+  "creditsFiles": "Full project and author credits: CREDITS.md, NOTICE and THIRD_PARTY.md below."
 }

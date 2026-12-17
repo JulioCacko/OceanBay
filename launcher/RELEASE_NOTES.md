@@ -4,6 +4,9 @@ OceanBay 0.3.2 combines the earlier OceanBay game-focused layout with the
 newer launcher and runtime.
 
 - installed title is the only title shown in public previews.
+- Credits name Julio Cacko and OceanBay contributors first, followed by the
+  foundation, integrations, benchmark, type and design projects. CREDITS.md
+  preserves the full project index and original attribution references.
 - Horizontal tabs, a contextual help panel and a persistent Play area return.
 - Rounded controls and purple, sunset-pink and warm-orange colors replace
   the inherited angular styling and green accents.
