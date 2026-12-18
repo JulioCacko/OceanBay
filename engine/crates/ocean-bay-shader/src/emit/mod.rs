@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod alike;
+mod legacy_constant;
+mod constant_median;
+#[cfg(feature = "test-kernels")]
+pub mod mandy_probe;
 #[cfg(test)]
 mod alike_tests;
 #[cfg(test)]

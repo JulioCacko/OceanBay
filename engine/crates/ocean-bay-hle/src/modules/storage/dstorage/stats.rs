@@ -15,6 +15,7 @@ pub(super) enum Served {
     Plain,
     Decoded,
     Stored,
+    Memory,
     Failed,
 }
 
@@ -67,7 +68,7 @@ mod on {
     }
 
     const PHASES: usize = 5;
-    const SERVED: usize = 3;
+    const SERVED: usize = 4;
     const KINDS: usize = 34;
     const SIZES: usize = 8;
 
@@ -142,6 +143,7 @@ mod on {
             Served::Plain => 0,
             Served::Decoded => 1,
             Served::Stored => 2,
+            Served::Memory => 3,
             Served::Failed => {
                 FAILED.fetch_add(1, Relaxed);
                 return;
@@ -230,7 +232,7 @@ mod on {
             sizes[0], sizes[1], sizes[2], sizes[3], sizes[4], sizes[5], sizes[6], sizes[7]
         );
         let mut busy = 0;
-        let served: Vec<String> = ["plain", "decoded", "from the store"]
+        let served: Vec<String> = ["plain", "decoded", "from the store", "from the RAM cache"]
             .iter()
             .enumerate()
             .map(|(s, what)| {
@@ -267,5 +269,6 @@ mod on {
             take(&REFUSED)
         );
         store::report();
+        super::super::zlib_store::report();
     }
 }

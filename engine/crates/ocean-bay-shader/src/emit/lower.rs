@@ -5507,6 +5507,11 @@ impl<'a> Lower<'a> {
     fn med3(&mut self, a: V, b: V, third: V) -> V {
         if native_float::takes() {
             native_float::note(native_float::Taken::Median);
+            if super::legacy_constant::enabled()
+                && let Some(result) = super::constant_median::median(&mut self.s, self.cur, a, b, third) {
+                super::fired("NATIVE-CONSTANT-MEDIAN");
+                return result;
+            }
             return native_float::med3(&mut narrow16::Emit(self), a, b, third);
         }
         min_max::med3(&mut narrow16::Emit(self), a, b, third)
@@ -5613,6 +5618,11 @@ impl<'a> Lower<'a> {
         if self.same_fsrc(inst, 0, 1) {
             let c = self.cur;
             return self.s.m.bin(c, Bin::Mul, a, a);
+        }
+        if native_float::takes() && super::legacy_constant::enabled()
+            && let Some(result) = super::legacy_constant::product(&mut self.s, self.cur, a, b) {
+            super::fired("NATIVE-CONSTANT-MUL");
+            return result;
         }
         fops::legacy_product(&mut narrow16::Emit(self), a, b)
     }

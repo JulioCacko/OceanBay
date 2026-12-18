@@ -18,8 +18,20 @@ use ocean_bay_gpu::textures::mips::Destination;
 mod read;
 mod retry;
 mod stats;
-mod store;
+mod store_policy;
+mod store_file;
+mod disk_cache;
+mod store {
+    const KIND: super::store_policy::Kind = super::store_policy::Kind::Bcpack;
+    include!("dstorage/store.rs");
+}
+mod zlib_store {
+    const KIND: super::store_policy::Kind = super::store_policy::Kind::Zlib;
+    include!("dstorage/store.rs");
+}
 mod stream_error;
+mod decoded_cache;
+mod inflate_cache;
 
 use read::QueuedRead;
 use stats::{Phase, Served, SubmitTime};
@@ -264,6 +276,7 @@ static FACTORY_METHODS: Methods<16> = Methods([
 struct File {
     file: std::fs::File,
     id: Option<store::FileFingerprint>,
+    cache_generation: Option<u64>,
     others: Box<[OnceLock<Option<std::fs::File>>]>,
 }
 
@@ -284,8 +297,10 @@ fn handles() -> bool {
 
 impl File {
     fn new(file: std::fs::File, id: Option<store::FileFingerprint>) -> File {
+        static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let cache_generation = GENERATION.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1)).ok();
         let others = if handles() { ocean_bay_gpu::platform::processors::usable() } else { 0 };
-        File { file, id, others: (0..others).map(|_| OnceLock::new()).collect() }
+        File { file, id, cache_generation, others: (0..others).map(|_| OnceLock::new()).collect() }
     }
 
     fn for_this_thread(&self) -> &std::fs::File {
@@ -571,6 +586,7 @@ impl WorkerPool {
 pub fn use_cache(dir: std::path::PathBuf) {
     stream_error::enabled();
     stream_error::zero_reads_named();
+    zlib_store::open(dir.join("plain-zlib-v1"));
     store::open(dir);
 }
 
@@ -1386,11 +1402,17 @@ fn execute(request: &Request, into: Option<&Destination>) -> Result<Served, HRES
         .map_err(|hr| fail(hr, "copying"));
     }
     let tables = if bc != 0 { Some(decoder_tables()?) } else { None };
-    let wanted = store::wanted(request, find_fingerprint(request));
+    let mut ram = inflate_cache::lookup(request, None);
+    if let Some(bytes) = ram.as_ref().and_then(|lookup| lookup.get()) {
+        write_cached(request, into, &bytes)?;
+        return Ok(Served::Memory);
+    }
+    let wanted = disk_cache::wanted(request);
     let stored = wanted.as_ref().and_then(|w| stats::timed(Phase::Store, || w.get()));
     if let (Some(wanted), Some(stored)) = (&wanted, stored) {
         let bytes = stored.bytes();
-        if store::check() {
+        if let Some(ram) = &ram { ram.keep(bytes); }
+        if disk_cache::check() {
             let mut decoded = vec![0; size];
             let n = final_stage_input(request, bc)
                 .and_then(|source| unpack(request, bc, tables, &source, &mut decoded))
@@ -1410,6 +1432,13 @@ fn execute(request: &Request, into: Option<&Destination>) -> Result<Served, HRES
         return Ok(Served::Stored);
     }
     let source = final_stage_input(request, bc)?;
+    if request.options & OPT_MEMORY_SOURCE != 0 {
+        ram = inflate_cache::lookup(request, Some(&source));
+        if let Some(bytes) = ram.as_ref().and_then(|lookup| lookup.get()) {
+            write_cached(request, into, &bytes)?;
+            return Ok(Served::Memory);
+        }
+    }
     let mut kept = None;
     stats::timed(Phase::Write, || {
         into_destination(request, into, size, |out| {
@@ -1417,6 +1446,9 @@ fn execute(request: &Request, into: Option<&Destination>) -> Result<Served, HRES
                 .or_else(|hr| retry::file_block(request, out, hr))?;
             if let Some(wanted) = &wanted {
                 kept = stats::timed(Phase::Store, || wanted.keep(&out[..n]));
+            }
+            if let Some(ram) = &ram {
+                ram.keep(&out[..n]);
             }
             if bc == 0 {
                 icon_movie(&mut out[..n]);
@@ -1434,6 +1466,14 @@ fn execute(request: &Request, into: Option<&Destination>) -> Result<Served, HRES
         "dstorage: request done"
     );
     Ok(Served::Decoded)
+}
+
+fn write_cached(request: &Request, into: Option<&Destination>, bytes: &[u8]) -> Result<(), HRESULT> {
+    stats::timed(Phase::Write, || into_destination(request, into, request.destination_size as usize, |out| {
+        out[..bytes.len()].copy_from_slice(bytes);
+        icon_movie(&mut out[..bytes.len()]);
+        Ok(bytes.len())
+    }))
 }
 
 fn icon_movie(out: &mut [u8]) {

@@ -3,20 +3,18 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::fs::OpenOptions;
-use std::os::windows::fs::{FileExt, MetadataExt, OpenOptionsExt};
+use std::os::windows::fs::{FileExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering::Relaxed};
 use std::sync::{Condvar, Mutex, OnceLock, RwLock};
 
 use super::{OPT_BCPACK, OPT_MEMORY_SOURCE, OPT_ZLIB, Request};
+pub(crate) use super::store_file::FileFingerprint;
 
-pub(crate) fn check() -> bool {
-    static CHECK: OnceLock<bool> = OnceLock::new();
-    cfg!(feature = "diagnostics")
-        && *CHECK.get_or_init(|| std::env::var_os("OCEANBAY_DSTORAGE_CACHE_CHECK").is_some_and(|v| v == "1"))
-}
-
-const MAGIC: &[u8; 16] = b"kvrq dstorage\0\0\0";
+const MAGIC: &[u8; 16] = match KIND {
+    super::store_policy::Kind::Bcpack => b"kvrq dstorage\0\0\0",
+    super::store_policy::Kind::Zlib => b"oceanbay zlib\0\0\0",
+};
 const FORMAT: u32 = 1;
 const HEADER: u64 = 48;
 const KEY: usize = 48;
@@ -24,8 +22,6 @@ const INDEX_ENTRY_LEN: usize = KEY + 8 + 4 + 4 + 4 + 4;
 const DATA_MARKER: u32 = u32::from_le_bytes(*b"LDSR");
 const DATA_HEAD_LEN: usize = 4 + 4 + KEY;
 const WRITER_QUEUE_CAP: u64 = 256 << 20;
-const FALLBACK_CAP_GB: u64 = 256;
-const RESERVE_FLOOR: u64 = 10 << 30;
 const BATCH_ENTRIES: usize = 32;
 const BATCH_BYTES: u64 = 16 << 20;
 
@@ -124,11 +120,9 @@ struct Entry {
 static DISK_CACHE: OnceLock<Store> = OnceLock::new();
 
 pub(crate) fn open(dir: PathBuf) {
-    let cap = std::env::var("OCEANBAY_DSTORAGE_CACHE_GB")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or(FALLBACK_CAP_GB)
-        << 30;
+    let cap = KIND.capacity(std::env::var(KIND.environment()).ok().as_deref());
+    if KIND == super::store_policy::Kind::Zlib && cap == 0 { return; }
+    tracing::info!(tier = ?KIND, cap_gib = cap >> 30, "dstorage: persistent cache configured");
     let store = Store {
         data: dir.join("data.bin"),
         cap,
@@ -145,7 +139,7 @@ pub(crate) fn open(dir: PathBuf) {
         .name("dstorage store".into())
         .spawn(move || {
             let Some(store) = DISK_CACHE.get() else { return };
-            match load(store, &dir, |dir| volume(dir, ocean_bay_core::bounded::on())) {
+            match load(store, &dir, |dir| volume(dir, KIND == super::store_policy::Kind::Zlib || ocean_bay_core::bounded::on())) {
                 Ok(files) => {
                     STATE.store(READY, Relaxed);
                     write(store, files);
@@ -168,6 +162,10 @@ pub(crate) fn open(dir: PathBuf) {
 fn identity() -> [u8; 32] {
     let mut hash = blake3::Hasher::new();
     hash.update(&FORMAT.to_le_bytes());
+    if KIND == super::store_policy::Kind::Zlib {
+        hash.update(b"oceanbay-plain-zlib-v1");
+        return *hash.finalize().as_bytes();
+    }
     for part in ocean_bay_formats::bcpack::IDENTITY {
         hash.update(&(part.len() as u64).to_le_bytes());
         hash.update(part);
@@ -189,17 +187,19 @@ impl Files {
     }
 
     fn fits_at(&self, at: u64, len: u64) -> bool {
-        at.saturating_add(len) <= self.cap
+        let overhead = if KIND == super::store_policy::Kind::Zlib {
+            self.index_end.saturating_add((BATCH_ENTRIES * INDEX_ENTRY_LEN) as u64)
+        } else { 0 };
+        at.saturating_add(len).saturating_add(overhead) <= self.cap
     }
 }
 
 fn reserve(total: u64) -> u64 {
-    RESERVE_FLOOR.max(total / 20)
+    super::store_policy::Kind::reserve(total)
 }
 
 fn held_cap(cap: u64, size: u64, space: Option<(u64, u64)>) -> u64 {
-    let Some((free, total)) = space else { return cap };
-    cap.min(size.saturating_add(free.saturating_sub(reserve(total)))).max(size)
+    KIND.available(cap, size, space)
 }
 
 fn volume(dir: &Path, on: bool) -> Option<(u64, u64)> {
@@ -254,6 +254,7 @@ fn seek_write_all(file: &std::fs::File, mut bytes: &[u8], mut at: u64) -> std::i
 }
 
 fn load(store: &Store, dir: &Path, space: impl Fn(&Path) -> Option<(u64, u64)>) -> std::io::Result<Files> {
+    std::fs::create_dir_all(dir)?;
     let open = |name: &str| {
         OpenOptions::new()
             .read(true)
@@ -390,6 +391,11 @@ fn take_batch(queue: &mut VecDeque<Entry>, most: usize, budget: u64, batch: &mut
 }
 
 fn store_taken(store: &Store, files: &mut Files, batch: &[Entry], batched: bool) -> std::io::Result<()> {
+    if KIND == super::store_policy::Kind::Zlib {
+        // Recheck on the writer thread for every batch, including index growth.
+        let dir = store.data.parent().expect("cache file has a directory");
+        files.cap = held_cap(store.cap, files.data_end, volume(dir, true));
+    }
     if batched {
         store_batch(store, files, batch)
     } else {
@@ -511,26 +517,6 @@ fn index_record(key: &Key, loc: Loc, out: &mut Vec<u8>) {
     out.extend_from_slice(&crc.to_le_bytes());
 }
 
-pub(crate) struct FileFingerprint {
-    path: Box<str>,
-    path_hash: u64,
-    pub(super) size: u64,
-    time: u64,
-}
-
-impl FileFingerprint {
-    pub(crate) fn of(path: &str, file: &std::fs::File) -> Option<FileFingerprint> {
-        let meta = file.metadata().ok()?;
-        let path: Box<str> = path.to_lowercase().into();
-        Some(FileFingerprint {
-            path_hash: fnv(path.as_bytes()),
-            path,
-            size: meta.file_size(),
-            time: meta.last_write_time(),
-        })
-    }
-}
-
 fn fnv(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
 }
@@ -565,7 +551,7 @@ pub(crate) struct StoreQuery<'a> {
 }
 
 pub(crate) fn wanted<'a>(request: &Request, file: Option<&'a FileFingerprint>) -> Option<StoreQuery<'a>> {
-    if request.options & OPT_BCPACK == 0 {
+    if !KIND.accepts(request.options & OPT_BCPACK != 0, request.options & OPT_ZLIB != 0, request.destination_size) {
         return None;
     }
     match STATE.load(Relaxed) {
@@ -630,8 +616,12 @@ impl StoreQuery<'_> {
         };
         match self.read(store, loc) {
             Ok(stored) => {
-                HITS.fetch_add(1, Relaxed);
+                let hits = HITS.fetch_add(1, Relaxed) + 1;
                 BYTES_SERVED.fetch_add(u64::from(loc.len), Relaxed);
+                if KIND == super::store_policy::Kind::Zlib && hits.is_power_of_two() {
+                    tracing::info!(hits, served_mb = BYTES_SERVED.load(Relaxed) >> 20,
+                        "dstorage: verified plain-zlib disk cache hits");
+                }
                 Some(stored)
             }
             Err(Unread::NoReader) => {
@@ -741,7 +731,8 @@ pub(crate) fn report() {
     };
     let mb = |b: u64| b as f64 / 1e6;
     tracing::debug!(
-        "dstorage store ({state}): BCPack requests served {} ({:.1} MB), not found {}, bad entries {}, \
+        tier = ?KIND,
+        "dstorage store ({state}): requests served {} ({:.1} MB), not found {}, bad entries {}, \
          not looked up: memory source {}, store not read yet {}, file not known {}; stored {} ({:.1} MB), \
          already stored {}, not stored: writer's queue full {}, over the cap {}; in the store {} entries, \
          {:.2} GB; checked {}, different {}",

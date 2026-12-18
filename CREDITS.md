@@ -11,6 +11,14 @@
   Falling-rain input synchronization follows VODKA Rain Fix revision
   `18b1fcf3b8c035ccab46975557cbe4fde0d71f6b`, credited to kGierek and Enlil,
   based on KetcappDev's MIT Rain Fix; GPL-3.0-or-later adaptation.
+- Mandy 2.1.0 — its contributors; GPL-3.0-or-later. The supplied source tree
+  informs bounded decoded-zlib RAM caching, an independent plain-zlib disk tier
+  and NVIDIA constant-float lowering experiments. Its source has no Git metadata;
+  the 630-file Rust/Cargo/C/header/license fingerprint is
+  `737ae072135499e19d7fd4379a2f70b46de403568d2216d9171dd583599883eb`.
+  Mandy's legacy-multiply path credits longroad `630bdb4` and VIctory-RTX
+  `7ef45ba4`; those origins are retained in OceanBay's adapted source.
+  These adaptations do not establish Mandy's advertised FPS gains in OceanBay.
 - [VODKA](https://github.com/skuza-oss/vodka) — skuza and the credited contributors;
   experimental 4 MiB device-copy heap sizing informed by v0.7.7,
   `6a4f304a73eb96a7ba3504a956ec93f4d6527614`; GPL-3.0-or-later.
