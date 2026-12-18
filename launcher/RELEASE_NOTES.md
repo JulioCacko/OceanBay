@@ -1,3 +1,13 @@
+# OceanBay 0.3.3
+
+Windows installer and portable packages, experimental Proton wrapper and
+OceanBay-signed stable manifest (sequence 3) accompany this release.
+Upscaler activity accounting fixes, isolated weather benchmarks and an opt-in
+4 MiB device-copy heap experiment are included. Default copy heaps remain
+16 MiB. Stable 30 real FPS and full gameplay/platform acceptance remain unmet.
+See [complete release notes](../docs/releases/0.3.3.md) and
+[measured diagnostics](../docs/rewrite/BENCHMARKS-033.md).
+
 # OceanBay 0.3.2
 
 OceanBay 0.3.2 combines the earlier OceanBay game-focused layout with the

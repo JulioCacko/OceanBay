@@ -1,21 +1,22 @@
 <p align="center"><img src="assets/brand/oceanbay-horizontal.png" alt="OceanBay" width="620"></p>
 
-<h1 align="center">OceanBay 0.3.3 source release</h1>
+<h1 align="center">OceanBay 0.3.3</h1>
 
 <p align="center">Xbox Series compatibility runtime · Windows x64 · Experimental Proton support</p>
 
 <p align="center">
-<a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.2">Download 0.3.2</a> ·
+<a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.3">Download 0.3.3</a> ·
 <a href="launcher/RELEASE_NOTES.md">Release notes</a> ·
 <a href="https://github.com/JulioCacko/OceanBay/issues">Report a problem</a> ·
 <a href="LICENSE">GPL-3.0-or-later</a>
 </p>
 
-**0.3.3 source release:** [source and release notes](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.3)
+**0.3.3:** [packages, source and release notes](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.3)
 include upscaler telemetry fixes, weather-test support and an opt-in memory
 experiment. [RTX 3070 measurements](docs/rewrite/BENCHMARKS-033.md) document
-unmet targets and rejected runs. Rebuilt 0.3.3 binary packages are not included;
-the download links and signed updater below remain on 0.3.2.
+unmet targets and rejected runs. Windows installer, portable ZIP and an
+experimental Proton package accompany the signed stable update manifest.
+Full gameplay and Linux/Proton acceptance remain incomplete.
 
 OceanBay runs supported Xbox Series software on a Windows PC. The title's x86-64 code runs on the host CPU. OceanBay implements
 the system interfaces and translates graphics work for Direct3D 12.
@@ -36,14 +37,14 @@ These experimental results stay separate from the standard six-zone baseline.
 
 ## Downloads
 
-Get the packages from the [v0.3.2 release](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.2).
+Get the packages from the [v0.3.3 release](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.3).
 
 | File | Purpose |
 | --- | --- |
-| OceanBaySetup-0.3.2.exe | Windows x64 installer |
-| OceanBay-0.3.2-windows-x64-portable.zip | Portable Windows installation |
-| OceanBay-0.3.2-linux-proton.zip | Windows runtime with experimental Proton wrapper |
-| OceanBay-0.3.2-source.zip | Corresponding source snapshot |
+| OceanBaySetup-0.3.3.exe | Windows x64 installer |
+| OceanBay-0.3.3-windows-x64-portable.zip | Portable Windows installation |
+| OceanBay-0.3.3-linux-proton.zip | Windows runtime with experimental Proton wrapper |
+| OceanBay-0.3.3-source.zip | Corresponding source snapshot |
 | stable.json and *.sig | OceanBay-signed update manifest and detached package signatures |
 | SHA256SUMS.txt | Published asset hashes |
 

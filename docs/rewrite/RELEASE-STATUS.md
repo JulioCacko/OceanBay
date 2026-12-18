@@ -1,5 +1,24 @@
 # Rewrite release status
 
+## OceanBay 0.3.3 binary packages
+
+The release now includes `OceanBaySetup-0.3.3.exe`, the Windows portable ZIP
+and an experimental Proton package. Engine and CLI report 0.3.3; desktop and
+installer resources report 0.3.3.0. The binaries were built from source commit
+`1315a9a4`; subsequent documentation changes do not alter their source code.
+
+The stable update manifest uses OceanBay-owned hybrid keys and sequence 3.
+Both the 0.3.2 and 0.3.3 desktop verifiers accepted it and rejected a tampered
+payload. Six targeted launcher suites, portable relocation, five Python tests
+and ZIP integrity checks passed. `verification.json` on the release records
+checks and binary hashes. The installer has no Authenticode certificate.
+
+These are build, packaging and update-integrity checks. They do not establish
+new gameplay performance or close one-hour stability, complete achievement
+parity, end-to-end update/rollback or Linux/Proton gameplay acceptance.
+The earlier benchmark results describe their recorded test builds, not a
+new acceptance run of these packages. See [release notes](../releases/0.3.3.md).
+
 ## Public presentation cleanup
 
 Public descriptions and promotional media are being neutralized after verified
