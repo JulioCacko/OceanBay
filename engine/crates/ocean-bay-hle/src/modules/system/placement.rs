@@ -512,6 +512,7 @@ fn priority_max_for(value: Option<&str>) -> Option<i32> {
 }
 
 pub extern "system" fn SetThreadPriority(thread: *mut c_void, priority: i32) -> i32 {
+    let error = unsafe { windows_sys::Win32::Foundation::GetLastError() };
     static ASKED: Mutex<Vec<i32>> = Mutex::new(Vec::new());
     let given = given_priority(priority, raises_priorities(), priority_max());
     {
@@ -522,7 +523,10 @@ pub extern "system" fn SetThreadPriority(thread: *mut c_void, priority: i32) -> 
         }
     }
     let set = host!("kernel32.dll", "SetThreadPriority": extern "system" fn(*mut c_void, i32) -> i32);
-    crate::modules::media::priority::apply(thread, given, || set(thread, given))
+    unsafe { windows_sys::Win32::Foundation::SetLastError(error) };
+    crate::modules::media::title_priority::apply(thread, priority, given, |given| {
+        crate::modules::media::priority::apply(thread, given, || set(thread, given))
+    })
 }
 
 fn console_core_masks() -> Result<[u64; CONSOLE_PROCESSORS], CoreMapFailure> {

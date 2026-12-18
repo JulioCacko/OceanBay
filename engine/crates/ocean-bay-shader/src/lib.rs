@@ -42,6 +42,7 @@ pub fn sources() -> &'static [u8; 32] {
 pub const SWITCHES: &[&str] = &[
     "OCEANBAY_BUFSIZE_HANDLE",
     "OCEANBAY_DIRECT_BINDINGS",
+    "OCEANBAY_DECAL_FINITE_MATH",
     "OCEANBAY_EXACT",
     "OCEANBAY_EXECZ_WAVE_SKIP",
     "OCEANBAY_FIRSTLANE_OWN",

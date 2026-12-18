@@ -324,6 +324,7 @@ pub(super) struct Lowering {
     pub exchanged_adds: bool,
     pub exact_first_lane: bool,
     pub bounded_scalar_reads: bool,
+    pub decal_finite_math: u8,
 }
 
 pub(super) fn lowering(c: &Container) -> Lowering {
@@ -342,6 +343,7 @@ fn lowering_of(h: u64) -> Lowering {
         exchanged_adds: EXCHANGED_ADDS.contains(&h),
         exact_first_lane: EXACT_FIRST_LANE.contains(&h),
         bounded_scalar_reads: bounded_scalar_reads_of(h),
+        decal_finite_math: super::decal_math::level(h),
     }
 }
 
@@ -358,6 +360,7 @@ thread_local! {
             exchanged_adds: false,
             exact_first_lane: false,
             bounded_scalar_reads: false,
+            decal_finite_math: 0,
         }) };
 }
 
@@ -459,7 +462,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         any = true;
     }
     let l = lowering_of(h);
-    if (Lowering { exact_first_lane: false, bounded_scalar_reads: false, ..l }) != Lowering::default() {
+    if (Lowering { exact_first_lane: false, bounded_scalar_reads: false, decal_finite_math: 0, ..l }) != Lowering::default() {
         let Lowering {
             alike,
             halves,
@@ -471,6 +474,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             exchanged_adds,
             exact_first_lane: _,
             bounded_scalar_reads: _,
+            decal_finite_math: _,
         } = l;
         f.u64(4);
         for on in [alike, halves, batch, counted, chosen_samplers] {
@@ -493,6 +497,11 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     }
     if l.bounded_scalar_reads {
         f.u64(13);
+        any = true;
+    }
+    if l.decal_finite_math != 0 {
+        f.u64(14);
+        f.u32(u32::from(l.decal_finite_math));
         any = true;
     }
     if idle_lds_reads_of(h) {

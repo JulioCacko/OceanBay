@@ -350,6 +350,16 @@ pub fn note_caller(kind: Caller) {
         return;
     }
     NOTED.set(NOTED.get() | bit);
+    if kind != Caller::XmaConsume {
+        let restored = super::title_priority::note_current(|thread, asked| {
+            priority::apply(thread, asked, || unsafe {
+                windows_sys::Win32::System::Threading::SetThreadPriority(thread, asked)
+            })
+        });
+        if let Some(asked) = restored {
+            tracing::info!(asked, "audio: the title's decoder or DSP thread keeps its requested priority");
+        }
+    }
     if NOTES.fetch_add(1, Relaxed) >= NOTES_MOST {
         return;
     }

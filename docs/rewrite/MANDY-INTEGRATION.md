@@ -38,9 +38,36 @@ for two baseline/candidate multiply kernels. Release and diagnostics builds
 of the storage integration type-check. These are not full-corpus or gameplay
 acceptance results. See [check commands](../../engine/tools/mandy-check/README.md).
 
-## Remaining work
+## Second isolated candidate
 
-Audio priority retention, additional visual/hash-scoped fixes, complete shader
+- Title threads identified through Opus or DSP calls retain their own requested
+  priority instead of inheriting the general title-thread cap. Retained Windows
+  thread handles prevent thread-ID reuse from inheriting an exemption. Requests
+  are recorded only after success, the registry is bounded, and existing MMCSS
+  protection remains in the operation path. `OCEANBAY_AUDIO_TITLE_PRIORITY=0`
+  restores the previous cap behavior.
+- Plain-file zlib failures receive a bounded reread through the original file
+  handle on all vendors. Only known 64 KiB archive records may read up to four
+  additional checksum bytes, within the file length. Complete checksum validation
+  and exact output size are mandatory; failure preserves the previous output.
+  `OCEANBAY_DSTORAGE_RETRY=0` disables this recovery. This replaces the previous
+  Arc-only opt-in retry.
+- Two exact shader hashes receive Mandy's finite reciprocal/square-root guards
+  for decals. Other shaders retain their existing arithmetic. The guards and
+  switch `OCEANBAY_DECAL_FINITE_MATH` participate in translation identity. Both
+  shaders were found in the captured raw-container corpus, translated, DXIL
+  validated and accepted as compute pipelines by the RTX 3070 with its actual
+  wave32 configuration. `OCEANBAY_DECAL_FINITE_MATH=0` disables these guards.
+
+Focused checks now cover 27 storage/audio tests and 720 emitted-IR decal guard
+cases, alongside the earlier 8190 product and 561 median cases. These checks
+do not establish visual equivalence, a gameplay gain or release acceptance.
+Additional blanket HDR target isolation is not enabled: it needs its own
+visual case and measured allocation cost on an already constrained 8 GiB card.
+
+## Remaining validation
+
+Additional visual/hash-scoped fixes, complete shader
 preparation coverage, isolated and combined gameplay measurements, package
 checks and trusted Linux/Proton validation remain open. Do not promote shader
 experiments or claim a cache benefit before matched measurements.

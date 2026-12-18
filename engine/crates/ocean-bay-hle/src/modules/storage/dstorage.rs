@@ -17,6 +17,7 @@ use ocean_bay_gpu::textures::mips::Destination;
 
 mod read;
 mod retry;
+mod archive_retry;
 mod stats;
 mod store_policy;
 mod store_file;

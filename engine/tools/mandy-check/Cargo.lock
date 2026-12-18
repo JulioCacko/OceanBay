@@ -166,6 +166,7 @@ dependencies = [
  "ocean-bay-formats",
  "ocean-bay-shader",
  "tracing",
+ "windows-sys",
  "zlib-rs",
 ]
 

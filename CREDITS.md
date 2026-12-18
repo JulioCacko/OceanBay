@@ -13,7 +13,9 @@
   based on KetcappDev's MIT Rain Fix; GPL-3.0-or-later adaptation.
 - Mandy 2.1.0 — its contributors; GPL-3.0-or-later. The supplied source tree
   informs bounded decoded-zlib RAM caching, an independent plain-zlib disk tier
-  and NVIDIA constant-float lowering experiments. Its source has no Git metadata;
+  and NVIDIA constant-float lowering experiments, title-audio priority retention,
+  checksum-verified archive recovery and hash-scoped finite decal math.
+  Its source has no Git metadata;
   the 630-file Rust/Cargo/C/header/license fingerprint is
   `737ae072135499e19d7fd4379a2f70b46de403568d2216d9171dd583599883eb`.
   Mandy's legacy-multiply path credits longroad `630bdb4` and VIctory-RTX

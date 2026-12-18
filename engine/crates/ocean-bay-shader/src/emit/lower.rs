@@ -10478,6 +10478,8 @@ impl<'a> Lower<'a> {
                 } else {
                     r
                 };
+                let r = super::decal_math::guard(&mut self.s, c, a, r, 0,
+                    super::by_hash::current_lowering().decal_finite_math);
                 float(self, r)
             }
             "v_rsq_f32" | "v_sqrt_f32" | "v_log_f32" | "v_exp_f32" | "v_fract_f32"
@@ -10502,6 +10504,8 @@ impl<'a> Lower<'a> {
                     22 => self.fract(a, 1.0, f32::from_bits(0x3F7F_FFFF)),
                     _ => self.unary(op, a),
                 };
+                let r = super::decal_math::guard(&mut self.s, c, a, r, op,
+                    super::by_hash::current_lowering().decal_finite_math);
                 float(self, r)
             }
             "v_cvt_i32_f32" | "v_cvt_u32_f32" | "v_cvt_flr_i32_f32" | "v_cvt_rpi_i32_f32" => {

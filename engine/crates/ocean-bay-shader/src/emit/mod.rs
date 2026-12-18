@@ -4,6 +4,7 @@
 mod alike;
 mod legacy_constant;
 mod constant_median;
+mod decal_math;
 #[cfg(feature = "test-kernels")]
 pub mod mandy_probe;
 #[cfg(test)]

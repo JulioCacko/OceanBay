@@ -17,4 +17,5 @@ mod resident;
 pub mod session;
 mod silent;
 pub mod speech;
+pub(in crate::modules) mod title_priority;
 pub mod xaudio2;
