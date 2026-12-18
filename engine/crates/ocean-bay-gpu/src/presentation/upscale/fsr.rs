@@ -408,11 +408,12 @@ pub(crate) fn dispatch(ctx: &Context, ctx_flags: u32, desc: *const u8, title_lis
 
 #[cfg(feature = "diagnostics")]
 pub(crate) fn report(frames: f64) -> String {
+    static REPORTED_DISPATCHES: AtomicU64 = AtomicU64::new(0);
     let per = |v: &AtomicU64| v.swap(0, Relaxed) as f64 / frames;
     format!(
         "FSR {:.2} dispatched, {:.2} failed, {:.2} with nothing recorded (no host list, resource or context); since \
          the start {} contexts made, {} destroyed, {} refused",
-        per(&DISPATCHES_DONE),
+        super::counts::rate(&DISPATCHES_DONE, &REPORTED_DISPATCHES, frames),
         per(&DISPATCHES_FAILED),
         per(&DISPATCHES_EMPTY),
         CONTEXTS_MADE.load(Relaxed),

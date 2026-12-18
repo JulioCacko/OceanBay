@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/brand/oceanbay-horizontal.png" alt="OceanBay" width="620"></p>
 
-<h1 align="center">OceanBay 0.3.2</h1>
+<h1 align="center">OceanBay 0.3.3 source release</h1>
 
 <p align="center">Xbox Series compatibility runtime · Windows x64 · Experimental Proton support</p>
 
@@ -10,6 +10,12 @@
 <a href="https://github.com/JulioCacko/OceanBay/issues">Report a problem</a> ·
 <a href="LICENSE">GPL-3.0-or-later</a>
 </p>
+
+**0.3.3 source release:** [source and release notes](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.3)
+include upscaler telemetry fixes, weather-test support and an opt-in memory
+experiment. [RTX 3070 measurements](docs/rewrite/BENCHMARKS-033.md) document
+unmet targets and rejected runs. Rebuilt 0.3.3 binary packages are not included;
+the download links and signed updater below remain on 0.3.2.
 
 OceanBay runs supported Xbox Series software on a Windows PC. The title's x86-64 code runs on the host CPU. OceanBay implements
 the system interfaces and translates graphics work for Direct3D 12.
@@ -24,6 +30,9 @@ remains unresolved. Linux/Proton gameplay, one-hour stability, complete
 achievement parity and complete update/rollback validation remain outstanding.
 See the [benchmark evidence](docs/rewrite/BASELINE-031.md) and
 [PortWatch test report](docs/rewrite/PORTWATCH-032.md).
+
+Unreleased testing also includes [fixed-weather benchmark variants](docs/WEATHER-BENCHMARKS.md).
+These experimental results stay separate from the standard six-zone baseline.
 
 ## Downloads
 

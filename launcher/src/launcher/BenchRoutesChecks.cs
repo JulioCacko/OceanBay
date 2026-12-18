@@ -38,6 +38,12 @@ internal sealed partial class Shell {
         Environment.SetEnvironmentVariable("OCEANBAY_BENCH_ROUTES",null);
     }
     static void RouteHistory(string home) {
+        var externalWeather = new BenchRoute { Name = "external-weather-rain", Track = "external",
+            Variant = true, Zones = Benchmark.Weather.Zones };
+        string externalFolder = Directory.CreateDirectory(Path.Combine(home,"external-weather")).FullName;
+        Benchmark.SavePlan(externalFolder,Benchmark.Plan(false,1,externalWeather),0,0,externalWeather);
+        VerifySuggestion(Benchmark.RouteOf(externalFolder).Variant && !Benchmark.Ranked(externalFolder),
+            "external weather variants remain unranked after reading the saved plan");
         var records = new List<BenchRecord>();
         foreach (var route in new[] { Benchmark.Builtin,Benchmark.Weather }) {
             string folder = Directory.CreateDirectory(Path.Combine(home,"routes-" + route.Name)).FullName;

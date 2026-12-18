@@ -282,7 +282,7 @@ internal static class Benchmark {
         var doc = new Dictionary<string,object> { {"format","oceanbay-virage-plan"}, {"version",1}, {"rounds",Rounds(plan)} };
         if (configs >= BenchConfigs.Least && config >= 1 && config <= configs) { doc["config"] = config; doc["configs"] = configs; }
         doc["passes"] = plan.Select(p => (object)new Dictionary<string,object> { {"zone",p.Zone}, {"warmup",p.Warmup}, {"round",p.Warmup ? 0 : Math.Max(1,p.Round)} }).ToList();
-        var said = new Dictionary<string,object> { {"name",route.Name} };
+        var said = new Dictionary<string,object> { {"name",route.Name}, {"variant",route.Variant} };
         if (!route.Builtin) {
             said["track"] = route.Track; said["virage_commit"] = route.Commit; said["track_sha256"] = route.Sha256;
             said["parts"] = route.Zones.Select(z => (object)new Dictionary<string,object> { {"part",z.Part}, {"seconds",z.Seconds}, {"start",z.Start}, {"motion",z.Motion} }).ToList();
@@ -309,7 +309,8 @@ internal static class Benchmark {
         }
         string commit = said.Get("virage_commit") as string;
         return new BenchRoute { Name = name, Track = said.Get("track") as string ?? name, Sha256 = said.Get("track_sha256") as string, Zones = zones.ToArray(),
-            Commit = commit != null && System.Text.RegularExpressions.Regex.IsMatch(commit,"^[0-9a-f]{7,40}$") ? commit : null };
+            Commit = commit != null && System.Text.RegularExpressions.Regex.IsMatch(commit,"^[0-9a-f]{7,40}$") ? commit : null,
+            Variant = Equals(said.Get("variant"),true) };
     }
     internal static List<BenchPass> ReadPlan(string run) { return ReadPlan(run,ReadJson); }
     internal static List<BenchPass> ReadPlan(string run,Func<string,Dictionary<string,object>> json) {

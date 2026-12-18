@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 pub mod dlss;
+#[cfg(any(feature = "diagnostics", test))]
+mod counts;
 pub mod ffx;
 pub mod fsr;
 pub(crate) mod ngx_memory;

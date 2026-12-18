@@ -640,11 +640,12 @@ pub(crate) fn dispatch(ctx: &Context, ctx_flags: u32, desc: *const u8) -> u32 {
 
 #[cfg(feature = "diagnostics")]
 pub(crate) fn report(frames: f64) -> String {
+    static REPORTED_DONE: AtomicU64 = AtomicU64::new(0);
     let per = |v: &AtomicU64| v.swap(0, Relaxed) as f64 / frames;
     format!(
         "XeSS {:.2} dispatched, {:.2} failed, {:.2} with nothing recorded; since the start {} contexts made, {} \
          destroyed, {} refused",
-        per(&DONE),
+        super::counts::rate(&DONE, &REPORTED_DONE, frames),
         per(&FAILED),
         per(&EMPTY),
         MADE.load(Relaxed),

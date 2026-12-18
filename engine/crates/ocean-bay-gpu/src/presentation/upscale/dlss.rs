@@ -2713,6 +2713,7 @@ unsafe impl Sync for Feature {}
 
 #[cfg(feature = "diagnostics")]
 pub(crate) fn report(frames: f64) {
+    static REPORTED_EVALUATED: AtomicU64 = AtomicU64::new(0);
     if NGX.get().is_none() && !crate::presentation::upscale::fsr::ready() && !crate::presentation::upscale::xess::ready() {
         return;
     }
@@ -2729,7 +2730,7 @@ pub(crate) fn report(frames: f64) {
          with nothing recorded (no host list or resource), {:.2} without an exposure texture; {fsr}; {xess}; queries {:.2} \
          phase counts, {:.2} jitters, {:.2} memory, {:.2} other; jitter passed {jitter}; pre-exposure passed {pre}; \
          last render {}x{}, output {}x{}; since the start {} DLSS features made, {} released, {} mode picks changed",
-        per(&EVALUATED),
+        super::counts::rate(&EVALUATED, &REPORTED_EVALUATED, frames),
         per(&FAILED),
         per(&RESETS),
         per(&SKIPPED),

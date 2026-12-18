@@ -10,7 +10,14 @@ use windows::core::Interface;
 
 use super::{Kind, METHODS, Piece, STEP};
 
-const FRESH_HEAP: u64 = 16 << 20;
+#[path = "fresh_size.rs"]
+mod fresh_size;
+
+fn fresh_heap(kind: Kind) -> u64 {
+    static REQUESTED: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    let requested = REQUESTED.get_or_init(|| std::env::var("OCEANBAY_COPY_HEAP_MIB").ok());
+    fresh_size::bytes(kind == Kind::Card, requested.as_deref())
+}
 const FRESH_MOST: u64 = 1 << 20;
 
 const SMALL_HEAP: u64 = 256 << 10;
@@ -166,9 +173,11 @@ pub(crate) fn fresh_on() -> bool {
     *ON.get_or_init(|| {
         let on = fresh_on_for(std::env::var("OCEANBAY_SMALL_COPY_HEAPS").ok().as_deref());
         tracing::info!(
+            device_heap_mib = fresh_heap(Kind::Card) >> 20,
+            system_heap_mib = 16,
             "small copies: {} (OCEANBAY_SMALL_COPY_HEAPS)",
             if on {
-                "fresh pieces of 16 MB heaps on every card (unset or =1; =0 commits each)"
+                "fresh pieces of heaps (device size: OCEANBAY_COPY_HEAP_MIB, default 16 MiB; system size: 16 MiB; =0 commits each)"
             } else {
                 "each one committed (=0)"
             }
@@ -291,8 +300,9 @@ fn fresh_make(device: &ID3D12Device, kind: Kind, slot: usize, len: u64) -> Optio
         return None;
     }
     let [held, live] = FRESH_BYTES[slot].each_ref().map(|b| b.load(Ordering::Relaxed));
+    let heap_size = fresh_heap(kind);
     let small = small_under_pressure() && fresh_bound(held, live, small_heap(len));
-    let whole = !(small && prefer_small(kind, len)) && fresh_bound(held, live, FRESH_HEAP);
+    let whole = !(small && prefer_small(kind, len)) && fresh_bound(held, live, heap_size);
     if !whole && !small {
         FRESH_COUNTS[slot][4].fetch_add(1, Ordering::Relaxed);
         return None;
@@ -300,25 +310,25 @@ fn fresh_make(device: &ID3D12Device, kind: Kind, slot: usize, len: u64) -> Optio
     let gated = kind == Kind::Card;
     let room = || {
         if crate::memory::card_budget::pressure::shedding()
-            || (gated && !crate::memory::card_budget::gate_take(FRESH_HEAP))
+            || (gated && !crate::memory::card_budget::gate_take(heap_size))
         {
             return false;
         }
-        if gated && !crate::memory::card_budget::may_place(FRESH_HEAP) {
-            crate::memory::card_budget::ungrow(FRESH_HEAP);
+        if gated && !crate::memory::card_budget::may_place(heap_size) {
+            crate::memory::card_budget::ungrow(heap_size);
             return false;
         }
         true
     };
     let full = || {
-        gated && !crate::memory::card_budget::pressure::commit_near() && full_on() && full_bound(held, live, FRESH_HEAP)
+        gated && !crate::memory::card_budget::pressure::commit_near() && full_on() && full_bound(held, live, heap_size)
     };
     let made_as = make_of(whole, small, room, full);
     let size = match made_as {
-        Make::Whole => FRESH_HEAP,
+        Make::Whole => heap_size,
         Make::Full => {
-            crate::memory::card_budget::required_heap(FRESH_HEAP);
-            FRESH_HEAP
+            crate::memory::card_budget::required_heap(heap_size);
+            heap_size
         }
         Make::Small => {
             if gated {
@@ -459,7 +469,7 @@ pub(crate) fn fresh_line() {
         "small copies (OCEANBAY_SMALL_COPY_HEAPS {}; the card full, whole heaps within {} MB {} \
          (OCEANBAY_SMALL_COPY_HEAPS_FULL); under pressure, small heaps {}) since the last line: the card {}; the PC {}; {}{}",
         if fresh_on() {
-            "on (unset or =1): fresh pieces of 16 MB heaps on every card"
+            "on (unset or =1): fresh pieces, device heaps sized by OCEANBAY_COPY_HEAP_MIB, system heaps 16 MiB"
         } else {
             "off (=0): each one committed"
         },
@@ -471,4 +481,6 @@ pub(crate) fn fresh_line() {
         super::census::line(),
         super::recycle::line(),
     );
+    tracing::info!(device_heap_mib = fresh_heap(Kind::Card) >> 20,
+        "copy heap sizing (OCEANBAY_COPY_HEAP_MIB: unset or 16 preserves defaults; 4 experiments with smaller device heaps)");
 }

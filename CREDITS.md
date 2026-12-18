@@ -4,6 +4,18 @@
 
 ## Foundation and integrated work
 
+- [VarIable Weather Everywhere](https://github.com/Adstar123/VarIable-Weather-Everywhere)
+  — Adstar123 and its credited contributors; fixed-weather benchmark component,
+  revision `897d424518080b14be35bad5f55dadbf7fba8804`; GPL-3.0-or-later.
+  OceanBay adds mapped-image discovery and disabled benchmark hotkeys.
+  Falling-rain input synchronization follows VODKA Rain Fix revision
+  `18b1fcf3b8c035ccab46975557cbe4fde0d71f6b`, credited to kGierek and Enlil,
+  based on KetcappDev's MIT Rain Fix; GPL-3.0-or-later adaptation.
+- [VODKA](https://github.com/skuza-oss/vodka) — skuza and the credited contributors;
+  experimental 4 MiB device-copy heap sizing informed by v0.7.7,
+  `6a4f304a73eb96a7ba3504a956ec93f4d6527614`; GPL-3.0-or-later.
+  OceanBay retains its own allocation and retirement rules. Slot reuse and the
+  upstream performance percentages are not claimed by this sizing experiment.
 - [larp-more-better](https://github.com/larp-more-better/larp-more-better) — its contributors;
   full-resolution reflection temporal-cache correction from
   `af6892cd7fdbc01c58297fcfe3ffffb17198d8f6`, adapted to both shader translators;
