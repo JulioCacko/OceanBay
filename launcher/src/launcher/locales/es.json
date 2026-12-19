@@ -1,4 +1,8 @@
 {
+  "renderBackend": "API gráfica",
+  "renderBackendHelp": "DirectX 12 es la opción predeterminada. Vulkan usa traducción experimental y una caché separada. La compatibilidad completa con el juego no está verificada. Requiere reiniciar.",
+  "vulkanExperimental": "Vulkan (experimental)",
+  "vulkanMissing": "El entorno opcional de Vulkan falta o está incompleto.",
   "checkStable": "Buscar actualizaciones",
   "installStable": "Actualizar ahora",
   "deferStable": "Más tarde",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "Reproducir un sonido para nuevos logros locales. Al próximo inicio.",
   "achievements": "Logros",
   "achievementSummary": "{0} desbloqueos registrados / {1} entradas",
-  "achievementMappingWarning": "54 entradas aún necesitan IDs verificados del juego. Las entradas sin asignar no indican progreso.",
+  "achievementMappingWarning": "El trofeo de platino de 0G no cuenta para los 54 logros registrados.",
+  "achievementRecent": "Desbloqueados recientemente",
+  "achievementPlatinum": "Trofeo de platino",
   "achievementScoreUnknown": "Gamerscore no disponible",
   "achievementUnmapped": "ID del juego sin asignar",
   "achievementNotRecorded": "Sin progreso local registrado"

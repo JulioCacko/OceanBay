@@ -1,4 +1,8 @@
 {
+  "renderBackend": "API graphique",
+  "renderBackendHelp": "DirectX 12 est utilisé par défaut. Vulkan utilise une traduction expérimentale et un cache distinct. La compatibilité complète du jeu reste à vérifier. Redémarrage requis.",
+  "vulkanExperimental": "Vulkan (expérimental)",
+  "vulkanMissing": "Le moteur Vulkan facultatif est absent ou incomplet.",
   "checkStable": "Rechercher des mises à jour",
   "installStable": "Mettre à jour",
   "deferStable": "Plus tard",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "Jouer un son pour les nouveaux succès locaux. Au prochain lancement.",
   "achievements": "Succès",
   "achievementSummary": "{0} succès enregistrés / {1} entrées",
-  "achievementMappingWarning": "54 entrées nécessitent encore des identifiants de jeu vérifiés. Les entrées non associées ne révèlent aucun état de progression.",
+  "achievementMappingWarning": "Le trophée de platine à 0G est distinct des 54 succès suivis.",
+  "achievementRecent": "Succès récents",
+  "achievementPlatinum": "Trophée de platine",
   "achievementScoreUnknown": "Gamerscore indisponible",
   "achievementUnmapped": "Identifiant du jeu non associé",
   "achievementNotRecorded": "Aucune progression locale enregistrée"

@@ -1,4 +1,8 @@
 {
+  "renderBackend": "API gráfica",
+  "renderBackendHelp": "DirectX 12 é o padrão. Vulkan usa tradução experimental e cache separado. A compatibilidade completa com o jogo não foi verificada. Requer reinicialização.",
+  "vulkanExperimental": "Vulkan (experimental)",
+  "vulkanMissing": "O runtime opcional Vulkan está ausente ou incompleto.",
   "checkStable": "Verificar atualizações",
   "installStable": "Atualizar agora",
   "deferStable": "Depois",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "Reproduzir um som para novas conquistas locais. Vale na próxima execução.",
   "achievements": "Conquistas",
   "achievementSummary": "{0} desbloqueios registrados / {1} entradas",
-  "achievementMappingWarning": "54 entradas ainda precisam de IDs verificados do jogo. Entradas sem mapeamento não indicam progresso.",
+  "achievementMappingWarning": "O troféu de platina de 0G não entra na contagem das 54 conquistas.",
+  "achievementRecent": "Desbloqueadas recentemente",
+  "achievementPlatinum": "Troféu de platina",
   "achievementScoreUnknown": "Gamerscore indisponível",
   "achievementUnmapped": "ID do jogo não mapeado",
   "achievementNotRecorded": "Nenhum progresso local registrado"

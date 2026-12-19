@@ -26,7 +26,13 @@ pub(crate) fn presenting(swap_chain: usize, generated: bool) {
     if !super::session::recording() {
         return;
     }
-    let line = frame_file::presenting(swap_chain, generated, crate::overlay::bench::presented, super::session::frame_path);
+    let line = frame_file::presenting(
+        swap_chain,
+        generated,
+        crate::overlay::bench::presented,
+        super::session::frame_path,
+        || (*BUSY_ON).then(crate::presentation::upscale::dlss::dispatch_counts),
+    );
     if let Some(line) = line
         && *BUSY_ON
     {
@@ -64,10 +70,10 @@ fn lock_busy() -> std::sync::MutexGuard<'static, Busy> {
 }
 
 fn give_out(pairing: &mut busy::Pairing) {
-    pairing.take(|f| frame_file::frame_busy(f.line, f.gpu_us, f.cpu_us, f.wait));
+    pairing.take(|f| frame_file::frame_busy(f.line, f.title, f.draws, f.gpu_us, f.cpu_us, f.wait));
 }
 
-pub(crate) fn frame_ended(timed: Option<u64>, shown_later: bool) {
+pub(crate) fn frame_ended(title: u64, draws: u64, timed: Option<u64>, shown_later: bool) {
     if !taking() {
         return;
     }
@@ -78,7 +84,7 @@ pub(crate) fn frame_ended(timed: Option<u64>, shown_later: bool) {
     let before = std::mem::replace(&mut state.last, now);
     let cpu_us = before.zip(now).and_then(|(before, now)| busy::cpu_us(&before, &now));
     state.pairing.reserve();
-    state.pairing.ended(timed, cpu_us, recording, shown_later);
+    state.pairing.ended(title, draws, timed, cpu_us, recording, shown_later);
     give_out(&mut state.pairing);
 }
 

@@ -1,4 +1,8 @@
 {
+  "renderBackend": "Графический API",
+  "renderBackendHelp": "По умолчанию используется DirectX 12. Vulkan использует экспериментальную трансляцию и отдельный кэш. Полная совместимость игры не проверена. Требуется перезапуск.",
+  "vulkanExperimental": "Vulkan (экспериментальный)",
+  "vulkanMissing": "Дополнительная среда Vulkan отсутствует или установлена не полностью.",
   "checkStable": "Проверить обновления",
   "installStable": "Обновить сейчас",
   "deferStable": "Позже",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "Звук для новых локальных достижений. Со следующего запуска.",
   "achievements": "Достижения",
   "achievementSummary": "{0} записанных открытий / {1} записей",
-  "achievementMappingWarning": "54 записи требуют проверенных идентификаторов игры. Записи без привязки не показывают состояние прогресса.",
+  "achievementMappingWarning": "Платиновый трофей за 0G не входит в число 54 отслеживаемых достижений.",
+  "achievementRecent": "Недавно открытые",
+  "achievementPlatinum": "Платиновый трофей",
   "achievementScoreUnknown": "Gamerscore недоступен",
   "achievementUnmapped": "Идентификатор игры не привязан",
   "achievementNotRecorded": "Локальный прогресс не записан"

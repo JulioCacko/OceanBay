@@ -1,4 +1,8 @@
 {
+  "renderBackend": "API grafica",
+  "renderBackendHelp": "DirectX 12 è predefinito. Vulkan usa una traduzione sperimentale con cache separata. La piena compatibilità del gioco non è verificata. Riavvio necessario.",
+  "vulkanExperimental": "Vulkan (sperimentale)",
+  "vulkanMissing": "Il runtime Vulkan opzionale è assente o incompleto.",
   "checkStable": "Cerca aggiornamenti",
   "installStable": "Aggiorna ora",
   "deferStable": "Più tardi",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "Riproduci un suono per i nuovi obiettivi locali. Dal prossimo avvio.",
   "achievements": "Obiettivi",
   "achievementSummary": "{0} sblocchi registrati / {1} voci",
-  "achievementMappingWarning": "54 voci richiedono ancora ID di gioco verificati. Le voci non associate non indicano progressi.",
+  "achievementMappingWarning": "Il trofeo di platino da 0G è separato dai 54 obiettivi monitorati.",
+  "achievementRecent": "Sbloccati di recente",
+  "achievementPlatinum": "Trofeo di platino",
   "achievementScoreUnknown": "Gamerscore non disponibile",
   "achievementUnmapped": "ID di gioco non associato",
   "achievementNotRecorded": "Nessun progresso locale registrato"

@@ -1,4 +1,8 @@
 {
+  "renderBackend": "图形 API",
+  "renderBackendHelp": "默认使用 DirectX 12。Vulkan 使用实验性转译和独立缓存，尚未验证完整游戏兼容性。需要重新启动。",
+  "vulkanExperimental": "Vulkan（实验性）",
+  "vulkanMissing": "可选 Vulkan 运行库缺失或不完整。",
   "checkStable": "检查更新",
   "installStable": "立即更新",
   "deferStable": "稍后",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "解锁新的本地成就时播放音效。下次启动时生效。",
   "achievements": "成就",
   "achievementSummary": "已记录 {0} 项解锁 / 共 {1} 项",
-  "achievementMappingWarning": "54 项仍需经过验证的游戏 ID。未映射的条目不代表已解锁或未解锁。",
+  "achievementMappingWarning": "0G 白金奖杯不计入追踪的 54 项成就。",
+  "achievementRecent": "最近解锁",
+  "achievementPlatinum": "白金奖杯",
   "achievementScoreUnknown": "Gamerscore 暂不可用",
   "achievementUnmapped": "尚未映射游戏 ID",
   "achievementNotRecorded": "没有本地进度记录"

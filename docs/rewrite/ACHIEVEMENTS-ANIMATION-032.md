@@ -1,6 +1,19 @@
 # OceanBay 0.3.2 achievement and animation verification
 
-## Result and scope
+## Current development build
+
+The 54 service IDs now follow SumoNoir v3.2.0, matched by unique normalized
+English names. ID 1 now displays Just Like Paradise. In The Beginning… uses
+ID 43. The 0G platinum is separate. The shared catalog preserves the existing
+picture order, 1,000G total and original progress files. The previous ID 1
+label no longer applies. These mappings have not all been observed live.
+
+The native observer accepts numeric and string identifiers, filters unrelated
+actions, and handles a trailing NUL. The launcher lists the five newest dated
+unlocks. The optional menu is documented in
+[the adapter guide](../../launcher/scripts/achievement_menu/README.md).
+
+## Historical result and scope
 
 ### Unreleased work, 17 December 2026
 

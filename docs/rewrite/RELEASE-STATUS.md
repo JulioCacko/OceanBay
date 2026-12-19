@@ -1,5 +1,13 @@
 # Rewrite release status
 
+## OceanBay 0.3.4
+
+[Release notes](../releases/0.3.4.md) cover Windows setup, portable use and
+the experimental Proton package. The stable update sequence is 4. See
+the release's verification.json for checks on the shipped files.
+Gameplay, Linux/Proton, one-hour stability, telemetry overhead and
+end-to-end rollback remain unverified. No performance increase is claimed.
+
 ## OceanBay 0.3.3 binary packages
 
 The release now includes `OceanBaySetup-0.3.3.exe`, the Windows portable ZIP
@@ -122,9 +130,8 @@ The published build still needs a matched three-run comparison.
 - The pinned Virage benchmark DLL still exports an upstream callback name.
   Use the original DLL for the private comparison. Verify a compatible
   rebranded dependency and its distribution terms before public packaging.
-- The achievement table contains 55 rows, one confirmed service ID and
-  27 scores. Preserve unknown IDs without assigning them by row number.
-  Verify the remaining mappings and localized metadata before claiming parity.
+- The 0.3.4 gallery maps all 54 service IDs. In-game unlocks and localized
+  notifications still require complete gameplay verification.
 - The source snapshot references missing storage test modules in unit-test
   builds. The separate `achievement_progress` integration suite exercises
   progress persistence, malformed input and profile isolation. Restore the

@@ -98,11 +98,19 @@ fn hold_in(counter: &'static AtomicU64, bytes: u64, fits: impl Fn(u64) -> bool) 
 }
 
 pub(crate) fn gate_hold(bytes: u64) -> Option<Hold> {
+    gate_hold_observed(bytes, |_, _| {})
+}
+
+// Capture the same growth used for admission, before adding this request.
+// Do no I/O or further locking in the observer. The claim can retry on release.
+pub(super) fn gate_hold_observed(bytes: u64, observe: impl Fn(Figures, u64)) -> Option<Hold> {
     let _one = TAKING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some((f, textures)) = gate_figures() else { return Some(Hold::none()) };
     let since = CAP_SINCE.load(Relaxed);
     hold_in(&PENDING, bytes, |pending| {
-        rules::may_grow(f.used, textures.saturating_add(since).saturating_add(pending), bytes, f.target())
+        let growth = textures.saturating_add(since).saturating_add(pending);
+        observe(f, growth);
+        rules::may_grow(f.used, growth, bytes, f.target())
     })
 }
 

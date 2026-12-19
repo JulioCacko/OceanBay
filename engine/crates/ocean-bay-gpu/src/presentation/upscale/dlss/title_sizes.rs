@@ -114,6 +114,10 @@ impl Sizes {
 
 static LAST: Mutex<Option<Sizes>> = Mutex::new(None);
 
+pub(super) fn reset_observation() {
+    *LAST.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 pub fn resolve(output: [i32; 2], render: [i32; 2], post: [i32; 2]) -> Option<[[i32; 2]; 2]> {
     let sizes = Sizes {
         output,

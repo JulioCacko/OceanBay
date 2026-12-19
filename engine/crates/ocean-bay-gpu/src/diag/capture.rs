@@ -167,7 +167,7 @@ pub fn world_shown() -> bool {
     scene_shown()
 }
 
-pub(crate) fn track_present_draws(frame: u64, drawn: u64) {
+pub(crate) fn track_present_draws(frame: u64, drawn: u64) -> u64 {
     use std::sync::atomic::Ordering::Relaxed;
     static DRAWN_AT_LAST_PRESENT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let before = DRAWN_AT_LAST_PRESENT.swap(drawn, Relaxed);
@@ -196,6 +196,7 @@ pub(crate) fn track_present_draws(frame: u64, drawn: u64) {
 "));
         }
     }
+    draws
 }
 
 pub(super) fn scene_frame(draws: u64) -> bool {

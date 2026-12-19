@@ -123,7 +123,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-base"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "anyhow",
  "thiserror",
@@ -132,14 +132,14 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-formats"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "fast-bcpack",
 ]
 
 [[package]]
 name = "ocean-bay-shader"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "blake3",
  "ocean-bay-telemetry",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "ocean-bay-telemetry"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "tracing",
  "windows-sys",

@@ -791,6 +791,8 @@ pub fn guard_native_resets() -> bool {
 }
 
 pub fn resetting() {
+    // A previous setup at the same output resolution may have used another scale.
+    title_sizes::reset_observation();
     if guard_native_resets() {
         super::reset::begin(false, true);
         return;
@@ -1665,6 +1667,8 @@ static CREATED: AtomicU64 = AtomicU64::new(0);
 static RELEASED: AtomicU64 = AtomicU64::new(0);
 static FORCED: AtomicU64 = AtomicU64::new(0);
 static EVALUATED: AtomicU64 = AtomicU64::new(0);
+static UPSCALE_FAILURES: AtomicU64 = AtomicU64::new(0);
+static NATIVE_RECOVERIES: AtomicU64 = AtomicU64::new(0);
 static FAILED: AtomicU64 = AtomicU64::new(0);
 static RESETS: AtomicU64 = AtomicU64::new(0);
 static SKIPPED: AtomicU64 = AtomicU64::new(0);
@@ -1675,6 +1679,11 @@ static RENDER_WIDTHS: [AtomicU32; 2] = [AtomicU32::new(u32::MAX), AtomicU32::new
 
 pub(crate) fn evaluated() -> u64 {
     EVALUATED.load(Relaxed)
+}
+
+/// Cumulative samples at present time. Dispatch and present can run on different threads.
+pub(crate) fn dispatch_counts() -> [u64; 3] {
+    [evaluated(), UPSCALE_FAILURES.load(Relaxed), NATIVE_RECOVERIES.load(Relaxed)]
 }
 
 pub(crate) fn chosen_mode() -> usize {
@@ -2368,8 +2377,20 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
         super::recovery::enabled(),
         ctx.answered_by(),
         desc,
-        |frame, restart| dispatch_upscale(ctx, frame, restart),
-        || ctx.recovery.native(desc),
+        |frame, restart| {
+            let result = dispatch_upscale(ctx, frame, restart);
+            if result != FFX_OK {
+                UPSCALE_FAILURES.fetch_add(1, Relaxed);
+            }
+            result
+        },
+        || {
+            let recovered = ctx.recovery.native(desc);
+            if recovered {
+                NATIVE_RECOVERIES.fetch_add(1, Relaxed);
+            }
+            recovered
+        },
     )
 }
 

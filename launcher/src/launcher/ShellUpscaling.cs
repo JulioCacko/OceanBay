@@ -35,6 +35,10 @@ internal sealed partial class Shell {
     }
 
     void MenuUpscalingPage(Panel card,Panel adv,GraphicsSettings g,bool edit) {
+        Opt(card,T("renderBackend"),"next",T("renderBackendHelp"),LockedSegments(T("renderBackend"),
+            new[]{"DirectX 12",T("vulkanExperimental")},prefs.renderBackend == "vulkan" ? 1 : 0,
+            new[]{(string)null,RenderModes.Available(Engine.Folder) ? null : T("vulkanMissing")},
+            i => { prefs.renderBackend = RenderModes.Choices[i]; if (!demo) Persist(); },edit && !playing,true));
         int[] outputNow = OutputNow(g);
         bool nvidia = NvidiaCard();
         string folder = Engine.Folder;

@@ -19,6 +19,7 @@ pub(crate) mod physical;
 pub(crate) mod pressure;
 mod rules;
 pub mod small_profile;
+mod standby;
 pub(crate) mod trim;
 
 use drain::whole_heaps_on;
@@ -311,15 +312,42 @@ pub(crate) fn may_grow(bytes: u64) -> bool {
     rules::may_grow(f.used, grown, bytes, f.target())
 }
 
+static STANDBY: std::sync::LazyLock<standby::Counts> = std::sync::LazyLock::new(Default::default);
+
+fn standby_mode() -> standby::Mode {
+    static SETTING: std::sync::LazyLock<Option<String>> =
+        std::sync::LazyLock::new(|| std::env::var("OCEANBAY_STANDBY_GUARD").ok());
+    static FRAME_FILE: std::sync::LazyLock<bool> =
+        std::sync::LazyLock::new(|| std::env::var_os("OCEANBAY_FRAME_FILE").is_some_and(|p| !p.is_empty()));
+    standby::Mode::select(SETTING.as_deref(), *FRAME_FILE || crate::diag::session::measuring())
+}
+
 pub(crate) fn ahead_hold(bytes: u64) -> Option<Hold> {
     let (f, at_look) = look(true);
+    let mode = standby_mode();
+    if mode == standby::Mode::Off {
+        return existing_hold(bytes, f, at_look, |_, _| {});
+    }
+    // Sample before acquiring a pending reservation. Only the heap worker calls this.
+    let room = crate::memory::commit::room();
+    let commit = (room != crate::memory::commit::Room::UNKNOWN).then_some(room.margin_mb);
+    let observed = std::cell::Cell::new(None);
+    let hold = existing_hold(bytes, f, at_look, |figures, growth| observed.set(Some((figures, growth))));
+    let local = observed.get().map(|(f, growth)| standby::Local {
+        used: f.used, growth, reserve: f.reserve(), target: f.target(),
+    });
+    STANDBY.apply(mode, hold, standby::evaluate(local, bytes, commit))
+}
+
+fn existing_hold(bytes: u64, f: Option<Figures>, at_look: u64, observe: impl Fn(Figures, u64)) -> Option<Hold> {
     if let Some(f) = f {
         let grown = crate::textures::heap::bytes().map_or(0, |[heaps, _]| heaps.saturating_sub(at_look));
+        observe(f, grown);
         if !physical::room_for(f.used, grown, bytes) {
             return None;
         }
     }
-    if gate_on() { gate_hold(bytes) } else { may_grow(bytes).then(Hold::none) }
+    if gate_on() { gate::gate_hold_observed(bytes, observe) } else { may_grow(bytes).then(Hold::none) }
 }
 
 pub(crate) fn ahead_pressed() -> bool {

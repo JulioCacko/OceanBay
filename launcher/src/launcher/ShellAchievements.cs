@@ -64,7 +64,14 @@ internal sealed partial class Shell {
             }
             shell.achievementGallery = true; shell.view = new Size(1280,800); shell.Draw();
             shell.root.Measure(shell.view); shell.root.Arrange(new Rect(shell.view)); shell.root.UpdateLayout();
-            if (!LogicalTexts(shell.root).Any(t => t.Contains("54 entries"))) throw new InvalidDataException("Unmapped IDs must remain explicit.");
+            if (!LogicalTexts(shell.root).Contains(shell.T("achievementMappingWarning")) ||
+                !entries.Take(54).Select(e => e.Id).SequenceEqual(Enumerable.Range(1,54).Select(i => i.ToString(CultureInfo.InvariantCulture))) ||
+                entries[54].Id != "-" || entries[54].Score != "0G" ||
+                entries[0].Name != "Just Like Paradise" || !entries[42].Name.StartsWith("In The Beginning",StringComparison.Ordinal))
+                throw new InvalidDataException("Incorrect service IDs or platinum separation.");
+            var dates = Enumerable.Range(1,7).ToDictionary(i => i.ToString(CultureInfo.InvariantCulture),i => Tuple.Create(i == 7 ? 40 : 100,(long)i));
+            if (!RecentUnlocks(entries,dates).Select(e => e.Id).SequenceEqual(new[]{"6","5","4","3","2"}))
+                throw new InvalidDataException("Recent unlocks must use the five latest recorded timestamps.");
             string output = Environment.GetEnvironmentVariable("OCEANBAY_TEST_SCREENSHOTS");
             if (!String.IsNullOrEmpty(output)) {
                 Directory.CreateDirectory(output);
@@ -83,7 +90,7 @@ internal sealed partial class Shell {
             }
             shell.OceanBayNavigate(1);
             if (shell.achievementGallery) throw new InvalidDataException("Gallery must close when a game tab opens.");
-            Console.WriteLine("achievementGallery: 55 pictures, names, descriptions and available gamerscore; missing IDs explicit; no progress written");
+            Console.WriteLine("achievementGallery: 55 pictures, names, descriptions and available gamerscore; 54 service IDs and separate platinum; no progress written");
         } finally { if (shell != null) shell.Close(); Demo.FocusedPreview = previous; }
     }
     static Dictionary<string,Tuple<int,long>> ReadAchievementProgress(string path) {
@@ -105,6 +112,12 @@ internal sealed partial class Shell {
         return progress;
     }
 
+    static IEnumerable<AchievementEntry> RecentUnlocks(AchievementEntry[] entries, Dictionary<string,Tuple<int,long>> progress) {
+        return entries.Where(e => e.Id != "-" && progress.ContainsKey(e.Id) &&
+                progress[e.Id].Item1 == 100 && progress[e.Id].Item2 > 0)
+            .OrderByDescending(e => progress[e.Id].Item2).Take(5);
+    }
+
     FrameworkElement AchievementGallery() {
         var panel = new StackPanel { Margin = new Thickness(30,8,30,28) };
         var back = Btn(T("back"),delegate { achievementGallery = false; RenderPage(false); },"Ghost",Icons.Of("arrow-left"));
@@ -114,10 +127,18 @@ internal sealed partial class Shell {
         var progress = demo ? new Dictionary<string,Tuple<int,long>>(StringComparer.Ordinal) :
             ReadAchievementProgress(Path.Combine(prefs.ActiveData,"7952987A","achievements.txt"));
         var entries = AchievementEntries();
-        int unlocked = entries.Count(e => e.Id != "-" && progress.ContainsKey(e.Id) && progress[e.Id].Item1 == 100);
-        var summary = Text(T("achievementSummary",unlocked.ToString(),entries.Length.ToString()),14,P("Muted"));
+        var tracked = entries.Where(e => e.Id != "-").ToArray();
+        var earned = tracked.Where(e => progress.ContainsKey(e.Id) && progress[e.Id].Item1 == 100).ToArray();
+        int points = earned.Sum(e => Int32.Parse(e.Score.TrimEnd('G'),CultureInfo.InvariantCulture));
+        var summary = Text(T("achievementSummary",earned.Length.ToString(),tracked.Length.ToString()) + "  ·  " + points + " / 1000G",14,P("Muted"));
         summary.Margin = new Thickness(0,8,0,12); panel.Children.Add(summary);
-        var warning = Text(T("achievementMappingWarning"),13,P("Amber")); warning.TextWrapping = TextWrapping.Wrap;
+        var recent = RecentUnlocks(entries,progress).ToArray();
+        if (recent.Length > 0) {
+            var latest = Card(panel,T("achievementRecent"),null);
+            foreach (var item in recent)
+                latest.Children.Add(Text(item.Name + "  ·  " + item.Score,14,P("Ink")));
+        }
+        var warning = Text(T("achievementMappingWarning"),13,P("Muted")); warning.TextWrapping = TextWrapping.Wrap;
         warning.Margin = new Thickness(0,0,0,18); panel.Children.Add(warning);
         foreach (var entry in entries) {
             Tuple<int,long> state; bool mapped = entry.Id != "-";
@@ -130,7 +151,7 @@ internal sealed partial class Shell {
             var details = new StackPanel();
             var description = Text(entry.Description,14,P("Ink")); description.TextWrapping = TextWrapping.Wrap; details.Children.Add(description);
             details.Children.Add(Text(String.IsNullOrEmpty(entry.Score) ? T("achievementScoreUnknown") : entry.Score,13,P("AccentLine")));
-            string status = !mapped ? T("achievementUnmapped") : !recorded ? T("achievementNotRecorded") : state.Item1 + "%";
+            string status = !mapped ? T("achievementPlatinum") : !recorded ? T("achievementNotRecorded") : state.Item1 + "%";
             if (state.Item2 > 0) status += " · " + DateTimeOffset.FromUnixTimeSeconds(state.Item2).ToLocalTime().ToString("g",CultureInfo.CurrentCulture);
             details.Children.Add(Text(status,12,P("Muted"))); row.Children.Add(details); card.Children.Add(row);
         }

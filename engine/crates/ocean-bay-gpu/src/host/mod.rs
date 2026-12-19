@@ -43,6 +43,7 @@ mod queue_order;
 pub(crate) mod queue_trail;
 pub(crate) mod read_back_ring;
 mod removal;
+mod removal_mark;
 pub(crate) mod background_threads;
 mod removal_watch;
 mod scatter;
@@ -194,6 +195,31 @@ pub fn crash_details() -> String {
         .unwrap_or_else(|| "no host device made yet".to_owned());
     crate::presentation::framegen::dlssfg::append_present_history(&mut details);
     details
+}
+
+/// Create the production GPU device without loading a title or changing its settings.
+pub fn render_probe() -> Result<String, String> {
+    let host = create(adapter::choose).map_err(|e| format!("GPU device: {e}"))?;
+    let mut options = D3D12_FEATURE_DATA_D3D12_OPTIONS5::default();
+    unsafe {
+        host.device.CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5,
+            (&raw mut options).cast(), size_of_val(&options) as u32)
+    }.map_err(|e| format!("Ray tracing capabilities: {e}"))?;
+    let mut paths = Vec::new();
+    for name in ["d3d12.dll", "d3d12core.dll", "dxgi.dll", "vulkan-1.dll"] {
+        let wide: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
+        let mut path = vec![0u16; 32768];
+        unsafe {
+            use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetModuleFileNameW};
+            let module = GetModuleHandleW(wide.as_ptr());
+            if !module.is_null() {
+                let count = GetModuleFileNameW(module, path.as_mut_ptr(), path.len() as u32);
+                paths.push(format!("{name}: {}", String::from_utf16_lossy(&path[..count as usize])));
+            }
+        }
+    }
+    Ok(format!("{}\nmesh shaders: {}\nray tracing tier: {}\n{}",
+        crash_details(), host.mesh_shaders(), options.RaytracingTier.0, paths.join("\n")))
 }
 
 pub fn remove_device_for_test() -> bool {

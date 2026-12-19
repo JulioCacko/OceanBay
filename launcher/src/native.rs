@@ -129,11 +129,9 @@ fn passes_through(code: Option<i32>) -> bool {
     code == Some(ENGINE_RESTART_CODE)
 }
 
-pub(crate) fn find_engine(folder: &Path) -> Option<std::path::PathBuf> {
-    ["oceanbay-engine.exe"]
-        .iter()
-        .map(|name| folder.join(name))
-        .find(|path| path.is_file())
+pub(crate) fn find_engine(folder: &Path) -> Result<Option<std::path::PathBuf>> {
+    let mode = std::env::var("OCEANBAY_RENDER_BACKEND").unwrap_or_else(|_| "d3d12".into());
+    crate::render_backend::engine(folder, &mode).map_err(anyhow::Error::msg)
 }
 
 pub(crate) fn run(
@@ -156,6 +154,17 @@ pub(crate) fn run(
         game.current_dir(folder)
             .env("OCEANBAY_GAME_DIR", &game_dir)
             .envs(dll_folders(folder, |var| std::env::var_os(var).is_some()));
+        if std::env::var("OCEANBAY_RENDER_BACKEND").as_deref() == Ok("vulkan") {
+            let root = std::env::var_os("OCEANBAY_CACHE_DIR").map(std::path::PathBuf::from)
+                .or_else(|| std::env::var_os("LOCALAPPDATA").map(|dir| Path::new(&dir).join("OceanBay/cache").join(console)))
+                .context("Vulkan requires OCEANBAY_CACHE_DIR or LOCALAPPDATA")?;
+            let cache = crate::render_backend::cache(&root);
+            std::fs::create_dir_all(&cache).context("Creating the isolated Vulkan cache")?;
+            game.env("OCEANBAY_CACHE_DIR", &cache)
+                .env("VKD3D_SHADER_CACHE_PATH", &cache)
+                .env("DXVK_CONFIG_FILE", folder.join("dxvk.conf"))
+                .env("OCEANBAY_VULKAN_NVAPI", if folder.join("nvapi64.dll").is_file() { "1" } else { "0" });
+        }
         Ok(game)
     };
     let manifest = folder.join("manifest").join(format!("pipelines-{console}.kvm"));

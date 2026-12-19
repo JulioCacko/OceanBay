@@ -136,7 +136,7 @@ fn cached_only(mode: Mode, taken: u64, kept: u64) -> bool {
 pub(super) fn run(m: &mut Mips) {
     let mode = Mode::current();
     let lean = super::kept_scan::on();
-    CUT_AT.store(0, Relaxed);
+    let resuming = CUT_AT.swap(0, Relaxed) != 0;
     let start = (mode != Mode::Off).then(Instant::now);
     let mut pass = Pass::new(mode);
     let Mips {
@@ -169,7 +169,27 @@ pub(super) fn run(m: &mut Mips) {
             }
         }
     }
-    let heaps: Vec<_> = heap::heaps_filled()
+    let filled = heap::heaps_filled();
+    let compact = compact_on();
+    static ADAPTIVE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let adaptive = *ADAPTIVE.get_or_init(|| {
+        std::env::var_os("OCEANBAY_POOL_COMPACTION").is_some_and(|v| v == "1")
+    });
+    let mut only_cached = false;
+    if adaptive && compact && mode == Mode::Bounded && !resuming {
+        use crate::memory::card_budget::trim::{Tier, tier};
+        let (capacity, free) = filled.iter().fold((0u64, 0u64), |(cap, free), &(_, taken, size)| {
+            (cap.saturating_add(size), free.saturating_add(size.saturating_sub(taken)))
+        });
+        only_cached = !aside::worth_moving(capacity, free, tier() >= Tier::Critical);
+        if only_cached {
+            tracing::info!(capacity, free, "mip evacuation: pool slack below live compaction threshold");
+            if kept.is_empty() {
+                return;
+            }
+        }
+    }
+    let heaps: Vec<_> = filled
         .into_iter()
         .map(|(heap, taken, size)| {
             let bytes = kept.get(&heap).map_or(0, |k| k.0);
@@ -179,8 +199,8 @@ pub(super) fn run(m: &mut Mips) {
                 size,
             )
         })
+        .filter(|&((_, cached), _, _)| !only_cached || cached)
         .collect();
-    let compact = compact_on();
     let picked = if compact {
         first_aside(&heaps)
     } else {

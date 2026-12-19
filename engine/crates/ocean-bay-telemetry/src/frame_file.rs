@@ -66,10 +66,18 @@ pub fn start(on_record: OnRecord, fallback: Fallback) -> bool {
 }
 
 #[inline]
-pub fn presenting(swap_chain: usize, generated: bool, on_record: OnRecord, fallback: Fallback) -> Option<u64> {
+pub fn presenting(
+    swap_chain: usize,
+    generated: bool,
+    on_record: OnRecord,
+    fallback: Fallback,
+    sample: impl FnOnce() -> Option<[u64; 3]>,
+) -> Option<u64> {
     let frame_file = frame_file(on_record, fallback)?;
     let line = if generated { 0 } else { frame_file.lines.fetch_add(1, Relaxed) + 1 };
-    let pushed = frame_file.ring.push(PresentRecord { ticks: clock::ticks(), swap_chain, generated, line });
+    let ticks = clock::ticks();
+    let dispatch = if generated { None } else { sample() };
+    let pushed = frame_file.ring.push(PresentRecord { ticks, swap_chain, generated, line, dispatch });
     (pushed && !generated).then_some(line)
 }
 
@@ -79,10 +87,10 @@ pub fn is_open() -> bool {
 }
 
 #[inline]
-pub fn frame_busy(line: u64, gpu_us: Option<u32>, cpu_us: Option<u32>, wait_us: Option<(u32, u32)>) {
+pub fn frame_busy(line: u64, title: u64, draws: u64, gpu_us: Option<u32>, cpu_us: Option<u32>, wait_us: Option<(u32, u32)>) {
     if let Some(Some(frame_file)) = FRAME_FILE.get() {
         let (unsent_us, sent_us) = wait_us.map_or((None, None), |(unsent, sent)| (Some(unsent), Some(sent)));
-        frame_file.busy.push(BusyRecord { line, gpu_us, cpu_us, unsent_us, sent_us });
+        frame_file.busy.push(BusyRecord { line, title, draws, gpu_us, cpu_us, unsent_us, sent_us });
     }
 }
 

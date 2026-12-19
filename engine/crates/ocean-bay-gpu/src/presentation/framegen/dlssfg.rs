@@ -1624,13 +1624,20 @@ impl Presenting {
                         }
                     }
                 }
-                if title && crate::overlay::bench::shots::due(size, format) {
+                let capture = title && crate::overlay::bench::shots::due(size, format);
+                if capture && !crate::overlay::bench::shots::with_panel() {
                     to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
                     shot = crate::overlay::bench::shots::record(&host.device, list, &back, layout.picture);
                 }
                 if crate::overlay::shown() {
                     to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
                     panel = crate::overlay::record(host, list, &back, format, size[0], size[1]);
+                }
+                if capture && crate::overlay::bench::shots::with_panel()
+                    && panel.as_ref().is_some_and(|kept| kept.corner_drawn)
+                {
+                    to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
+                    shot = crate::overlay::bench::shots::record(&host.device, list, &back, [0, 0, size[0], size[1]]);
                 }
                 if crate::diag::shown_snaps::due() {
                     to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);

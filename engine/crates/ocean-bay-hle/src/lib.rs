@@ -11,6 +11,7 @@ pub mod runtime;
 pub mod settings;
 
 pub use host::HostPolicy;
+pub use ocean_bay_gpu::render_probe;
 pub use registry::{HleExport, HleModule, registry};
 pub use ocean_bay_gpu::raytracing::{absent, bvh, reflections};
 pub use ocean_bay_gpu::{device, diag, memory, platform, textures};

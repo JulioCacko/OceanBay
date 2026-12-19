@@ -261,6 +261,7 @@ internal static class Product {
             if (budget.Value > 0) start.EnvironmentVariables[budget.Key] = budget.Value.ToString(CultureInfo.InvariantCulture);
             else start.EnvironmentVariables.Remove(budget.Key);
         }
+        RenderModes.Apply(start,p.renderBackend,Engine.Folder);
     }
 }
 internal static class Engine {

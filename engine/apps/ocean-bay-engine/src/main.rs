@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod agility;
+mod vulkan_runtime;
 mod aslr;
 mod crash_test;
 mod engine_process;
@@ -37,6 +38,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Create the production GPU device and report capabilities and loaded runtime paths, without loading a title.
+    RenderProbe,
+    /// Initialize NGX and create a small DLSS feature without loading a title.
+    DlssProbe,
     /// Describe one PE image: its headers, sections, imports, TLS and build id.
     Inspect {
         file: PathBuf,
@@ -380,6 +385,10 @@ fn main() -> ExitCode {
         }
     };
     let session = cli.command.runs_title();
+    if let Err(error) = vulkan_runtime::preload() {
+        eprintln!("Error: {error:#}");
+        return ExitCode::from(1);
+    }
     let preparing = matches!(cli.command, Command::Prepare { .. });
     if session {
         start_session(preparing);
@@ -436,6 +445,15 @@ fn start_session(prepare: bool) {
 
 fn command(command: Command) -> Result<()> {
     match command {
+        Command::RenderProbe => {
+            println!("{}", ocean_bay_hle::render_probe().map_err(anyhow::Error::msg)?);
+            Ok(())
+        }
+        Command::DlssProbe => {
+            println!("{}", ocean_bay_hle::dlss::prepare().map_err(anyhow::Error::msg)?);
+            println!("{}", ocean_bay_hle::dlss::probe_feature().map_err(anyhow::Error::msg)?);
+            Ok(())
+        }
         Command::Inspect {
             file,
             imports,

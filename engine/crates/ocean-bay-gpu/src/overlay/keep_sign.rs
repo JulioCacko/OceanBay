@@ -45,5 +45,5 @@ pub(crate) fn record(
     let buffer = painter.upload(host, &out.verts)?;
     let quads = out.quads();
     painter.draw(host, list, back, format, size, &pipeline, &atlas, font.width, &[(&*buffer, quads)]);
-    Some(super::Kept { _buffers: vec![atlas, buffer] })
+    Some(super::Kept { _buffers: vec![atlas, buffer], corner_drawn: false })
 }

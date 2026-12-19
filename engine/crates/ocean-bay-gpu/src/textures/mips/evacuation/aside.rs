@@ -47,3 +47,10 @@ impl Aside {
         (self.held.len(), std::mem::take(&mut self.since))
     }
 }
+
+// PengVIn vk/memory.rs uses both absolute slack and a free ratio. Apply
+// those thresholds only to optional live moves, never to cached-only drops.
+pub(crate) fn worth_moving(capacity: u64, free: u64, tight: bool) -> bool {
+    let (minimum, denominator) = if tight { (256 << 20, 8) } else { (768 << 20, 4) };
+    capacity != 0 && free >= minimum && free >= capacity.div_ceil(denominator)
+}

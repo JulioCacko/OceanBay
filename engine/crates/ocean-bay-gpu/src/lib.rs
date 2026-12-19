@@ -23,7 +23,7 @@ pub use presentation::display::alt_enter;
 pub use host::arc::on_discrete_arc;
 pub use host::{on_every_report, on_failure, on_frame_thread, on_report};
 pub use diag::stall::{last_report as last_stall_report, on_hang};
-pub use host::{FailureKind, HostFailure, crash_details, remove_device_for_test, stall_submissions_for_test};
+pub use host::{FailureKind, HostFailure, crash_details, render_probe, remove_device_for_test, stall_submissions_for_test};
 pub use out_of_memory::{on_out_of_memory, out_of_memory_for_test, out_of_memory_now};
 pub use memory::host_pools::title_wc_heap;
 pub use textures::views::title_pages::title_memory_view;

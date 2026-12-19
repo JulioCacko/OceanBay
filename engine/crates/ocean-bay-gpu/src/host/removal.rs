@@ -171,7 +171,14 @@ fn removal_name(code: u32) -> Option<&'static str> {
 pub(crate) fn dred_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
-        let mark = ocean_bay_core::logging::log_dir().and_then(take_dred_mark);
+        let recovery = recovery_dir();
+        let log = ocean_bay_core::logging::log_dir();
+        let mark = if ocean_bay_core::logging::title_log_dir().is_some() {
+            super::removal_mark::take(recovery.as_deref(), log)
+        } else {
+            // Preparation and device probes must leave the next game's diagnostics pending.
+            super::removal_mark::peek(recovery.as_deref(), log)
+        };
         LOST_BEFORE.store(mark.is_some(), std::sync::atomic::Ordering::Relaxed);
         let (after, trouble) = trouble_before(mark.as_deref(), crate::diag::unclean_end::before());
         AFTER_TROUBLE.store(after, std::sync::atomic::Ordering::Relaxed);
@@ -284,24 +291,23 @@ pub(crate) fn page_faults_on() -> bool {
     })
 }
 
-pub(crate) const DRED_NEXT: &str = "dred-next-session.txt";
-
-fn take_dred_mark(dir: &std::path::Path) -> Option<String> {
-    let path = dir.join(DRED_NEXT);
-    let line = std::fs::read_to_string(&path).ok()?;
-    let _ = std::fs::remove_file(&path);
-    Some(line)
+fn recovery_dir() -> Option<std::path::PathBuf> {
+    ocean_bay_core::Config::load().and_then(|config| config.cache_subdir("recovery")).ok()
 }
 
 pub(super) fn leave_dred_mark() {
+    let when = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let line = format!("unix time {when}, oceanbay {}", env!("CARGO_PKG_VERSION"));
+    if let Some(dir) = recovery_dir() {
+        write_dred_mark(&dir, &line);
+    }
     if let Some(dir) = ocean_bay_core::logging::log_dir() {
-        let when = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        write_dred_mark(dir, &format!("unix time {when}, oceanbay {}", env!("CARGO_PKG_VERSION")));
+        write_dred_mark(dir, &line);
     }
 }
 
 fn write_dred_mark(dir: &std::path::Path, line: &str) {
-    if let Err(e) = std::fs::write(dir.join(DRED_NEXT), format!("{line}\n")) {
+    if let Err(e) = super::removal_mark::write(dir, line) {
         tracing::warn!(target: "ocean_bay_gpu::host", error = %e, "device removal: the mark that turns DRED on for the next session was not written");
     }
 }

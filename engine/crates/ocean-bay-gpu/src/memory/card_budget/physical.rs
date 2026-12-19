@@ -18,6 +18,7 @@ pub(crate) fn default_margin(total: u64) -> u64 {
 pub(crate) fn margin_of(value: Option<&str>, total: u64) -> Option<u64> {
     match value.map(str::trim) {
         Some("0") => None,
+        Some("pool") => Some(rules::pool_headroom(total)),
         Some(v) => Some(
             v.parse::<u64>()
                 .ok()
@@ -164,7 +165,7 @@ fn margin() -> Option<u64> {
             _ => format!("on, {} MB left free on the card", margin.unwrap_or(0) >> 20),
         };
         tracing::info!(
-            "card memory: the physical room {why} (OCEANBAY_CARD_PHYSICAL_ROOM: a margin in MB, 0 off; unset 1024 MB, or \
+            "card memory: the physical room {why} (OCEANBAY_CARD_PHYSICAL_ROOM: pool for adaptive headroom, a margin in MB, 0 off; unset 1024 MB, or \
              a fifteenth of a smaller card): past the card's memory less the other programs' (NVML, {} s window) \
              less the margin, the layer's budget follows that target until the use is half the margin under it",
             window_seconds()

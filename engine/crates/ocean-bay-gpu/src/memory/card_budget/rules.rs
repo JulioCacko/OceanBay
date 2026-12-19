@@ -1,6 +1,16 @@
 // Copyright (C) 2026 the Kelvaroq contributors.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// Physical headroom before optional pool growth, inspired by PengVIn's
+// d3d12x/accounts.rs. The OS process budget remains an independent upper bound.
+pub(crate) fn pool_headroom(total: u64) -> u64 {
+    if total == 0 {
+        return 0;
+    }
+    let floor = if total >= 15 << 30 { 2048 } else { 1280 };
+    (total / 8).max(floor << 20).min(total / 2)
+}
+
 pub(crate) const MARGIN_LEAST: u64 = 256 << 20;
 pub(crate) const SMALL_UNDER: u64 = 7680 << 20;
 
@@ -85,7 +95,7 @@ pub(crate) fn release(counter: &std::sync::atomic::AtomicU64, bytes: u64) {
 }
 
 pub(crate) fn may_grow(used: u64, grown: u64, bytes: u64, target: u64) -> bool {
-    used + grown + bytes <= target
+    used.checked_add(grown).and_then(|n| n.checked_add(bytes)).is_some_and(|n| n <= target)
 }
 
 pub(crate) fn kept_asked(used: u64, reserve: u64, target: u64) -> u64 {

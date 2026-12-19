@@ -7,8 +7,11 @@ use std::io::{self, Write};
 use std::sync::atomic::Ordering::{Acquire, Relaxed, Release};
 use std::sync::atomic::{AtomicU64, AtomicUsize};
 
-pub(crate) const CSV_HEADER: &str =
-    "qpc_ticks,qpc_hz,swap_chain,generated,gpu_busy_ms,cpu_busy_ms,card_wait_unsent_ms,card_wait_sent_ms\n";
+pub(crate) const CSV_HEADER: &str = concat!(
+    "qpc_ticks,qpc_hz,swap_chain,generated,gpu_busy_ms,cpu_busy_ms,card_wait_unsent_ms,card_wait_sent_ms,",
+    "render_sequence,guest_frame,host_draws_between_presents,dlss_evaluated_total,upscale_failed_total,",
+    "upscale_recovered_total\n"
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct PresentRecord {
@@ -16,18 +19,21 @@ pub(crate) struct PresentRecord {
     pub(crate) swap_chain: usize,
     pub(crate) generated: bool,
     pub(crate) line: u64,
+    pub(crate) dispatch: Option<[u64; 3]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct BusyRecord {
     pub(crate) line: u64,
+    pub(crate) title: u64,
+    pub(crate) draws: u64,
     pub(crate) gpu_us: Option<u32>,
     pub(crate) cpu_us: Option<u32>,
     pub(crate) unsent_us: Option<u32>,
     pub(crate) sent_us: Option<u32>,
 }
 
-const WORDS: usize = 4;
+const WORDS: usize = 6;
 
 pub(crate) trait RingRecord: Copy {
     fn to_words(self) -> [u64; WORDS];
@@ -36,11 +42,18 @@ pub(crate) trait RingRecord: Copy {
 
 impl RingRecord for PresentRecord {
     fn to_words(self) -> [u64; WORDS] {
-        [self.ticks as u64, self.swap_chain as u64, self.line << 1 | u64::from(self.generated), 0]
+        let [evaluated, failed, recovered] = self.dispatch.unwrap_or([NONE; 3]);
+        [self.ticks as u64, self.swap_chain as u64, self.line << 1 | u64::from(self.generated), evaluated, failed, recovered]
     }
 
     fn from_words(words: [u64; WORDS]) -> Self {
-        PresentRecord { ticks: words[0] as i64, swap_chain: words[1] as usize, generated: words[2] & 1 == 1, line: words[2] >> 1 }
+        PresentRecord {
+            ticks: words[0] as i64,
+            swap_chain: words[1] as usize,
+            generated: words[2] & 1 == 1,
+            line: words[2] >> 1,
+            dispatch: (words[3] != NONE).then_some([words[3], words[4], words[5]]),
+        }
     }
 }
 
@@ -50,7 +63,7 @@ impl RingRecord for BusyRecord {
     fn to_words(self) -> [u64; WORDS] {
         let word = |us: Option<u32>| us.map_or(NONE, u64::from);
         let pair = |a: Option<u32>, b: Option<u32>| u64::from(a.unwrap_or(u32::MAX)) << 32 | u64::from(b.unwrap_or(u32::MAX));
-        [self.line, word(self.gpu_us), word(self.cpu_us), pair(self.unsent_us, self.sent_us)]
+        [self.line, word(self.gpu_us), word(self.cpu_us), pair(self.unsent_us, self.sent_us), self.title, self.draws]
     }
 
     fn from_words(words: [u64; WORDS]) -> Self {
@@ -58,6 +71,8 @@ impl RingRecord for BusyRecord {
         let half = |half: u64| (half != u64::from(u32::MAX)).then_some(half as u32);
         BusyRecord {
             line: words[0],
+            title: words[4],
+            draws: words[5],
             gpu_us: us(words[1]),
             cpu_us: us(words[2]),
             unsent_us: half(words[3] >> 32),
@@ -77,11 +92,22 @@ impl fmt::Display for Ms {
     }
 }
 
+struct Number(Option<u64>);
+
+impl fmt::Display for Number {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0 {
+            Some(n) => n.fmt(f),
+            None => Ok(()),
+        }
+    }
+}
+
 pub(crate) fn write_line(out: &mut impl Write, record: &PresentRecord, frequency: i64, busy: Option<&BusyRecord>) -> io::Result<()> {
     let (gpu, cpu, unsent, sent) = busy.map_or((None, None, None, None), |b| (b.gpu_us, b.cpu_us, b.unsent_us, b.sent_us));
     writeln!(
         out,
-        "{},{},{:016X},{},{},{},{},{}",
+        "{},{},{:016X},{},{},{},{},{},{},{},{},{},{},{}",
         record.ticks,
         frequency,
         record.swap_chain,
@@ -89,8 +115,65 @@ pub(crate) fn write_line(out: &mut impl Write, record: &PresentRecord, frequency
         Ms(gpu),
         Ms(cpu),
         Ms(unsent),
-        Ms(sent)
+        Ms(sent),
+        Number((!record.generated).then_some(record.line)),
+        Number(busy.map(|b| b.title)),
+        Number(busy.map(|b| b.draws)),
+        Number(record.dispatch.map(|v| v[0])),
+        Number(record.dispatch.map(|v| v[1])),
+        Number(record.dispatch.map(|v| v[2])),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn render_sequence_identifies_gaps_and_excludes_generated_frames() {
+        let mut out = Vec::new();
+        let mut record = PresentRecord { ticks: 10, swap_chain: 1, generated: false, line: 5, dispatch: None };
+        write_line(&mut out, &record, 1000, None).unwrap();
+        record.generated = true;
+        write_line(&mut out, &record, 1000, None).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        let rows: Vec<_> = text.lines().collect();
+        assert_eq!(rows[0].split(',').nth(8), Some("5"));
+        assert_eq!(rows[1].split(',').nth(8), Some(""));
+        assert_eq!(CSV_HEADER.trim_end().split(',').count(), rows[0].split(',').count());
+    }
+
+    #[test]
+    fn frame_metadata_round_trips_and_missing_data_stays_empty() {
+        let busy = BusyRecord { line: 5, title: 77, draws: 9123, gpu_us: Some(12000), cpu_us: None, unsent_us: None, sent_us: None };
+        assert_eq!(BusyRecord::from_words(busy.to_words()), busy);
+        let record = PresentRecord { ticks: 10, swap_chain: 1, generated: false, line: 5, dispatch: None };
+        let mut out = Vec::new();
+        write_line(&mut out, &record, 1000, Some(&busy)).unwrap();
+        write_line(&mut out, &record, 1000, None).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        let rows: Vec<_> = text.lines().collect();
+        assert_eq!(rows[0].split(',').skip(9).collect::<Vec<_>>(), vec!["77", "9123", "", "", ""]);
+        assert_eq!(rows[1].split(',').skip(9).collect::<Vec<_>>(), vec!["", "", "", "", ""]);
+    }
+
+    #[test]
+    fn dispatch_counters_do_not_depend_on_delayed_gpu_timings() {
+        let ring = PresentRing::new(2);
+        for dispatch in [None, Some([0, 0, 0]), Some([1 << 34, 5, 4])] {
+            let record = PresentRecord { ticks: 10, swap_chain: 1, generated: false, line: 5, dispatch };
+            assert!(ring.push(record));
+            assert_eq!(ring.pop(), Some(record));
+            let mut out = Vec::new();
+            write_line(&mut out, &record, 1000, None).unwrap();
+            let line = String::from_utf8(out).unwrap();
+            let counters = line.trim_end().split(',').skip(11).collect::<Vec<_>>();
+            match dispatch {
+                None => assert_eq!(counters, ["", "", ""]),
+                Some(values) => assert_eq!(counters, values.map(|n| n.to_string())),
+            }
+        }
+    }
 }
 
 pub(crate) fn take_figures(figures: &mut VecDeque<BusyRecord>, record: &PresentRecord) -> Option<BusyRecord> {

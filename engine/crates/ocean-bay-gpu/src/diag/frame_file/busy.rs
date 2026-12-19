@@ -19,6 +19,8 @@ enum Card {
 
 #[derive(Clone, Copy, Debug)]
 struct Frame {
+    title: u64,
+    draws: u64,
     timed: Option<u64>,
     end: u64,
     line: Option<u64>,
@@ -29,6 +31,8 @@ struct Frame {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Figures {
     pub(crate) line: u64,
+    pub(crate) title: u64,
+    pub(crate) draws: u64,
     pub(crate) gpu_us: Option<u32>,
     pub(crate) cpu_us: Option<u32>,
     pub(crate) wait: Option<CardWait>,
@@ -70,6 +74,8 @@ impl Pairing {
 
     pub(crate) fn ended(
         &mut self,
+        title: u64,
+        draws: u64,
         timed: Option<u64>,
         cpu_us: Option<u32>,
         recording: bool,
@@ -93,6 +99,8 @@ impl Pairing {
             Card::Known(None, None)
         };
         self.frames.push_back(Frame {
+            title,
+            draws,
             timed,
             end: ends,
             line,
@@ -117,6 +125,8 @@ impl Pairing {
             };
             out(Figures {
                 line,
+                title: frame.title,
+                draws: frame.draws,
                 gpu_us,
                 cpu_us: frame.cpu_us,
                 wait,
@@ -150,4 +160,27 @@ pub(crate) fn cpu_us(before: &ThreadReading, now: &ThreadReading) -> Option<u32>
     }
     let wall = now.at.checked_duration_since(before.at)?;
     u32::try_from((share.min(1.0) * wall.as_micros() as f64).round() as u64).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn title_and_draws_stay_with_matching_delayed_gpu_sample() {
+        let mut pairing = Pairing::new();
+        pairing.line(11);
+        pairing.ended(41, 9001, Some(7), Some(10), true, false);
+        pairing.line(12);
+        pairing.ended(42, 6500, Some(8), Some(20), true, false);
+        pairing.card(8, Some(80), None);
+        let mut out = Vec::new();
+        pairing.take(|f| out.push(f));
+        assert!(out.is_empty());
+        pairing.card(7, Some(70), None);
+        pairing.take(|f| out.push(f));
+        assert_eq!(out.len(), 2);
+        assert_eq!((out[0].line, out[0].title, out[0].draws, out[0].gpu_us), (11, 41, 9001, Some(70)));
+        assert_eq!((out[1].line, out[1].title, out[1].draws, out[1].gpu_us), (12, 42, 6500, Some(80)));
+    }
 }

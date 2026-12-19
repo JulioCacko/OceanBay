@@ -14,6 +14,7 @@ mod mcp;
 mod monitor;
 #[cfg(windows)]
 mod native;
+mod render_backend;
 mod package;
 mod release_fetch;
 #[cfg(windows)]
@@ -306,7 +307,7 @@ fn run(mut matches: clap::ArgMatches) -> Result<ExitCode> {
                 && !options.host_topology
             {
                 let folder = std::env::current_exe()?.with_file_name("native");
-                if let Some(engine) = native::find_engine(&folder) {
+                if let Some(engine) = native::find_engine(&folder)? {
                     let image = package::image_path(&options.image)?;
                     return native::run(&engine, &image, &options.console);
                 }

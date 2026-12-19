@@ -31,6 +31,23 @@ pub(super) mod stalls;
 pub(super) mod recent;
 
 mod listed_ahead;
+mod first_use;
+
+fn previous_use(p: &Pending) -> usize {
+    static ORDER: OnceLock<Option<first_use::Ranks>> = OnceLock::new();
+    let order = ORDER.get_or_init(|| {
+        if std::env::var_os("OCEANBAY_PIPELINE_FIRST_USE").is_none_or(|v| v != "1") {
+            return None;
+        }
+        let dir = super::blobs::dir()?;
+        let compute = std::fs::read_to_string(dir.join("dispatched-keys.txt")).unwrap_or_default();
+        let ranks = first_use::ranks(recent::earlier(), &compute);
+        tracing::info!(keys = ranks.len(), "pipelines: local first-use preparation enabled");
+        Some(ranks)
+    });
+    let key = p.base.as_deref().unwrap_or(p).key.as_str();
+    order.as_ref().and_then(|r| r.get(key)).copied().unwrap_or(usize::MAX)
+}
 
 pub(crate) struct Pending {
     shaders: Vec<Arc<Shader>>,
@@ -1389,7 +1406,7 @@ pub(crate) fn start_time_left() -> Option<Duration> {
             .slow
             .iter()
             .filter(|(_, p)| p.queue_state.load(Ordering::Relaxed) == REQUESTED)
-            .fold((0u64, 0usize), |(ms, n), ((std::cmp::Reverse(cost), _), _)| (ms + cost, n + 1))
+            .fold((0u64, 0usize), |(ms, n), ((_, std::cmp::Reverse(cost), _), _)| (ms + cost, n + 1))
     };
     let waiting = usize::try_from(WAITING.load(Ordering::Relaxed)).unwrap_or(usize::MAX);
     let work = super::time_left::Work { costed_ms, costed, others: waiting.saturating_sub(costed) };
@@ -1534,7 +1551,7 @@ const MAKING: u8 = 4;
 struct Queue {
     queued: VecDeque<Arc<Pending>>,
     requested: VecDeque<Arc<Pending>>,
-    slow: std::collections::BTreeMap<(std::cmp::Reverse<u64>, u64), Arc<Pending>>,
+    slow: std::collections::BTreeMap<(usize, std::cmp::Reverse<u64>, u64), Arc<Pending>>,
     slow_seq: u64,
     ahead: VecDeque<Arc<Pending>>,
     nearby: VecDeque<Arc<Pending>>,
@@ -1638,14 +1655,14 @@ impl Queue {
         Some(prev == NOT_QUEUED || prev == AHEAD)
     }
 
-    fn push_slow(&mut self, p: &Arc<Pending>, ms: u64) -> Option<bool> {
+    fn push_slow(&mut self, p: &Arc<Pending>, ms: u64, rank: usize) -> Option<bool> {
         let prev = p.queue_state.load(Ordering::Relaxed);
         if prev >= REQUESTED {
             return None;
         }
         p.queue_state.store(REQUESTED, Ordering::Relaxed);
         self.slow_seq += 1;
-        self.slow.insert((std::cmp::Reverse(ms), self.slow_seq), p.clone());
+        self.slow.insert((rank, std::cmp::Reverse(ms), self.slow_seq), p.clone());
         Some(prev == NOT_QUEUED || prev == AHEAD)
     }
 
@@ -1785,8 +1802,10 @@ pub(super) fn start_slow(p: &Arc<Pending>, ms: u64) {
         without_workers(p);
         return;
     }
+    // Load local history outside the queue lock. Live requests always go first.
+    let rank = previous_use(p);
     let mut queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(new) = queue.push_slow(p, ms) {
+    if let Some(new) = queue.push_slow(p, ms, rank) {
         if new {
             PEAK.fetch_max(WAITING.fetch_add(1, Ordering::Relaxed) + 1, Ordering::Relaxed);
             FIRST_QUEUED.get_or_init(Instant::now);

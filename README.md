@@ -1,52 +1,52 @@
 <p align="center"><img src="assets/brand/oceanbay-horizontal.png" alt="OceanBay" width="620"></p>
 
-<h1 align="center">OceanBay 0.3.3</h1>
+<h1 align="center">OceanBay 0.3.4</h1>
 
 <p align="center">Xbox Series compatibility runtime · Windows x64 · Experimental Proton support</p>
 
 <p align="center">
-<a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.3">Download 0.3.3</a> ·
+<a href="https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.4">Download 0.3.4</a> ·
 <a href="launcher/RELEASE_NOTES.md">Release notes</a> ·
 <a href="https://github.com/JulioCacko/OceanBay/issues">Report a problem</a> ·
 <a href="LICENSE">GPL-3.0-or-later</a>
 </p>
 
-**0.3.3:** [packages, source and release notes](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.3)
-include upscaler telemetry fixes, weather-test support and an opt-in memory
-experiment. [RTX 3070 measurements](docs/rewrite/BENCHMARKS-033.md) document
-unmet targets and rejected runs. Windows installer, portable ZIP and an
-experimental Proton package accompany the signed stable update manifest.
-Full gameplay and Linux/Proton acceptance remain incomplete.
+[**Download Windows Setup**](https://github.com/JulioCacko/OceanBay/releases/download/v0.3.4/OceanBaySetup-0.3.4.exe) · [**Portable ZIP**](https://github.com/JulioCacko/OceanBay/releases/download/v0.3.4/OceanBay-0.3.4-windows-x64-portable.zip) · [**Notas em português**](docs/releases/0.3.4.md#novidades-da-versão-034)
 
-OceanBay runs supported Xbox Series software on a Windows PC. The title's x86-64 code runs on the host CPU. OceanBay implements
-the system interfaces and translates graphics work for Direct3D 12.
-This is an unofficial project. Game files and player data are not included.
+OceanBay runs supported Xbox Series software on a Windows PC. It executes
+x86-64 code on the host CPU and translates graphics work for DirectX 12.
+This unofficial project includes no game files or player data.
 
-**Performance work continues.** Version 0.3.2 updates the interface and identity.
-Stable 30 rendered FPS at native 1440p remains a target. The prior 0.3.1
-Downtown control configured for native 1440p on a Ryzen 5 5600X and
-RTX 3070 8 GB averaged **20.21 FPS**, with a **10.36 FPS 1% low**.
-This is not a new 0.3.2 measurement or a 4K Lab result. GPU device removal
-remains unresolved. Linux/Proton gameplay, one-hour stability, complete
-achievement parity and complete update/rollback validation remain outstanding.
-See the [benchmark evidence](docs/rewrite/BASELINE-031.md) and
-[PortWatch test report](docs/rewrite/PORTWATCH-032.md).
+## What's new in 0.3.4
 
-Unreleased testing also includes [fixed-weather benchmark variants](docs/WEATHER-BENCHMARKS.md).
-These experimental results stay separate from the standard six-zone baseline.
+- Bounded RAM and disk caches reuse decoded assets. A new optional memory
+  guard checks available space before allocating spare texture heaps.
+- The gallery maps 54 service IDs worth 1,000G. The 0G platinum stays separate.
+- [Frame diagnostics](docs/standby-diagnostics.md) track upscaler recoveries
+  and memory readings around hitches. A separate replay captures screenshots.
+- DirectX 12 remains the default. [Experimental Vulkan translation](docs/rendering-modes.md)
+  requires a separately staged runtime.
+
+**First launch may rebuild shaders.** Back up saves and let preparation finish.
+Read the [full notes in English and Portuguese](docs/releases/0.3.4.md).
+
+**Testing status.** Gameplay and Linux/Proton remain unverified for 0.3.4.
+Memory pressure and GPU device removal can still interrupt play. Stable 30
+rendered FPS at native 1440p remains a target. [Earlier measurements](docs/rewrite/BENCHMARKS-033.md)
+and [fixed-weather tests](docs/WEATHER-BENCHMARKS.md) do not measure this build.
 
 Hi Koko is JCk#1542
 
 ## Downloads
 
-Get the packages from the [v0.3.3 release](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.3).
+Get the packages from the [v0.3.4 release](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.4).
 
 | File | Purpose |
 | --- | --- |
-| OceanBaySetup-0.3.3.exe | Windows x64 installer |
-| OceanBay-0.3.3-windows-x64-portable.zip | Portable Windows installation |
-| OceanBay-0.3.3-linux-proton.zip | Windows runtime with experimental Proton wrapper |
-| OceanBay-0.3.3-source.zip | Corresponding source snapshot |
+| OceanBaySetup-0.3.4.exe | Windows x64 installer |
+| OceanBay-0.3.4-windows-x64-portable.zip | Portable Windows installation |
+| OceanBay-0.3.4-linux-proton.zip | Windows runtime with experimental Proton wrapper |
+| OceanBay-0.3.4-source.zip | Corresponding source snapshot |
 | stable.json and *.sig | OceanBay-signed update manifest and detached package signatures |
 | SHA256SUMS.txt | Published asset hashes |
 
@@ -148,9 +148,8 @@ and design references. See [the complete project credits](CREDITS.md),
 
 ## Achievement and animation verification
 
-Local progress and the supplied optional unlock sound are implemented. The
-achievement gallery, picture notifications and gamerscore presentation remain
-incomplete; 54 of 55 reference catalog entries lack mapped game IDs.
-See [the test report and screenshots](docs/rewrite/ACHIEVEMENTS-ANIMATION-032.md)
-for ledger, migration, sound, motion and asset-audit results. No real player
-achievements were changed by the fixture tests.
+The launcher checks 55 pictures, the 54 service IDs, a separate 0G platinum
+and 1,000G total. The sound toggle persists across launches. Full in-game
+unlock and animated notification coverage remains unverified.
+See the [historical test report](docs/rewrite/ACHIEVEMENTS-ANIMATION-032.md)
+and [current catalog provenance](assets/achievements/catalog-source.json).

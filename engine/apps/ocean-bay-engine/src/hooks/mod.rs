@@ -583,7 +583,11 @@ static PHASES_CREATE: AtomicUsize = AtomicUsize::new(0);
 extern "system" fn phases_created() -> u64 {
     let original: extern "system" fn() -> u64 = unsafe { std::mem::transmute(PHASES_CREATE.load(Ordering::Acquire)) };
     let result = original();
-    ocean_bay_hle::modules::graphics::d3d12x::wait_until_all_made();
+    if std::env::var_os("OCEANBAY_PIPELINE_PRECOMPILE").is_none_or(|value| value != "0") {
+        ocean_bay_hle::modules::graphics::d3d12x::wait_until_all_made();
+    } else {
+        tracing::info!("pipelines: Play Now leaves the render-phase backlog to background compilation and first use");
+    }
     result
 }
 

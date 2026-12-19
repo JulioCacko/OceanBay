@@ -1,3 +1,12 @@
+# OceanBay 0.3.4
+
+[English and Portuguese release notes](../docs/releases/0.3.4.md)
+
+This update adds bounded decoded asset caches, 54 mapped achievement IDs,
+GPU recovery diagnostics and an optional texture heap guard. Allow shader
+preparation to finish after updating. DirectX 12 remains the default.
+Gameplay performance, stability and Linux/Proton remain unverified.
+
 # OceanBay 0.3.3
 
 Windows installer and portable packages, experimental Proton wrapper and

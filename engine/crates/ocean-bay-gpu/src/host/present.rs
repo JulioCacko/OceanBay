@@ -263,6 +263,7 @@ impl Host {
         shown: &std::sync::Arc<crate::textures::resource::HostTexture>,
         over: &[std::sync::Arc<crate::textures::resource::HostTexture>],
         frame: u64,
+        draws: u64,
     ) -> Option<bool> {
         let _zone = ocean_bay_tracy::zone!("present: copy and Present");
         dark_entry::at_host(frame);
@@ -423,7 +424,7 @@ impl Host {
             }
             p.keep.presented(false);
             crate::presentation::keep_alive::title_presented();
-            let timed = self.frame_time_end(frame, true);
+            let timed = self.frame_time_end(frame, draws, true);
             p.meter.frame(timed);
             dark_entry::input(frame, || source(Route::Paced), None);
             return Some(false);
@@ -571,7 +572,8 @@ impl Host {
                 list.ResourceBarrier(&[transition(&k.texture, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_COPY_SOURCE)]);
                 kept = true;
             }
-            let shot = crate::overlay::bench::shots::due(layout.buffers, format)
+            let bench_shot_due = crate::overlay::bench::shots::due(layout.buffers, format);
+            let mut shot = (bench_shot_due && !crate::overlay::bench::shots::with_panel())
                 .then(|| {
                     if state != D3D12_RESOURCE_STATE_COPY_SOURCE {
                         to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -583,6 +585,14 @@ impl Host {
                 to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
             }
             let overlay = if crate::overlay::shown() { crate::overlay::record(self, list, target, format, bw, bh) } else { None };
+            // Keep a replay request armed until the performance panel was drawn.
+            if bench_shot_due && crate::overlay::bench::shots::with_panel()
+                && overlay.as_ref().is_some_and(|kept| kept.corner_drawn)
+            {
+                to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
+                shot = crate::overlay::bench::shots::record(&self.device, list, target, [0, 0, bw, bh]);
+                to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
+            }
             #[cfg(feature = "diagnostics")]
             let probe = if slot.is_some() { None } else { crate::diag::capture::record_black_probe(&self.device, list, texture) };
             #[cfg(feature = "diagnostics")]
@@ -716,7 +726,7 @@ impl Host {
             }
             p.keep.presented(kept);
             crate::presentation::keep_alive::title_presented();
-            let timed = self.frame_time_end(frame, false);
+            let timed = self.frame_time_end(frame, draws, false);
             p.meter.frame(timed);
             #[cfg(feature = "diagnostics")]
             let level = probe.as_ref().and_then(crate::diag::capture::probe_level);

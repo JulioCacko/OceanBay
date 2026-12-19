@@ -63,7 +63,11 @@ fn parse(text: &str) -> Option<Progress> {
 }
 
 fn updates(body: &[u8], title: u32) -> Option<Progress> {
-    let data: serde_json::Value = serde_json::from_slice(body).ok()?;
+    // Some progressUpdate payloads include a terminating NUL.
+    let data: serde_json::Value = serde_json::from_slice(body.strip_suffix(&[0]).unwrap_or(body)).ok()?;
+    if data.get("action").is_some_and(|v| v.as_str() != Some("progressUpdate")) {
+        return None;
+    }
     if let Some(id) = data.get("titleId") {
         let value = id.as_u64().or_else(|| id.as_str()?.parse().ok())?;
         if value != u64::from(title) {
@@ -72,12 +76,15 @@ fn updates(body: &[u8], title: u32) -> Option<Progress> {
     }
     let mut result = Progress::new();
     for item in data.get("achievements")?.as_array()? {
-        let id = item.get("id")?.as_str()?;
+        let id = match item.get("id")? {
+            serde_json::Value::String(id) => id.clone(),
+            value => value.as_u64()?.to_string(),
+        };
         let percent = item.get("percentComplete")?.as_u64()?;
-        if !valid_id(id) || percent > 100 {
+        if !valid_id(&id) || percent > 100 {
             return None;
         }
-        let progress = result.entry(id.to_owned()).or_default();
+        let progress = result.entry(id).or_default();
         progress.0 = progress.0.max(percent as u8);
     }
     (!result.is_empty()).then_some(result)
@@ -131,6 +138,21 @@ fn record(path: &Path, changes: Progress, now: u64) -> io::Result<Vec<String>> {
     Ok(unlocked)
 }
 
+fn notification(id: &str) -> Option<(usize, String)> {
+    include_str!("../../../../assets/achievements/achievements.txt")
+        .lines()
+        .enumerate()
+        .find_map(|(index, line)| {
+            let mut fields = line.split('\t');
+            let key = fields.next()?;
+            if key == "-" || key != id {
+                return None;
+            }
+            let (name, description, score) = (fields.next()?, fields.next()?, fields.nth(1)?);
+            Some((index, format!("{name} — {description} — {score}")))
+        })
+}
+
 pub fn observe(body: &[u8]) {
     let title = crate::runtime::title();
     if title.id == 0 || !title.storage.is_absolute() {
@@ -147,9 +169,7 @@ pub fn observe(body: &[u8]) {
     match record(&path, changes, now) {
         Ok(unlocked) => {
             for id in unlocked {
-                let entry = include_str!("../../../../assets/achievements/achievements.txt").lines().enumerate()
-                    .find_map(|(index,line)| { let f: Vec<_> = line.split('\t').collect();
-                        (f.len() == 5 && f[0] == id).then(|| (index,format!("{} — {} — {}",f[1],f[2],f[4]))) });
+                let entry = notification(&id);
                 let (picture, text) = entry.map_or((None,format!("Achievement unlocked · ID {id}")), |(index,text)| (Some(index as u16),text));
                 ocean_bay_gpu::overlay::notice::offer(ocean_bay_gpu::overlay::notice::Notice {
                     id: format!("achievement:{:08X}:{id}",title.id), version: "1".into(), texts: vec![("en".into(),text)], picture,
@@ -163,6 +183,24 @@ pub fn observe(body: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_catalog_and_progress_update() {
+        for id in 1..=54 {
+            let (picture, text) = notification(&id.to_string()).unwrap();
+            assert_eq!(picture, id - 1);
+            assert!(text.ends_with('G'));
+        }
+        assert!(notification("1").unwrap().1.starts_with("Just Like Paradise"));
+        assert!(notification("43").unwrap().1.starts_with("In The Beginning"));
+        assert!(notification("55").is_none() && notification("-").is_none());
+        let mut body = br#"{"action":"progressUpdate","achievements":[{"id":43,"percentComplete":30},{"id":"43","percentComplete":100}]}"#.to_vec();
+        body.push(0);
+        let progress = updates(&body, 1).unwrap();
+        assert_eq!(progress.len(), 1);
+        assert_eq!(progress["43"], (100, 0));
+        assert!(updates(br#"{"action":"other","achievements":[{"id":1,"percentComplete":100}]}"#, 1).is_none());
+    }
 
     #[test]
     fn filters() {

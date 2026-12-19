@@ -4,6 +4,11 @@
 
 ## Foundation and integrated work
 
+- Thanos 6.2 Doomsday and its contributors (GPL-3.0-or-later) informed the
+  [standby heap experiment](docs/standby-diagnostics.md). OceanBay adapts the
+  headroom checks in `crates/foolery-gpu/src/heaps.rs` to variable-size texture
+  heaps. SHA-256 of the supplied reference file is
+  `6fbd9cb05607b17c7c505cb35678b03f3962ea111c82c8074bb4e4fccd74095b`.
 - [VarIable Weather Everywhere](https://github.com/Adstar123/VarIable-Weather-Everywhere)
   — Adstar123 and its credited contributors; fixed-weather benchmark component,
   revision `897d424518080b14be35bad5f55dadbf7fba8804`; GPL-3.0-or-later.
@@ -193,3 +198,24 @@ This credits index supplements NOTICE, THIRD_PARTY.md, LICENSE and the component
 license files. Those originals remain authoritative for copyright and licensing.
 Dependency lockfiles and source headers retain further package and author metadata.
 Product names here identify credited projects; they do not imply endorsement.
+
+The optional experimental Vulkan translation runtime uses
+[vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton) by its project
+authors (LGPL-2.1-or-later) and [DXVK](https://github.com/doitsujin/dxvk) by Philip
+Rebohle and contributors (zlib/libpng license). Its staging script includes the
+upstream license notices and records exact versions and source URLs.
+
+The optional NVIDIA translation bridge uses
+[DXVK-NVAPI](https://github.com/jp7677/dxvk-nvapi), by Jens Peters, Krzysztof Bogacki and contributors,
+under the MIT license. Its notices and pinned source URL accompany the optional payload.
+
+PengVIn contributors (GPL-3.0) provided the reference for physical pool headroom
+and first-use shader preparation. OceanBay uses its own local pipeline records.
+PengVIn source on Radicle `rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b`.
+
+
+[SumoNoir Achievements v3.2.0](https://github.com/Sumo1433/SumoNoir-Achievements/releases/tag/v3.2.0)
+by SumoNoir (Sumo1433) supplied the ID reference and the optional in-game menu.
+The adapted menu uses the [MIT license](launcher/scripts/achievement_menu/LICENSE)
+and [upstream notice](launcher/scripts/achievement_menu/NOTICE). The license
+does not cover third-party game text or artwork.

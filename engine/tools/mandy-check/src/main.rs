@@ -2,6 +2,17 @@
 mod cache_tests;
 
 #[cfg(test)]
+mod gpu_trim_tests;
+
+#[cfg(test)]
+#[path = "../../../crates/ocean-bay-gpu/src/memory/card_budget/standby.rs"]
+mod standby;
+
+#[cfg(test)]
+#[path = "../../../crates/ocean-bay-gpu/src/host/removal_mark.rs"]
+mod removal_mark;
+
+#[cfg(test)]
 #[path = "../../../crates/ocean-bay-hle/src/modules/media/title_priority.rs"]
 mod title_priority;
 

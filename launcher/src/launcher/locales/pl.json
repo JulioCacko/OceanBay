@@ -1,4 +1,8 @@
 {
+  "renderBackend": "API graficzne",
+  "renderBackendHelp": "DirectX 12 jest domyślne. Vulkan używa eksperymentalnej translacji i osobnej pamięci podręcznej. Pełna zgodność gry nie jest potwierdzona. Wymagane ponowne uruchomienie.",
+  "vulkanExperimental": "Vulkan (eksperymentalny)",
+  "vulkanMissing": "Brak opcjonalnego środowiska Vulkan lub jest ono niekompletne.",
   "checkStable": "Sprawdź aktualizacje",
   "installStable": "Aktualizuj teraz",
   "deferStable": "Później",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "Odtwórz dźwięk nowych lokalnych osiągnięć. Od następnego uruchomienia.",
   "achievements": "Osiągnięcia",
   "achievementSummary": "{0} zapisanych odblokowań / {1} wpisów",
-  "achievementMappingWarning": "54 wpisy wymagają zweryfikowanych identyfikatorów gry. Niezmapowane wpisy nie wskazują postępu.",
+  "achievementMappingWarning": "Platynowe trofeum za 0G nie wlicza się do 54 śledzonych osiągnięć.",
+  "achievementRecent": "Ostatnio odblokowane",
+  "achievementPlatinum": "Platynowe trofeum",
   "achievementScoreUnknown": "Gamerscore niedostępny",
   "achievementUnmapped": "Brak mapowania ID gry",
   "achievementNotRecorded": "Brak zapisanego lokalnego postępu"

@@ -132,10 +132,14 @@ fn line(
             };
             text.push_str(&format!(",\"active_upscaler\":\"{name}\""));
             if let Some(([w, h, _, _], _)) = s.render {
-                text.push_str(&format!(",\"internal\":[{w},{h}]"));
+                text.push_str(&format!(",\"internal\":[{w},{h}],\"internal_source\":\"upscale-dispatch\""));
             }
         } else if s.scene {
             text.push_str(",\"active_upscaler\":\"off\"");
+            // The configured output alone cannot prove the title rendered at 1:1.
+            if let Some([w, h]) = crate::presentation::upscale::dlss::title_sizes::render(s.output) {
+                text.push_str(&format!(",\"internal\":[{w},{h}],\"internal_source\":\"title-frame-setup\""));
+            }
         }
         if let Some((generator, n)) = s.generating {
             text.push_str(&format!(

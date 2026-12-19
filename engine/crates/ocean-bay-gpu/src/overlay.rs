@@ -163,6 +163,7 @@ pub(crate) fn shown() -> bool {
 
 pub(crate) struct Kept {
     _buffers: Vec<Arc<panel::gpu::Buffer>>,
+    pub(crate) corner_drawn: bool,
 }
 
 struct Cost {
@@ -236,14 +237,16 @@ fn drawn(
     if SHOWN[Place::Gauge as usize].load(Ordering::Acquire) {
         kept.extend(gauge::record(host, list, back, format, [width, height]).unwrap_or_default());
     }
+    let before_panel = kept.len();
     if corner_shown() {
         kept.extend(panel::record(host, list, back, format, [width, height]).unwrap_or_default());
     }
+    let corner_drawn = kept.len() > before_panel;
     if SHOWN[Place::Bench as usize].load(Ordering::Acquire) {
         kept.extend(bench::record(host, list, back, format, [width, height]).unwrap_or_default());
     }
     if menu_visible() {
         kept.extend(menu::record(host, list, back, format, [width, height]).unwrap_or_default());
     }
-    (!kept.is_empty()).then_some(Kept { _buffers: kept })
+    (!kept.is_empty()).then_some(Kept { _buffers: kept, corner_drawn })
 }

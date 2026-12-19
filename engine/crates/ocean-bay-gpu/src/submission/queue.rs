@@ -808,7 +808,7 @@ extern "system" fn present(
             tracing::debug!(hits, misses, "shaders: from the cache and translated so far");
         }
     }
-    crate::diag::capture::track_present_draws(frame, crate::submission::draw::drawn());
+    let draws = crate::diag::capture::track_present_draws(frame, crate::submission::draw::drawn());
     crate::diag::pass_watch::presented();
     #[cfg(feature = "diagnostics")]
     crate::diag::capture::diffuse::finish(frame);
@@ -849,7 +849,7 @@ extern "system" fn present(
         }
         title_rate_cap();
         let reflex = crate::presentation::reflex::present_begin();
-        let shown = host.present(&texture, &over, frame);
+        let shown = host.present(&texture, &over, frame, draws);
         if shown.is_some() {
             crate::presentation::lead::presented(crate::host::started());
         }

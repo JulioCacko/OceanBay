@@ -1,4 +1,8 @@
 {
+  "renderBackend": "Graphics API",
+  "renderBackendHelp": "DirectX 12 is the default. Vulkan uses an experimental translation runtime with a separate cache. Full game compatibility is not verified. Restart required.",
+  "vulkanExperimental": "Vulkan (experimental)",
+  "vulkanMissing": "The optional Vulkan runtime is missing or incomplete.",
   "checkStable": "Check for updates",
   "installStable": "Update now",
   "deferStable": "Later",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "Play a sound for new local achievements. Applies next launch.",
   "achievements": "Achievements",
   "achievementSummary": "{0} recorded unlocks / {1} catalog entries",
-  "achievementMappingWarning": "54 entries still need verified game IDs. Unmapped entries do not imply locked or unlocked progress.",
+  "achievementMappingWarning": "The 0G platinum trophy is separate from the 54 tracked achievements.",
+  "achievementRecent": "Recently unlocked",
+  "achievementPlatinum": "Platinum trophy",
   "achievementScoreUnknown": "Gamerscore unavailable",
   "achievementUnmapped": "Game ID not mapped",
   "achievementNotRecorded": "No local progress recorded"

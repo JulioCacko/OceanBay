@@ -11,6 +11,11 @@ pub(crate) enum Tier {
     Over,
 }
 
+// Pressure relief follows wall time even when rendering has slowed down.
+// Keep a short frame-age guard; held references and GPU-fence retirement,
+// rather than an assumed 30 FPS, enforce the resource lifetime.
+const PRESSURE_FRAME_GRACE: u64 = 3;
+
 impl Tier {
     pub(crate) const ALL: [Tier; 5] = [
         Tier::Calm,
@@ -70,14 +75,14 @@ impl Tier {
             },
             Tier::Critical => Pass {
                 idle_ms: 5_000,
-                idle_frames: 150,
+                idle_frames: PRESSURE_FRAME_GRACE,
                 most: 32,
                 most_bytes: 256 * MB,
                 every: 1,
             },
             Tier::Over => Pass {
                 idle_ms: 2_000,
-                idle_frames: 60,
+                idle_frames: PRESSURE_FRAME_GRACE,
                 most: 64,
                 most_bytes: 512 * MB,
                 every: 1,

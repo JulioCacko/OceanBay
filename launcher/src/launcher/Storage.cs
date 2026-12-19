@@ -260,6 +260,7 @@ internal sealed class Preferences {
     public bool stayOpenWhilePlaying { get; set; }
     public bool? achievementSound { get; set; }
     public string console { get; set; }
+    public string renderBackend { get; set; }
     public string goal { get; set; }
     public string channel { get; set; }
     public string sort { get; set; }
@@ -368,6 +369,8 @@ internal sealed class Preferences {
         if (startPage == null) startPage = "library";
         if (whilePlaying == null) whilePlaying = "keep";
         if (console == null) console = "series-x";
+        if (renderBackend == null) renderBackend = "d3d12";
+        if (!RenderModes.Choices.Contains(renderBackend)) throw new Problem("badSettings");
         goal = GraphicsGoal.Clean(goal);
         if (channel == null) channel = "stable";
         if (sort == null) sort = "recent";

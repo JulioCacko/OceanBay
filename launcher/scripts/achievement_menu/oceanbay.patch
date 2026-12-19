@@ -1,0 +1,606 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index a94a7de..e29e96b 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -14,5 +14,5 @@ pub mod icons;
+ pub mod input;
+ pub mod pack;
+-pub mod pe;
++
+ pub mod progress;
+ pub mod saves;
+@@ -25,8 +25,5 @@ pub mod ui;
+ pub mod xbox;
+ 
+-#[cfg(windows)]
+-pub mod block;
+-#[cfg(windows)]
+-pub mod hook;
++
+ #[cfg(windows)]
+ pub mod runtime;
+diff --git a/src/runtime.rs b/src/runtime.rs
+index fa0b5ab..363b672 100644
+--- a/src/runtime.rs
++++ b/src/runtime.rs
+@@ -1,4 +1,4 @@
+ // SumoNoir Achievements. Copyright (c) 2026 SumoNoir (github.com/Sumo1433). MIT License, see LICENSE.
+-//! In the game: paths, settings, the hook, larp's own record, and the windows over the game.
++//! OceanBay profile, settings and native menu windows.
+ use crate::config::{self, Config, Theme};
+ use crate::settings;
+@@ -8,5 +8,5 @@ use crate::i18n::{self, Lang};
+ use crate::input::{self, Device, Pads, DOWN, LB, LEFT, RB, RIGHT, UP};
+ use crate::pack::{self, Pack};
+-use crate::progress::{self, Progress};
++use crate::progress::Progress;
+ use crate::ui::{self, Filter, ListState};
+ use crate::win::*;
+@@ -15,11 +15,8 @@ use std::ffi::c_void;
+ use std::io::Write;
+ use std::path::{Path, PathBuf};
+-use std::sync::mpsc::{channel, Receiver, Sender};
+-use std::sync::{Mutex, OnceLock};
++use std::sync::Mutex;
+ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
+ static LOG: Mutex<Option<std::fs::File>> = Mutex::new(None);
+-static TX: OnceLock<Mutex<Sender<(u32, u32)>>> = OnceLock::new();
+-
+ pub fn log(line: &str) {
+     if let Ok(mut g) = LOG.lock() {
+@@ -34,61 +31,4 @@ fn now() -> u64 {
+ }
+ 
+-fn local() -> PathBuf {
+-    PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into()))
+-}
+-
+-/// A path variable read the way larp reads `LARP_DATA_DIR`: spaces, then quotes, then spaces trimmed;
+-/// empty means unset; a relative path is kept as it is.
+-fn env_path(v: Option<&str>) -> Option<PathBuf> {
+-    let v = v?.trim().trim_matches('"').trim();
+-    (!v.is_empty()).then(|| PathBuf::from(v))
+-}
+-
+-/// Where the data lives and why: `ACH_DIR` (tests), else beside larp's own saves in `LARP_DATA_DIR`,
+-/// else `%LOCALAPPDATA%\larp\achievements` (where larp itself falls back to when it is unset).
+-fn pick_dir(ach: Option<&str>, larp_data: Option<&str>, local: &Path) -> (PathBuf, &'static str) {
+-    if let Some(d) = ach {
+-        return (PathBuf::from(d), "ACH_DIR");
+-    }
+-    match env_path(larp_data) {
+-        Some(d) => (d.join("achievements"), "LARP_DATA_DIR"),
+-        None => (local.join("larp").join("achievements"), "LARP_DATA_DIR not set"),
+-    }
+-}
+-
+-/// Where the game keeps its saves: larp's data folder, then the default ones of larp and VIctory.
+-fn save_roots() -> Vec<PathBuf> {
+-    let mut roots: Vec<PathBuf> = ["LARP_DATA_DIR", "BOGDY_DATA_DIR", "DARNER_DATA_DIR", "VICTORY_DATA_DIR", "JAXE_DATA_DIR"].iter().filter_map(|k| env_path(std::env::var(k).ok().as_deref())).collect();
+-    // where larp, Vodka, bogdy and JustCity keep data when no variable is set
+-    roots.extend([local().join("larp").join("data"), local().join("bogdy").join("data"), local().join("JustCity").join("data"), local().join("victory")]);
+-    roots.into_iter().map(|d| d.join("7952987A").join("saves")).collect()
+-}
+-
+-pub fn data_dir() -> PathBuf {
+-    let var = |k| std::env::var(k).ok();
+-    pick_dir(var("ACH_DIR").as_deref(), var("LARP_DATA_DIR").as_deref(), &local()).0
+-}
+-
+-/// Moves data over once into a folder that has no progress yet, from the first older folder that has:
+-/// 2.0's `%LOCALAPPDATA%\larp\achievements`, then v1's `%LOCALAPPDATA%\victory\Achievements`.
+-/// Copies `progress.txt`, `config.ini` and own icons; the old folder stays as it was.
+-fn migrate(dir: &Path, local: &Path) -> Option<PathBuf> {
+-    if dir.join("progress.txt").exists() {
+-        return None;
+-    }
+-    let olds = [local.join("larp").join("achievements"), local.join("victory").join("Achievements")];
+-    let old = olds.into_iter().find(|o| o != dir && o.join("progress.txt").exists())?;
+-    let _ = std::fs::create_dir_all(dir.join("icons"));
+-    for f in ["config.ini", "progress.txt"] {
+-        if old.join(f).exists() && !dir.join(f).exists() {
+-            let _ = std::fs::copy(old.join(f), dir.join(f));
+-        }
+-    }
+-    for e in std::fs::read_dir(old.join("icons")).into_iter().flatten().flatten() {
+-        let _ = std::fs::copy(e.path(), dir.join("icons").join(e.file_name()));
+-    }
+-    Some(old)
+-}
+-
+ fn read_text(p: &Path) -> Option<String> {
+     let b = std::fs::read(p).ok()?;
+@@ -149,43 +89,4 @@ fn game_window() -> HANDLE {
+ }
+ 
+-unsafe extern "system" fn collect(h: HANDLE, out: isize) -> i32 {
+-    let out = &mut *(out as *mut Vec<HANDLE>);
+-    let mut pid = 0;
+-    GetWindowThreadProcessId(h, &mut pid);
+-    if pid == GetCurrentProcessId()
+-        && IsWindowVisible(h) != 0
+-        && !(*std::ptr::addr_of!(OURS)).contains(&(h as usize))
+-        && overlay(GetWindowLongW(h, GWL_EXSTYLE) as u32)
+-    {
+-        out.push(h);
+-    }
+-    1
+-}
+-
+-/// Other mods' overlays shown over the game now (ViceHook's, with Kerosene's crosshair on).
+-fn overlays() -> Vec<HANDLE> {
+-    let mut out = Vec::new();
+-    unsafe { EnumWindows(collect, &mut out as *mut _ as isize) };
+-    out
+-}
+-
+-/// While the list is open, other mods' overlays are put away: two windows that both stay on top
+-/// take turns, and the crosshair blinks over the list. Async, as their threads may not answer.
+-/// ViceHook shows its overlay again only after hiding it itself, so it stays away until put back.
+-fn hide(windows: &[HANDLE]) {
+-    for h in windows {
+-        unsafe { ShowWindowAsync(*h, 0) };
+-    }
+-}
+-
+-fn put_back(windows: &mut Vec<HANDLE>) {
+-    for h in windows.drain(..) {
+-        if unsafe { IsWindow(h) } != 0 {
+-            // shown, not activated
+-            unsafe { ShowWindowAsync(h, 8) };
+-        }
+-    }
+-}
+-
+ /// The game window's client area in screen pixels.
+ fn client(h: HANDLE) -> Option<RECT> {
+@@ -237,62 +138,13 @@ fn new_window(class: &[u16]) -> HANDLE {
+ }
+ 
+-/// The unlock sound of `theme` at `volume` (0 to 100), synthesised, as an in-memory WAV:
+-/// the mod's own rising bell notes, a soft low two-note pop for the Xbox theme, a bright single
+-/// ping for the PlayStation theme.
+-fn chime(theme: Theme, volume: u8) -> Vec<u16> {
+-    let rate = 44100u32;
+-    let n = (rate as f32 * 1.2) as usize;
+-    let gain = volume as f32 / 100.0;
+-    let mut pcm = Vec::with_capacity(n * 2);
+-    for i in 0..n {
+-        let t = i as f32 / rate as f32;
+-        let note = |start: f32, f: f32| {
+-            if t < start {
+-                return 0.0;
+-            }
+-            let u = t - start;
+-            let tau = std::f32::consts::TAU;
+-            match theme {
+-                Theme::Own => {
+-                    let env = (u / 0.005).min(1.0) * (-u / 0.32).exp();
+-                    env * ((tau * f * u).sin() + 0.35 * (tau * 2.0 * f * u).sin() + 0.12 * (tau * 3.01 * f * u).sin())
+-                }
+-                // round and short: a sine sliding up a little, with a soft body under it
+-                Theme::Xbox => {
+-                    let env = (u / 0.008).min(1.0) * (-u / 0.16).exp();
+-                    let glide = f * (1.0 + 0.06 * (1.0 - (-u / 0.03).exp()));
+-                    env * ((tau * glide * u).sin() + 0.25 * (tau * 0.5 * glide * u).sin())
+-                }
+-                // glassy and long
+-                Theme::PlayStation => {
+-                    let env = (u / 0.003).min(1.0) * (-u / 0.5).exp();
+-                    env * ((tau * f * u).sin() + 0.22 * (tau * 2.76 * f * u).sin() * (-u / 0.12).exp() + 0.1 * (tau * 5.4 * f * u).sin() * (-u / 0.05).exp())
+-                }
+-            }
+-        };
+-        let v = gain * match theme {
+-            Theme::Own => 0.2 * (note(0.0, 880.0) + note(0.12, 1318.5) + 0.6 * note(0.24, 1760.0)),
+-            Theme::Xbox => 0.3 * (note(0.0, 466.2) + 0.9 * note(0.085, 698.5)),
+-            Theme::PlayStation => 0.22 * (note(0.0, 1567.98) + 0.45 * note(0.06, 2349.3)),
+-        };
+-        pcm.extend_from_slice(&((v.clamp(-1.0, 1.0) * 32000.0) as i16).to_le_bytes());
+-    }
+-    let mut w = Vec::new();
+-    w.extend_from_slice(b"RIFF");
+-    w.extend_from_slice(&(36 + pcm.len() as u32).to_le_bytes());
+-    w.extend_from_slice(b"WAVEfmt ");
+-    w.extend_from_slice(&16u32.to_le_bytes());
+-    for v in [1u16, 1u16] {
+-        w.extend_from_slice(&v.to_le_bytes());
++// The supplied OceanBay PCM clip, scaled without modifying the source file.
++fn chime(_: Theme, volume: u8) -> Vec<u16> {
++    let wav = include_bytes!("../unlock.wav");
++    let mut words: Vec<_> = wav.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
++    let data = wav.windows(4).position(|b| b == b"data").expect("PCM data") + 8;
++    for sample in &mut words[data/2..] {
++        *sample = (i32::from(*sample as i16) * i32::from(volume.min(100)) / 100) as i16 as u16;
+     }
+-    w.extend_from_slice(&rate.to_le_bytes());
+-    w.extend_from_slice(&(rate * 2).to_le_bytes());
+-    for v in [2u16, 16u16] {
+-        w.extend_from_slice(&v.to_le_bytes());
+-    }
+-    w.extend_from_slice(b"data");
+-    w.extend_from_slice(&(pcm.len() as u32).to_le_bytes());
+-    w.extend_from_slice(&pcm);
+-    w.chunks(2).map(|c| u16::from_le_bytes([c[0], *c.get(1).unwrap_or(&0)])).collect()
++    words
+ }
+ 
+@@ -344,19 +196,35 @@ fn toast_xy(r: &RECT, w: usize, h: usize, cfg: &Config) -> (i32, i32) {
+ }
+ 
+-/// The newest copy made by a reset, if any.
+-fn last_backup(dir: &Path) -> Option<PathBuf> {
+-    let mut b: Vec<PathBuf> = std::fs::read_dir(dir)
+-        .ok()?
+-        .flatten()
+-        .map(|e| e.path())
+-        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("progress.backup-") && n.ends_with(".txt")))
+-        .collect();
+-    b.sort();
+-    b.pop()
++// OceanBay owns the ledger and plays real notifications. The menu reads
++// the same profile. Opening it never imports, resets, or rewrites progress.
++fn menu_pack(dir: Option<&Path>, lang: Lang) -> Pack {
++    let mut pack = pack::load(dir, lang);
++    for row in include_str!("../catalog.tsv").lines() {
++        let mut fields = row.split('\t');
++        let Some(id) = fields.next().and_then(|id| id.parse::<u32>().ok()) else {continue};
++        if let (Some((name, _)), Some(score)) = (pack.names.get_mut(&id), fields.nth(3)) {
++            name.push_str(" · ");
++            name.push_str(score);
++        }
++    }
++    pack
++}
++
++#[test]
++fn menu_labels_keep_language_and_add_gamerscore() {
++    let pack = menu_pack(None, Lang::En);
++    assert_eq!(pack.label, "OceanBay");
++    assert_eq!(pack.name(1), Some("Just Like Paradise · 5G"));
++    assert_eq!(menu_pack(None, Lang::Uk).name(2), Some("Втрачений рай · 20G"));
++    assert_eq!(pack.ids.len(), 54);
++    assert!(pack.name(55).is_none());
++    assert_eq!(chime(Theme::Own,100).len()*2,include_bytes!("../unlock.wav").len());
+ }
+ 
+-fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+-    crate::block::own_thread();
+-    let class = wide("LarpAchievements");
++fn ui(dir: PathBuf) {
++    let root = dir.parent().expect("profile");
++    let saves = [root.join("saves")];
++    let path = root.join("achievements.txt");
++    let class = wide("OceanBayAchievements");
+     let wc = WNDCLASSW { style: 0, wndproc, cls_extra: 0, wnd_extra: 0, instance: unsafe { GetModuleHandleW(std::ptr::null()) },
+         icon: std::ptr::null_mut(), cursor: std::ptr::null_mut(), background: std::ptr::null_mut(), menu_name: std::ptr::null(),
+@@ -370,4 +238,7 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+     let cfg_path = dir.join("config.ini");
+     let mut cfg = read_text(&cfg_path).map(|t| config::parse(&t)).unwrap_or_default();
++    if !cfg_path.exists() {
++        cfg.key = config::key_code("Ctrl+Shift+A").expect("default shortcut");
++    }
+     // written back so a file from an older version shows the new settings too
+     let _ = std::fs::write(&cfg_path, config::to_text(&cfg));
+@@ -376,5 +247,5 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+         own_dir().map(|d| vec![d.join("achievements"), dir.join("pack")]).unwrap_or_else(|| vec![dir.join("pack")]);
+     let pack_dir = pack::find(&pack_dirs);
+-    let mut pack = pack::load(pack_dir.as_deref(), lang);
++    let mut pack = menu_pack(pack_dir.as_deref(), lang);
+     log(&format!(
+         "language {}, theme {}, pack {}",
+@@ -385,10 +256,7 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+     let mut icons = Icons { own: dir.join("icons"), cache: HashMap::new() };
+ 
+-    // progress
+-    let path = dir.join("progress.txt");
+-    let mut first_run = !path.exists();
+     let mut progress = read_text(&path).map(|t| Progress::from_text(&t)).unwrap_or_default();
+-    log(&format!("{} unlocked so far{}", progress.unlocked_among(&[]), if first_run { " (first run: importing quietly)" } else { "" }));
+-    let mut quiet_until: Option<Instant> = None;
++    progress.items.retain(|id, _| (1..=54).contains(id));
++    let mut refresh = Instant::now() - Duration::from_secs(1);
+     let mut sound = chime(cfg.theme, cfg.volume);
+ 
+@@ -413,5 +281,4 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+     let mut sel = 0usize;
+     let mut note = String::new();
+-    let mut armed: Option<(settings::Item, Instant)> = None;
+     // recording a new list key: what was pressed so far, whether the press that started it
+     // was let go, when it started
+@@ -420,10 +287,5 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+     let mut pad_capture: Option<(u16, bool, Instant)> = None;
+     let mut list_open = false;
+-    // the list is up, and the other mods' overlays put away meanwhile
+-    let mut list_shown = false;
+     let mut last_rect = None;
+-    let mut hidden: Vec<HANDLE> = Vec::new();
+-    // after closing, the game keeps seeing nothing until the closing press is let go
+-    let mut release_guard = false;
+     let mut dirty = false;
+     // toggle, close, PgUp, PgDn, Tab, left, up, right, down, Enter, Shift
+@@ -447,36 +309,16 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+             game = game_window();
+             last_find = Instant::now();
+-            crate::block::sdl(&log);
+-            // one shown since (ViceHook's, when a plugin starts drawing) is put away too
+-            if list_shown {
+-                let more: Vec<HANDLE> = overlays();
+-                hide(&more);
+-                hidden.extend(more);
+-            }
+         }
+-
+-        let mut changed = false;
+-        // what the game reported
+-        while let Ok((id, pct)) = rx.try_recv() {
+-            if first_run && quiet_until.is_none() {
+-                quiet_until = Some(Instant::now() + Duration::from_secs(90));
+-            }
+-            let before = progress.get(id);
+-            let newly = progress.apply(id, pct, now());
+-            changed |= progress.get(id) != before;
+-            let quiet = quiet_until.is_some_and(|t| Instant::now() < t);
+-            if newly {
+-                log(&format!("unlocked {id}{}", if quiet { " (import)" } else { "" }));
+-                if !quiet {
+-                    queue.push_back(Some(id));
++        if (list_open || !queue.is_empty()) && refresh.elapsed() >= Duration::from_secs(1) {
++            refresh = Instant::now();
++            if let Ok(text) = std::fs::read_to_string(&path) {
++                if text.len() <= 65536 {
++                    let mut current = Progress::from_text(&text);
++                    current.items.retain(|id, _| (1..=54).contains(id));
++                    dirty |= current != progress;
++                    progress = current;
+                 }
+             }
+         }
+-        if changed {
+-            if let Err(e) = progress::save(&path, &progress) {
+-                log(&format!("could not save progress: {e}"));
+-            }
+-            dirty = true;
+-        }
+ 
+         if let Some(s) = crate::stats::live::take() {
+@@ -496,5 +338,5 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+ 
+         // input: the config key or pad buttons (LB+RB+down at first) open and close the list (L3+R3 is the game's,
+-        // LB+RB+View larp's menu). While it is open the game sees neither keys nor pad, so plain
++        // LB+RB+View larp's menu). This build does not intercept host input. Plain
+         // buttons work: B / Esc close, LB RB / Tab change the tab, the d-pad and arrows move.
+         let key = |vk: i32| unsafe { GetAsyncKeyState(vk) } as u16 & 0x8000 != 0;
+@@ -593,5 +435,5 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+         } else if pressed(0) || combo || (list_open && (pressed(1) || down(input::B))) {
+             list_open = !list_open;
+-            release_guard = !list_open;
++            if list_open { refresh = Instant::now() - Duration::from_secs(1); }
+             if list_open {
+                 opened = Instant::now();
+@@ -599,5 +441,4 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+             }
+             toggled = true;
+-            armed = None;
+             note.clear();
+             dirty = true;
+@@ -616,5 +457,4 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+                 st.page = 0;
+                 st.cursor = 0;
+-                armed = None;
+                 note.clear();
+                 dirty = true;
+@@ -626,5 +466,4 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+                 if up || dn {
+                     sel = if up { (sel + n - 1) % n } else { (sel + 1) % n };
+-                    armed = None;
+                     note.clear();
+                     dirty = true;
+@@ -638,6 +477,7 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+                     lang = language(&cfg);
+                     if item == settings::Item::Language {
+-                        pack = pack::load(pack_dir.as_deref(), lang);
++                        pack = menu_pack(pack_dir.as_deref(), lang);
+                     }
++                    unsafe { PlaySoundW(std::ptr::null(), std::ptr::null_mut(), 0) };
+                     sound = chime(cfg.theme, cfg.volume);
+                     st.reveal_hidden = cfg.reveal_hidden;
+@@ -664,27 +504,4 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+                             }
+                         }
+-                        settings::Item::Reset if armed.is_some_and(|(i, t)| i == item && t.elapsed() < Duration::from_secs(5)) => {
+-                            let stamp = now();
+-                            let copy = dir.join(format!("progress.backup-{stamp}.txt"));
+-                            // no copy, no reset
+-                            let copied = if path.exists() { std::fs::copy(&path, &copy).map(|_| ()) } else { Ok(()) };
+-                            if let Err(e) = copied {
+-                                log(&format!("could not copy progress, nothing reset: {e}"));
+-                                note = format!("{}: {e}", copy.display());
+-                            } else {
+-                                progress = Progress::new();
+-                                let _ = progress::save(&path, &progress);
+-                                // what the game sends next is the save's own progress: taken quietly
+-                                first_run = true;
+-                                quiet_until = None;
+-                                log(&format!("progress reset, copy in {}", copy.display()));
+-                                note = w.reset_done.to_string();
+-                            }
+-                            armed = None;
+-                        }
+-                        settings::Item::Reset => {
+-                            armed = Some((item, Instant::now()));
+-                            note = w.reset_ask.to_string();
+-                        }
+                         settings::Item::Pad => {
+                             pad_capture = Some((0, false, Instant::now()));
+@@ -695,19 +512,4 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+                             note = w.key_press.to_string();
+                         }
+-                        settings::Item::Restore => {
+-                            match last_backup(&dir).and_then(|p| read_text(&p).map(|t| (p, t))) {
+-                                Some((p, t)) => {
+-                                    progress = Progress::from_text(&t);
+-                                    let _ = progress::save(&path, &progress);
+-                                    // what the game sends next and the copy lacks is old news: taken quietly
+-                                    first_run = true;
+-                                    quiet_until = None;
+-                                    log(&format!("progress brought back from {}", p.display()));
+-                                    note = w.restore_done.to_string();
+-                                }
+-                                None => note = w.restore_none.to_string(),
+-                            }
+-                            armed = None;
+-                        }
+                         _ => {}
+                     }
+@@ -759,14 +561,4 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+         st.motion.clock = now;
+ 
+-        release_guard &= b != 0 || keys.iter().any(|k| *k);
+-        crate::block::set((list_open || release_guard) && focused);
+-        if list_open && focused && !list_shown {
+-            hidden = overlays();
+-            hide(&hidden);
+-        } else if !(list_open && focused) && list_shown {
+-            put_back(&mut hidden);
+-        }
+-        list_shown = list_open && focused;
+-
+         // list
+         match (list_open && focused, rect) {
+@@ -778,5 +570,5 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+                 if dirty && st.filter == Filter::Hundred {
+                     let time = st.hundred.time;
+-                    st.hundred = match crate::saves::newest(&save_roots()) {
++                    st.hundred = match crate::saves::newest(&saves) {
+                         Some((p, title, t)) => ui::HundredView {
+                             time, percent: Some(p),
+@@ -902,5 +694,5 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+                     if !tt.sounded && t >= cue {
+                         tt.sounded = true;
+-                        if cfg.sound && cfg.volume > 0 {
++                        if cfg.sound && cfg.volume > 0 && std::env::var_os("OCEANBAY_ACHIEVEMENT_SOUND").is_none_or(|v| v != "0") {
+                             unsafe { PlaySoundW(sound.as_ptr(), std::ptr::null_mut(), 0x4 | 0x1 | 0x2) };
+                         }
+@@ -921,97 +713,21 @@ fn ui(rx: Receiver<(u32, u32)>, dir: PathBuf) {
+ }
+ 
+-/// Feeds a report as if the game had sent it (for trying the mod outside the game).
+-pub fn inject(id: u32, pct: u32) {
+-    if let Some(tx) = TX.get() {
+-        let _ = tx.lock().map(|t| t.send((id, pct)));
+-    }
+-}
+ 
+-/// Starts the mod: the hook in one thread, the windows in another.
+-pub fn start(hook: bool) {
+-    let var = |k| std::env::var(k).ok();
+-    let (dir, why) = pick_dir(var("ACH_DIR").as_deref(), var("LARP_DATA_DIR").as_deref(), &local());
+-    let _ = std::fs::create_dir_all(dir.join("icons"));
+-    *LOG.lock().unwrap() = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("achievements.log")).ok();
+-    log(&format!("Achievements {} by SumoNoir", env!("CARGO_PKG_VERSION")));
+-    log(&format!("data folder: {} ({why})", dir.display()));
+-    if let Some(old) = migrate(&dir, &local()) {
+-        log(&format!("moved progress, settings and own icons over from {}", old.display()));
+-    }
+-    let (tx, rx) = channel();
+-    let _ = TX.set(Mutex::new(tx.clone()));
+-    if hook {
+-        std::thread::spawn(move || crate::hook::install(tx, &log));
+-        std::thread::spawn(|| crate::block::install(&log));
+-    }
+-    std::thread::spawn(move || ui(rx, dir));
++fn start() {
++    let Some(root) = std::env::var_os("OCEANBAY_DATA_DIR").map(PathBuf::from) else {return};
++    if !root.is_absolute() {return}
++    let dir = root.join("7952987A").join("achievement-menu");
++    if std::fs::create_dir_all(dir.join("icons")).is_err() {return}
++    *LOG.lock().unwrap() = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("menu.log")).ok();
++    log("OceanBay achievement menu powered by SumoNoir 3.2.0");
++    ui(dir);
+ }
+ 
++#[cfg(not(test))]
+ #[no_mangle]
+ extern "system" fn DllMain(_h: *mut c_void, reason: u32, _r: *mut c_void) -> i32 {
+     if reason == 1 {
+-        start(true);
++        return i32::from(std::thread::Builder::new().name("OceanBay achievement menu".into()).spawn(start).is_ok());
+     }
+     1
+ }
+-
+-#[cfg(test)]
+-mod tests {
+-    use super::*;
+-
+-    #[test]
+-    fn reads_larp_data_dir_like_larp() {
+-        assert_eq!(env_path(None), None);
+-        for empty in ["", "   ", "\"\"", "\"  \"", " \" \" "] {
+-            assert_eq!(env_path(Some(empty)), None, "{empty:?}");
+-        }
+-        assert_eq!(env_path(Some(r#" "D:\Larp\data" "#)), Some(PathBuf::from(r"D:\Larp\data")));
+-        assert_eq!(env_path(Some(r"..\data")), Some(PathBuf::from(r"..\data")));
+-    }
+-
+-    #[test]
+-    fn skips_overlays_when_looking_for_the_game() {
+-        // a plain game window (WS_OVERLAPPEDWINDOW's extended styles), a click-through layered overlay, a tool window
+-        assert!(!overlay(0x100));
+-        assert!(overlay(0x8_0000 | 0x20 | 0x8));
+-        assert!(overlay(0x80));
+-    }
+-
+-    #[test]
+-    fn picks_the_folder() {
+-        let local = Path::new(r"C:\Users\u\AppData\Local");
+-        assert_eq!(pick_dir(Some(r"C:\t"), Some(r"D:\Larp\data"), local), (PathBuf::from(r"C:\t"), "ACH_DIR"));
+-        assert_eq!(pick_dir(None, Some(r"D:\Larp\data"), local), (PathBuf::from(r"D:\Larp\data\achievements"), "LARP_DATA_DIR"));
+-        assert_eq!(pick_dir(None, Some(" \" \" "), local), (local.join(r"larp\achievements"), "LARP_DATA_DIR not set"));
+-        assert_eq!(pick_dir(None, None, local), (local.join(r"larp\achievements"), "LARP_DATA_DIR not set"));
+-    }
+-
+-    #[test]
+-    fn moves_data_over_once() {
+-        let root = std::env::temp_dir().join(format!("ach-migrate-{}", std::process::id()));
+-        let _ = std::fs::remove_dir_all(&root);
+-        let (app, v1, new) = (root.join(r"larp\achievements"), root.join(r"victory\Achievements"), root.join(r"Larp\data\achievements"));
+-        let put = |d: &Path, f: &str, t: &str| {
+-            std::fs::create_dir_all(d.join("icons")).unwrap();
+-            std::fs::write(d.join(f), t).unwrap();
+-        };
+-        // v1 only: it moves into the new folder
+-        put(&v1, "progress.txt", "v1");
+-        assert_eq!(migrate(&new, &root), Some(v1.clone()));
+-        assert_eq!(std::fs::read_to_string(new.join("progress.txt")).unwrap(), "v1");
+-        // the new folder has progress now: nothing moves again
+-        put(&app, "progress.txt", "2.0");
+-        assert_eq!(migrate(&new, &root), None);
+-        // 2.0's folder wins over v1, settings and icons come along, the old files stay
+-        std::fs::remove_dir_all(&new).unwrap();
+-        put(&app, "config.ini", "key = F11");
+-        put(&app, r"icons\5.png", "png");
+-        assert_eq!(migrate(&new, &root), Some(app.clone()));
+-        assert_eq!(std::fs::read_to_string(new.join("progress.txt")).unwrap(), "2.0");
+-        assert!(new.join("config.ini").exists() && new.join(r"icons\5.png").exists());
+-        assert!(app.join("progress.txt").exists());
+-        // the AppData folder itself never moves into itself
+-        assert_eq!(migrate(&app, &root), None);
+-        let _ = std::fs::remove_dir_all(&root);
+-    }
+-}
+diff --git a/src/settings.rs b/src/settings.rs
+index aec8fb4..eab5cb4 100644
+--- a/src/settings.rs
++++ b/src/settings.rs
+@@ -22,6 +22,6 @@ pub enum Item {
+ }
+ 
+-pub const ITEMS: [Item; 13] =
+-    [Item::Theme, Item::Language, Item::Place, Item::Time, Item::Size, Item::Sound, Item::Volume, Item::Hidden, Item::Key, Item::Pad, Item::TestNotification, Item::Reset, Item::Restore];
++pub const ITEMS: [Item; 11] =
++    [Item::Theme, Item::Language, Item::Place, Item::Time, Item::Size, Item::Sound, Item::Volume, Item::Hidden, Item::Key, Item::Pad, Item::TestNotification];
+ 
+ /// Keys the list can take: larp has F6 to F10.

@@ -403,10 +403,10 @@ impl Host {
         }
     }
 
-    pub(super) fn frame_time_end(&self, title: u64, shown_later: bool) -> Option<u64> {
+    pub(super) fn frame_time_end(&self, title: u64, draws: u64, shown_later: bool) -> Option<u64> {
         let Some(timing) = self.frame_time() else {
             load_stall::end(title, None, shown_later);
-            crate::diag::frame_file::frame_ended(None, shown_later);
+            crate::diag::frame_file::frame_ended(title, draws, None, shown_later);
             load_stall::report(false);
             return None;
         };
@@ -415,7 +415,7 @@ impl Host {
         let ended = state.frame;
         state.frame += 1;
         load_stall::end(title, Some(ended), shown_later);
-        crate::diag::frame_file::frame_ended(Some(ended), shown_later);
+        crate::diag::frame_file::frame_ended(title, draws, Some(ended), shown_later);
         let frequency = state.frequency;
         if let Some(split) = state.split.as_mut()
             && split.calibrated.elapsed() >= CALIBRATION_EVERY

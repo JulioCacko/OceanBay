@@ -14,3 +14,7 @@ linux.env
 .direnv/
 devenv.local.nix
 devenv.local.yaml
+
+# Desktop resource build outputs
+/oceanbay-desktop.exe
+/oceanbay-nvprofile.exe

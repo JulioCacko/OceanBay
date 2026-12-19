@@ -1,4 +1,8 @@
 {
+  "renderBackend": "Grafik-API",
+  "renderBackendHelp": "DirectX 12 ist der Standard. Vulkan nutzt eine experimentelle Übersetzung mit eigenem Cache. Die vollständige Spielkompatibilität ist noch nicht geprüft. Neustart erforderlich.",
+  "vulkanExperimental": "Vulkan (experimentell)",
+  "vulkanMissing": "Die optionale Vulkan-Laufzeit fehlt oder ist unvollständig.",
   "checkStable": "Nach Updates suchen",
   "installStable": "Jetzt aktualisieren",
   "deferStable": "Später",
@@ -1891,7 +1895,9 @@
   "achievementSoundHint": "Ton für neue lokale Erfolge abspielen. Gilt ab dem nächsten Start.",
   "achievements": "Erfolge",
   "achievementSummary": "{0} erfasste Freischaltungen / {1} Einträge",
-  "achievementMappingWarning": "54 Einträge benötigen noch bestätigte Spiel-IDs. Nicht zugeordnete Einträge zeigen keinen Fortschrittsstatus.",
+  "achievementMappingWarning": "Die Platin-Trophäe mit 0G zählt nicht zu den 54 erfassten Erfolgen.",
+  "achievementRecent": "Zuletzt freigeschaltet",
+  "achievementPlatinum": "Platin-Trophäe",
   "achievementScoreUnknown": "Gamerscore nicht verfügbar",
   "achievementUnmapped": "Spiel-ID nicht zugeordnet",
   "achievementNotRecorded": "Kein lokaler Fortschritt erfasst"

@@ -4927,6 +4927,9 @@ internal static class Checks {
             case "settingsContract":
                 SettingsContractChecks.Run(root);
                 break;
+            case "renderModes":
+                RenderModeChecks.Run(root);
+                break;
             case "portableStorage":
                 if (!Product.Portable) throw new InvalidOperationException("portable marker missing");
                 string portableHome = App.RoamingHome;

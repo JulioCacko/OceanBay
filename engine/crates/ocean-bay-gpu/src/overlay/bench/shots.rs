@@ -19,6 +19,12 @@ use super::run;
 pub(crate) const MOST: usize = 12;
 const WIDEST: u32 = 1920;
 const QUALITY: u8 = 85;
+const EVIDENCE_QUALITY: u8 = 95;
+
+pub(crate) fn with_panel() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("OCEANBAY_BENCH_SHOTS_OVERLAY").is_some_and(|v| v == "1"))
+}
 const FAST: Duration = Duration::from_millis(10);
 const SLOW: Duration = Duration::from_millis(200);
 const BUFFERS: usize = 2;
@@ -379,10 +385,10 @@ fn write(receive: &Receiver<(Shot, u64, Duration)>, fence: &ID3D12Fence, folder:
             continue;
         };
         let at = Instant::now();
-        let small = jpeg::scaled(&picture, WIDEST);
+        let small = if with_panel() { picture } else { jpeg::scaled(&picture, WIDEST) };
         cost.scale = at.elapsed();
         let at = Instant::now();
-        let bytes = jpeg::encode(&small, QUALITY);
+        let bytes = jpeg::encode(&small, if with_panel() { EVIDENCE_QUALITY } else { QUALITY });
         cost.encode = at.elapsed();
         let at = Instant::now();
         let file = format!("{}.jpg", shot.wanted.name());
@@ -471,7 +477,8 @@ fn listing(entries: &[Entry]) -> String {
             )
         })
         .collect();
-    format!("{{\"format\":\"ocean-bay-bench-shots\",\"version\":1,\"shots\":[{}]}}\n", shots.join(","))
+    let panel = if with_panel() { "\"performance_panel\":true," } else { "" };
+    format!("{{\"format\":\"ocean-bay-bench-shots\",\"version\":1,{panel}\"shots\":[{}]}}\n", shots.join(","))
 }
 
 static STARTED: OnceLock<()> = OnceLock::new();
@@ -483,8 +490,9 @@ pub(super) fn start() {
         tracing::info!(
             checkpoints = %at.join(","),
             most = MOST,
-            widest = WIDEST,
-            quality = QUALITY,
+            widest = if with_panel() { 0 } else { WIDEST },
+            quality = if with_panel() { EVIDENCE_QUALITY } else { QUALITY },
+            performance_panel = with_panel(),
             "benchmark shots: a picture of the output at the same places of each zone's flight, into shots/ of the run folder"
         );
         if let Err(e) = std::thread::Builder::new().name("ocean-bay-bench-shots-events".into()).spawn(move || watch(setup)) {
