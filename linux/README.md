@@ -1,7 +1,7 @@
-# OceanBay 0.3.2 on Linux / Proton
+# OceanBay 0.3.4 on Linux / Proton
 
-Download OceanBay-0.3.2-linux-proton.zip from the
-[v0.3.2 release](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.2).
+Download OceanBay-0.3.4-linux-proton.zip from the
+[v0.3.4 release](https://github.com/JulioCacko/OceanBay/releases/tag/v0.3.4).
 
 This package contains the Windows launcher and engine with a Proton wrapper.
 Linux launcher and gameplay validation remain outstanding. The stable GitHub
